@@ -1,8 +1,5 @@
 <p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset=".github/assets/wordmark-dark.svg">
-    <img src=".github/assets/wordmark-light.svg" alt="Signalyst" height="56">
-  </picture>
+  <img src=".github/assets/wordmark.svg" alt="Signalyst" height="56">
 </p>
 
 <p align="center">
