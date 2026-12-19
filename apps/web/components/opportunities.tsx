@@ -1,4 +1,5 @@
 import { BadgeCheck, ExternalLink, HeartHandshake, ShieldQuestion, Store } from "lucide-react";
+import { setListingAction } from "@/app/actions";
 import { ActionOpen } from "@/components/action-open";
 import { DoneToggle, Favicon, keyOf } from "@/components/bits";
 import { Chip, type Tone } from "@/components/viz";
@@ -211,6 +212,24 @@ export function ListingRow({
               <Store size={11} /> Submit page <ExternalLink size={10} />
             </a>
           )}
+          <details className="ml-auto">
+            <summary className="cursor-pointer list-none text-text-2 hover:text-text">
+              Already listed?
+            </summary>
+            <form action={setListingAction} className="mt-2 flex gap-1.5">
+              <input type="hidden" name="projectId" value={projectId} />
+              <input type="hidden" name="site" value={l.site} />
+              <input type="hidden" name="listed" value="1" />
+              <input
+                name="url"
+                placeholder="Link to your page"
+                className="input h-7 min-w-0 flex-1 text-xs"
+              />
+              <button type="submit" className="btn btn-secondary btn-sm">
+                Save
+              </button>
+            </form>
+          </details>
         </div>
       </div>
       <DoneToggle projectId={projectId} k={t.k} />

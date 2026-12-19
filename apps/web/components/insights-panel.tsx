@@ -1,7 +1,6 @@
 import type { MetricKey } from "@signalyst/shared";
 import type { LucideIcon } from "lucide-react";
 import {
-  ArrowRight,
   CreditCard,
   Globe,
   Lightbulb,
@@ -271,44 +270,5 @@ export async function InsightsPanel({
         </div>
       </div>
     </section>
-  );
-}
-
-/** Today's top 3, small. */
-export async function TopInsights({
-  p,
-}: {
-  p: { id: string; workspaceId: string; currency: string };
-}) {
-  const [state, done] = await Promise.all([jobState<Insight>(p, "ai_insights"), doneSet(p)]);
-  const items = (state?.items ?? []).filter((i) => !done.has(insightKey(i))).slice(0, 3);
-  const metrics = items.map((i) => i.metric).filter((m): m is MetricKey => Boolean(m));
-  const ks = metrics.length ? await kpis(p.id, metrics, period("28d")) : [];
-  if (!items.length)
-    return (
-      <p className="text-sm text-text-2">
-        {state?.status === "running"
-          ? "Writing your first insights…"
-          : state?.items?.length
-            ? "All done. Nice."
-            : "No insights yet."}{" "}
-        <Link href={`/p/${p.id}?tab=insights`} className="text-brand hover:underline">
-          Open insights <ArrowRight size={12} className="inline" />
-        </Link>
-      </p>
-    );
-  return (
-    <div className="grid gap-3 lg:grid-cols-3">
-      {items.map((i) => (
-        <InsightCard
-          key={i.title}
-          i={i}
-          projectId={p.id}
-          done={false}
-          compact
-          kpi={ks.find((k) => k.metric === i.metric)}
-        />
-      ))}
-    </div>
   );
 }

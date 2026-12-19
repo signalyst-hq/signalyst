@@ -3,10 +3,8 @@ import {
   Bot,
   Check,
   ChevronRight,
-  Link2,
   ListChecks,
   ListPlus,
-  MessageSquare,
   MessagesSquare,
   RefreshCw,
   Search,
@@ -232,13 +230,6 @@ export async function VisibilityPanel({ p }: { p: P }) {
       of: v.aiAnswers.length,
       tone: "warn" as Tone,
     },
-    {
-      icon: Link2,
-      label: "Pages that mention you",
-      value: v.backlinks.length,
-      of: 0,
-      tone: "brand" as Tone,
-    },
   ];
 
   const opp = `/p/${p.id}/opportunities`;
@@ -259,13 +250,6 @@ export async function VisibilityPanel({ p }: { p: P }) {
     },
     { icon: MessagesSquare, label: "Threads where you can help", n: threads.length, href: opp },
   ];
-  const keywords = (v.keywords ?? []).slice(0, 10);
-  const maxImp = Math.max(1, ...keywords.map((k) => k.impressions));
-  const listings = [...v.listings].sort(
-    (a, b) =>
-      Number(b.listed) - Number(a.listed) ||
-      ["high", "medium", "low"].indexOf(a.priority) - ["high", "medium", "low"].indexOf(b.priority),
-  );
 
   return (
     <div className="flex flex-col gap-5">
@@ -281,7 +265,7 @@ export async function VisibilityPanel({ p }: { p: P }) {
           <p className="hidden text-[15px] leading-snug font-medium lg:block">
             {firstSentences(v.summary, 2)}
           </p>
-          <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             {stats.map((s) => (
               <div
                 key={s.label}
@@ -302,44 +286,7 @@ export async function VisibilityPanel({ p }: { p: P }) {
         </div>
       </section>
 
-      <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
-        <Panel
-          title="What you show up for on Google"
-          sub="Search Console, last 28 days"
-          right={keywords.length ? <ProofChip proof="api" /> : undefined}
-        >
-          {keywords.length === 0 ? (
-            <p className="text-sm text-text-2">
-              {v.keywords === null || v.keywords === undefined ? (
-                <>
-                  <Link href={`/p/${p.id}/connect/gsc`} className="text-brand hover:underline">
-                    Connect Search Console
-                  </Link>{" "}
-                  to see Google's own positions for your site.
-                </>
-              ) : (
-                "No searches showed your site yet."
-              )}
-            </p>
-          ) : (
-            <ul className="flex flex-col gap-2.5">
-              {keywords.map((k) => (
-                <li
-                  key={k.query}
-                  className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1"
-                >
-                  <span className="truncate text-sm">{k.query}</span>
-                  <Pos pos={k.position} />
-                  <Meter value={k.impressions} max={maxImp} />
-                  <span className="num text-right text-xs text-text-2">
-                    {k.impressions} seen · {k.clicks} clicks
-                  </span>
-                </li>
-              ))}
-            </ul>
-          )}
-        </Panel>
-
+      <div className="grid items-start gap-5 lg:grid-cols-2">
         <Panel title="Opportunities" sub="Where to show up next">
           <ul className="flex flex-col divide-y divide-border">
             {opps.map((o) => (
@@ -353,6 +300,35 @@ export async function VisibilityPanel({ p }: { p: P }) {
                   <span className="num font-semibold">{o.n}</span>
                   <ChevronRight size={14} className="text-text-2" />
                 </Link>
+              </li>
+            ))}
+          </ul>
+        </Panel>
+        <Panel title="AI answers" sub="Are you named when buyers ask an AI?">
+          <ul className="flex flex-col gap-2.5">
+            {v.aiAnswers.map((a) => (
+              <li key={a.question} className="flex gap-2.5">
+                {a.mentioned ? (
+                  <span className="mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-good text-white">
+                    <Check size={12} strokeWidth={3} />
+                  </span>
+                ) : (
+                  <span className="mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-muted text-text-2">
+                    <X size={12} strokeWidth={3} />
+                  </span>
+                )}
+                <div className="min-w-0">
+                  <div className="text-sm">{a.question}</div>
+                  {a.whoIsMentioned.length > 0 && (
+                    <div className="mt-1 flex flex-wrap gap-1">
+                      {a.whoIsMentioned.slice(0, 5).map((w) => (
+                        <span key={w} className="rounded-full bg-muted px-2 py-0.5 text-[11px]">
+                          {w}
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                </div>
               </li>
             ))}
           </ul>
@@ -416,114 +392,29 @@ export async function VisibilityPanel({ p }: { p: P }) {
       <div>
         <div className="mb-2.5 flex items-baseline justify-between gap-3">
           <h2 className="text-sm font-semibold text-text-2">
-            Listings{" "}
+            Where you're listed{" "}
             <span className="num font-normal">
-              · {listed.length} of {v.listings.length}
+              · {listed.length} of {v.listings.length} key sites
             </span>
           </h2>
-          <span className="text-xs text-text-2">Wrong? Use "I'm listed" on a tile.</span>
+          {(opps[0]?.n ?? 0) > 0 && (
+            <Link href={`${opp}?tab=listings`} className="text-xs text-brand hover:underline">
+              {opps[0]?.n} more to get listed on → Opportunities
+            </Link>
+          )}
         </div>
-        <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-          {listings.map((l) => (
-            <ListingTile key={l.site} l={l} projectId={p.id} />
-          ))}
-        </ul>
-      </div>
-
-      <div className="grid items-start gap-5 lg:grid-cols-2">
-        {v.hn && v.hn.length > 0 && (
-          <Panel
-            title="Hacker News"
-            sub="From HN's own search"
-            right={<Favicon domain="news.ycombinator.com" size={20} />}
-          >
-            <ul className="flex flex-col divide-y divide-border">
-              {v.hn.slice(0, 6).map((h) => (
-                <li key={h.url} className="flex items-center gap-3 py-2 first:pt-0">
-                  <div className="flex w-12 shrink-0 flex-col items-center rounded-md bg-muted py-1">
-                    <span className="num text-sm font-semibold">{h.points}</span>
-                    <span className="text-[10px] text-text-2">points</span>
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <a
-                      href={h.url}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="text-sm font-medium hover:underline"
-                    >
-                      {h.title}
-                    </a>
-                    <div className="flex items-center gap-2 text-xs text-text-2">
-                      {h.show && <Chip tone="brand">Show HN</Chip>}
-                      <span className="inline-flex items-center gap-1">
-                        <MessageSquare size={11} /> {h.comments}
-                      </span>
-                      <span className="num">{h.date}</span>
-                    </div>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          </Panel>
-        )}
-        <Panel title="AI answers" sub="Are you named when buyers ask an AI?">
-          <ul className="flex flex-col gap-2.5">
-            {v.aiAnswers.map((a) => (
-              <li key={a.question} className="flex gap-2.5">
-                {a.mentioned ? (
-                  <span className="mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-good text-white">
-                    <Check size={12} strokeWidth={3} />
-                  </span>
-                ) : (
-                  <span className="mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-muted text-text-2">
-                    <X size={12} strokeWidth={3} />
-                  </span>
-                )}
-                <div className="min-w-0">
-                  <div className="text-sm">{a.question}</div>
-                  {a.whoIsMentioned.length > 0 && (
-                    <div className="mt-1 flex flex-wrap gap-1">
-                      {a.whoIsMentioned.slice(0, 5).map((w) => (
-                        <span key={w} className="rounded-full bg-muted px-2 py-0.5 text-[11px]">
-                          {w}
-                        </span>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              </li>
+        {listed.length ? (
+          <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+            {listed.map((l) => (
+              <ListingTile key={l.site} l={l} projectId={p.id} />
             ))}
           </ul>
-        </Panel>
-      </div>
-
-      <Panel title="Pages that mention you" sub="Backlinks and mentions, each page opened to check">
-        {v.backlinks.length === 0 ? (
-          <p className="text-sm text-text-2">No pages found yet.</p>
         ) : (
-          <ul className="grid gap-x-6 md:grid-cols-2">
-            {v.backlinks.map((b) => (
-              <li key={b.url} className="flex items-center gap-2.5 border-b border-border py-2">
-                <Favicon domain={bareDomain(b.url)} size={16} />
-                <a
-                  href={b.url}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="min-w-0 flex-1 truncate text-sm hover:underline"
-                >
-                  {b.source}
-                </a>
-                <span className="text-[11px] text-text-2">{b.type}</span>
-                {b.proof === "unverified" ? (
-                  <ShieldQuestion size={14} className="text-warn" aria-label="Found by search" />
-                ) : (
-                  <BadgeCheck size={14} className="text-good" aria-label="Checked" />
-                )}
-              </li>
-            ))}
-          </ul>
+          <p className="card px-5 py-6 text-center text-sm text-text-2">
+            Not found on any key site yet. Start with Opportunities → Get listed.
+          </p>
         )}
-      </Panel>
+      </div>
 
       <p className="flex flex-wrap items-center gap-2 text-xs text-text-2">
         How this is checked: <ProofChip proof="api" /> Hacker News and Search Console APIs.

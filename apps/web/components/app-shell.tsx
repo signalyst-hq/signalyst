@@ -78,13 +78,6 @@ const GROW: NavItem[] = [
   },
   { path: "/opportunities", label: "Opportunities", icon: Lightbulb },
   {
-    path: "/conversion",
-    label: "Conversion",
-    icon: Users,
-    needs: ["ga4", "amplitude", "posthog", "stripe"],
-    dataPage: true,
-  },
-  {
     path: "/ads",
     label: "Ads",
     icon: Megaphone,
@@ -93,6 +86,13 @@ const GROW: NavItem[] = [
   },
 ];
 const KEEP: NavItem[] = [
+  {
+    path: "/conversion",
+    label: "Conversion",
+    icon: Users,
+    needs: ["ga4", "amplitude", "posthog", "stripe"],
+    dataPage: true,
+  },
   {
     path: "/features",
     label: "Features",
@@ -356,9 +356,9 @@ function Sidebar({
           {current ? (
             <>
               {group(null, MAIN)}
-              {group("Grow", GROW)}
-              {group("Keep", KEEP)}
-              {group("Watch", WATCH)}
+              {group("Get found", GROW)}
+              {group("Product", KEEP)}
+              {group("Competition", WATCH)}
               {group("", DATA_NAV)}
             </>
           ) : (

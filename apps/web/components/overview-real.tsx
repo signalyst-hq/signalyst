@@ -2,8 +2,10 @@ import { listCompetitors } from "@signalyst/db";
 import type { MetricKey } from "@signalyst/shared";
 import { ArrowRight, Check, Circle, Lightbulb } from "lucide-react";
 import Link from "next/link";
-import { TopInsights } from "@/components/insights-panel";
+import { ActionOpen } from "@/components/action-open";
+import { DoneToggle, Favicon } from "@/components/bits";
 import { KpiGrid, KpiTile } from "@/components/ui";
+import { collectActions } from "@/lib/actions";
 import { aiStatus } from "@/lib/ai/engine";
 import { type FoundCompetitor, jobState, visibility } from "@/lib/ai/jobs";
 import { connectedSources, kpis, type Period } from "@/lib/data";
@@ -120,7 +122,7 @@ export async function TodayView({
         </section>
       )}
 
-      <Panel title="Do these first" href={`${base}?tab=insights`} link="All insights">
+      <Panel title="Do these first" href={`${base}/actions`} link="All actions">
         {!ai.ready ? (
           <p className="text-sm text-text-2">
             <Link href="/settings?tab=ai" className="text-brand hover:underline">
@@ -129,7 +131,7 @@ export async function TodayView({
             and Signalyst writes what changed and what to do, from all your tools.
           </p>
         ) : (
-          <TopInsights p={p} />
+          <TopActions p={p} />
         )}
       </Panel>
 
@@ -224,5 +226,46 @@ export async function TodayView({
         </Panel>
       </div>
     </div>
+  );
+}
+
+/** The three most important open to-dos, straight from Actions. */
+async function TopActions({ p }: { p: P }) {
+  const open = (await collectActions(p)).filter((a) => a.status === "open");
+  if (!open.length)
+    return (
+      <p className="text-sm text-text-2">
+        Nothing open. New to-dos appear as Signalyst reads your tools, site and competitors.
+      </p>
+    );
+  return (
+    <ul className="flex flex-col divide-y divide-border">
+      {open.slice(0, 3).map((a) => (
+        <li key={a.k} className="flex items-center gap-3 py-2.5 first:pt-0 last:pb-0">
+          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-border">
+            {a.domain ? (
+              <Favicon domain={a.domain} size={16} />
+            ) : (
+              <Lightbulb size={15} className="text-text-2" />
+            )}
+          </span>
+          <div className="min-w-0 flex-1">
+            <ActionOpen
+              projectId={p.id}
+              k={a.k}
+              title={a.title}
+              hint={a.hint}
+              className="text-sm font-medium"
+            >
+              {a.title}
+            </ActionOpen>
+            <div className="text-xs text-text-2">
+              {[a.from, ...a.also.map((x) => x.from)].join(" · ")}
+            </div>
+          </div>
+          <DoneToggle projectId={p.id} k={a.k} />
+        </li>
+      ))}
+    </ul>
   );
 }

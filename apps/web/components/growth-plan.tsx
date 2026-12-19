@@ -26,7 +26,6 @@ import {
   Quote,
   RefreshCw,
   Rocket,
-  Search,
   Table2,
   Target,
   UserRound,
@@ -46,24 +45,14 @@ import {
   IconTile,
   keyOf,
   Meter,
-  ScoreRing,
 } from "@/components/bits";
-import { Sparkline } from "@/components/charts";
-import { isGood } from "@/components/ui";
-import { Chip, Delta, Panel, tint } from "@/components/viz";
+import { Chip, Panel, tint } from "@/components/viz";
 import { aiStatus } from "@/lib/ai/engine";
-import {
-  doneSet,
-  type GtmPlan,
-  type JobState,
-  jobState,
-  type ProductProfile,
-  visibility,
-} from "@/lib/ai/jobs";
+import { doneSet, type GtmPlan, type JobState, jobState, type ProductProfile } from "@/lib/ai/jobs";
 import { kpis, period } from "@/lib/data";
-import { ago, formatMetric } from "@/lib/format";
+import { ago } from "@/lib/format";
 import { db } from "@/lib/server";
-import { scanHistory, siteScan } from "@/lib/site-scan";
+import { scanHistory } from "@/lib/site-scan";
 import { findChrome, shotFile, takeShot } from "@/lib/web-checks";
 
 const PERSONA = [UserRound, Briefcase, GraduationCap, Users];
@@ -299,40 +288,17 @@ export async function MyProduct({ p }: { p: P }) {
             </Panel>
           </div>
 
-          <Panel title="You vs competitors" sub="How each one differs from you">
-            <ul className="flex flex-col divide-y divide-border">
-              {x.vsCompetitors.map((v) => (
-                <li key={v.name} className="flex items-center gap-3 py-2.5 text-sm">
-                  <Favicon domain={domainOf(v.name, v.domain)} size={22} />
-                  <span className="w-32 shrink-0 font-medium">{v.name}</span>
-                  <span className="text-text-2">{v.difference}</span>
-                </li>
-              ))}
-            </ul>
-          </Panel>
-
-          <Panel
-            title="What buyers search for"
-            right={
-              <Link
-                href={`/p/${p.id}/discovery?tab=visibility`}
-                className="text-xs text-brand hover:underline"
-              >
-                Where you rank
-              </Link>
-            }
-          >
-            <div className="flex flex-wrap gap-2">
-              {x.searches.map((s) => (
-                <span
-                  key={s}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-border px-3 py-1 text-sm"
-                >
-                  <Search size={13} className="text-text-2" /> {s}
-                </span>
-              ))}
-            </div>
-          </Panel>
+          <p className="flex flex-wrap gap-x-5 gap-y-1 text-sm text-text-2">
+            <Link href={`/p/${p.id}/competitors`} className="text-brand hover:underline">
+              How you compare with each competitor →
+            </Link>
+            <Link
+              href={`/p/${p.id}/discovery?tab=visibility`}
+              className="text-brand hover:underline"
+            >
+              Where you rank for {x.searches.length} buyer searches →
+            </Link>
+          </p>
         </>
       )}
     </div>
@@ -724,39 +690,18 @@ function Matrix({ channels }: { channels: GtmPlan["channels"] }) {
   );
 }
 
-const GTM_TILES: { metric: MetricKey; label: string }[] = [
-  { metric: "traffic.users", label: "Visitors" },
-  { metric: "search.impressions", label: "Seen in Google" },
-  { metric: "product.signups", label: "Signups" },
-  { metric: "product.activations", label: "Activated" },
-  { metric: "product.active_users", label: "Active users" },
-  { metric: "revenue.mrr", label: "MRR" },
-];
-
 const PLAY_ICONS = [Megaphone, Rocket, PenLine, Users, Mail];
 const SALE_ICONS = [BadgeDollarSign, Handshake, Phone, Gift];
 
 export async function GtmView({ p }: { p: P & { currency?: string } }) {
-  const [ai, state, done, ks, scan, vis] = await Promise.all([
+  const [ai, state, done] = await Promise.all([
     aiStatus(p.workspaceId),
     jobState<GtmPlan>(p, "gtm_plan"),
     doneSet(p),
-    kpis(
-      p.id,
-      GTM_TILES.map((t) => t.metric),
-      period("28d"),
-    ),
-    siteScan(p.workspaceId, p.id),
-    visibility(p),
   ]);
   if (!ai.ready) return <NeedsAi />;
   const g = state?.items?.[0];
   const ask = (q: string) => `/p/${p.id}/ask?q=${encodeURIComponent(q)}`;
-  const tiles = GTM_TILES.map((t) => ({ t, k: ks.find((k) => k.metric === t.metric) }))
-    .filter((x) => x.k && (x.k.current || x.k.previous))
-    .slice(0, 4);
-  const v = vis.v;
-  const week = g?.plan[0]?.tasks.slice(0, 3) ?? [];
   return (
     <div className="flex flex-col gap-5">
       {state?.status === "running" && <AutoRefresh every={5000} />}
@@ -766,108 +711,24 @@ export async function GtmView({ p }: { p: P & { currency?: string } }) {
       </div>
       {g && (
         <>
-          <div className="grid items-stretch gap-5 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
-            <Panel
-              title="Where you stand"
-              sub="Last 28 days, from your tools"
-              right={
-                <Link href={`/p/${p.id}?tab=log`} className="text-xs text-brand hover:underline">
-                  Growth log
-                </Link>
-              }
-            >
-              <div className="grid grid-cols-2 gap-3">
-                {tiles.map(({ t, k }) =>
-                  k ? (
-                    <div key={t.metric} className="rounded-lg border border-border px-3 pt-2.5">
-                      <div className="text-xs text-text-2">{t.label}</div>
-                      <div className="flex items-baseline gap-2">
-                        <span className="num text-xl font-semibold">
-                          {formatMetric(k.current, k.unit, p.currency ?? "USD", true)}
-                        </span>
-                        {k.change != null && <Delta pct={k.change} better={k.better} />}
-                      </div>
-                      <Sparkline id={`gtm-${t.metric}`} data={k.points} good={isGood(k)} />
-                    </div>
-                  ) : null,
-                )}
-                {scan?.scan && (
-                  <div className="flex items-center gap-3 rounded-lg border border-border px-3 py-2.5">
-                    <ScoreRing value={scan.scan.score} size={52} />
-                    <div className="text-xs text-text-2">
-                      Site score
-                      <div className="text-sm text-text">
-                        {scan.scan.pages.length} pages scanned
-                      </div>
-                    </div>
-                  </div>
-                )}
-                {v && (
-                  <div className="flex flex-col justify-center gap-1.5 rounded-lg border border-border px-3 py-2.5">
-                    <div className="text-xs text-text-2">Listed on key sites</div>
-                    <div className="num text-xl font-semibold">
-                      {v.listings.filter((l) => l.listed).length}
-                      <span className="text-sm text-text-2"> / {v.listings.length}</span>
-                    </div>
-                    <Meter
-                      value={v.listings.filter((l) => l.listed).length}
-                      max={v.listings.length}
-                      tone="warn"
-                    />
-                  </div>
-                )}
-              </div>
-              {g.summary && (
-                <p className="mt-3 text-sm text-text-2">{firstSentences(g.summary, 2)}</p>
-              )}
-            </Panel>
-
-            <section className="card flex flex-col gap-4 px-5 py-4">
-              <div className="flex gap-3">
-                <IconTile icon={Zap} tone="brand" size={38} />
-                <div>
-                  <div className="text-xs font-medium text-text-2 uppercase">Biggest lever</div>
-                  <p className="mt-0.5 text-[15px] leading-snug font-semibold">
-                    {g.lever ?? firstSentences(g.summary)}
-                  </p>
-                </div>
-              </div>
+          <section className="card flex flex-col gap-4 px-5 py-5">
+            <div className="flex gap-3">
+              <IconTile icon={Zap} tone="brand" size={38} />
               <div>
-                <div className="mb-1.5 flex items-center justify-between">
-                  <span className="text-sm font-semibold">This week</span>
-                  <span className="num text-xs text-text-2">
-                    {week.filter((t) => done.has(keyOf("task", t))).length}/{week.length} done
-                  </span>
-                </div>
-                <ul className="flex flex-col">
-                  {week.map((t) => {
-                    const d = done.has(keyOf("task", t));
-                    return (
-                      <li
-                        key={t}
-                        className="flex items-start gap-1 border-b border-border py-1 last:border-0"
-                      >
-                        <DoneToggle projectId={p.id} k={keyOf("task", t)} done={d} />
-                        <ActionOpen
-                          projectId={p.id}
-                          k={keyOf("task", t)}
-                          title={t}
-                          hint="This week's task from the go-to-market plan."
-                          className={`pt-1 text-sm ${d ? "text-text-2 line-through" : ""}`}
-                        >
-                          {t}
-                        </ActionOpen>
-                      </li>
-                    );
-                  })}
-                </ul>
+                <div className="text-xs font-medium text-text-2 uppercase">Biggest lever</div>
+                <p className="mt-0.5 text-[15px] leading-snug font-semibold">
+                  {g.lever ?? firstSentences(g.summary)}
+                </p>
+                {g.summary && (
+                  <p className="mt-1.5 text-sm text-text-2">{firstSentences(g.summary, 2)}</p>
+                )}
               </div>
-              <div className="mt-auto rounded-lg bg-muted px-3 py-2 text-sm">
-                <span className="text-xs font-medium text-text-2">Positioning · </span>
-                {g.positioning}
-              </div>
-            </section>
-          </div>
+            </div>
+            <div className="rounded-lg bg-muted px-3 py-2 text-sm">
+              <span className="text-xs font-medium text-text-2">Positioning · </span>
+              {g.positioning}
+            </div>
+          </section>
 
           <div>
             <h2 className="mb-2.5 text-sm font-semibold text-text-2">Who to go after first</h2>

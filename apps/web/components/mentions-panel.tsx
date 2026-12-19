@@ -3,6 +3,7 @@ import {
   ExternalLink,
   Frown,
   Lightbulb,
+  Link2,
   Megaphone,
   MessageCircleQuestion,
   RefreshCw,
@@ -17,6 +18,7 @@ import { AutoRefresh } from "@/components/auto-refresh";
 import { DoneToggle, Favicon, IconTile, keyOf } from "@/components/bits";
 import { Chip, type Tone } from "@/components/viz";
 import { aiStatus } from "@/lib/ai/engine";
+import { visibility } from "@/lib/ai/jobs";
 import {
   type Mention,
   type MentionKind,
@@ -114,7 +116,12 @@ function Themes({
 
 /** What people say about the product, and how it's rated, across the web. */
 export async function MentionsPanel({ p }: { p: P }) {
-  const [ai, state] = await Promise.all([aiStatus(p.workspaceId), mentionsState(p)]);
+  const [ai, state, vis] = await Promise.all([
+    aiStatus(p.workspaceId),
+    mentionsState(p),
+    visibility(p),
+  ]);
+  const backlinks = vis.v?.backlinks ?? [];
   const m = state?.items?.[0];
   const runningNow = state?.status === "running";
   if (!ai.ready || !ai.web)
@@ -272,6 +279,38 @@ export async function MentionsPanel({ p }: { p: P }) {
           </p>
         )}
       </section>
+
+      {backlinks.length > 0 && (
+        <section className="card">
+          <h3 className="flex items-center gap-2 border-b border-border px-4 py-3 text-sm font-semibold">
+            <Link2 size={15} /> Pages that link to you
+            <span className="font-normal text-text-2">
+              · articles, directories and posts, found with the visibility check
+            </span>
+          </h3>
+          <ul className="grid gap-x-6 px-4 md:grid-cols-2">
+            {backlinks.map((b) => (
+              <li key={b.url} className="flex items-center gap-2.5 border-b border-border py-2">
+                <Favicon domain={host(b.url)} size={16} />
+                <a
+                  href={b.url}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="min-w-0 flex-1 truncate text-sm hover:underline"
+                >
+                  {b.source}
+                </a>
+                <span className="text-[11px] text-text-2">{b.type}</span>
+                {b.proof === "unverified" ? (
+                  <ShieldQuestion size={14} className="text-warn" aria-label="Found by search" />
+                ) : (
+                  <BadgeCheck size={14} className="text-good" aria-label="Checked" />
+                )}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
     </div>
   );
 }
