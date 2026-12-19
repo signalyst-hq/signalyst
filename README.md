@@ -25,6 +25,14 @@ It runs on your own computer or server. Your data stays in one SQLite file next 
   <a href="https://signalyst.dataotto.com"><img src=".github/assets/screens/overview.png" alt="Signalyst overview: key numbers, the three things to do first, visibility and competitors"></a>
 </p>
 
+## How it works
+
+1. **Connect your tools.** GA4 and Search Console take one "Sign in with Google" click. Stripe, Amplitude, PostHog, Sentry and Cloudflare take a read-only key. Signalyst pulls the last 90 days straight away, then keeps syncing on a schedule.
+2. **It scans your site.** Up to 40 pages, the way Google and AI assistants read them: titles, meta tags, schema, sitemap, robots.txt, llms.txt, which AI crawlers you let in, and page speed.
+3. **The AI reads everything together.** Revenue next to traffic, search next to signups, errors next to failed payments. You get four to six insights a week, each tied to the number behind it, ranked by how much money or growth it moves.
+4. **Every insight becomes an action.** Open one and you get a plain explanation, the steps, a time estimate, and a prompt you can paste into Claude Code, Cursor or ChatGPT to do the work.
+5. **It watches your competitors.** Signalyst finds them, pulls the same facts for each one as for you, scores you against them in eight areas and re-checks every week. When a rival cuts a price, ships a launch or starts hiring sales people, it shows up in Monitoring with a link.
+
 ## What you get
 
 - **Today.** Your key numbers with trend lines, and the top three things to do.
@@ -44,6 +52,14 @@ It runs on your own computer or server. Your data stays in one SQLite file next 
 
 The visibility checks don't take the AI's word for anything. Hacker News posts come from HN's own search, Google positions come from Search Console, and every page the AI claims to have found is opened to confirm it mentions you.
 
+## Why it's different
+
+- **It explains, then tells you what to do.** Dashboards show that signups fell. Signalyst says signups fell 12% because one search query slipped from position 4 to 9, and gives you the fix and a prompt for it.
+- **Every claim is checked.** Google positions come from Search Console, Hacker News posts from HN's own search, App Store ratings from Apple's API, and every link the AI finds is opened to confirm it's real. Each fact on a competitor page carries a label saying where it came from.
+- **Competitor research without a Semrush bill.** Pricing pages, job boards, App Store listings, blog feeds, social profiles, domain age and traffic rank all come from free public sources.
+- **No AI bill if you don't want one.** It runs on the Claude Code or Gemini CLI sign-in you already have, or fully offline with Ollama.
+- **Your data never leaves your machine.** One SQLite file, keys encrypted at rest, read-only access everywhere, and the AI only ever sees totals.
+
 ## Bring your own AI
 
 On first run Signalyst asks which AI to use. It finds what's already on your computer.
@@ -62,6 +78,8 @@ The AI sees totals and top lists. It never sees customer records.
 
 ## Sources
 
+### Your tools
+
 | Source | What it brings |
 | --- | --- |
 | Google Analytics 4 | Visitors, sources, pages, conversions |
@@ -74,6 +92,25 @@ The AI sees totals and top lists. It never sees customer records.
 | Hacker News | Mentions of your product |
 
 Google sources connect with one "Sign in with Google" click. Every key is stored encrypted and only needs read access.
+
+### Your website
+
+The site scan reads up to 40 pages plus robots.txt, the sitemap and llms.txt. It checks search basics (titles, descriptions, headings, canonical tags, schema), AI search readiness (llms.txt, which AI crawlers are allowed), speed through Google PageSpeed, and the tools your site already runs, so it can suggest which ones to connect.
+
+### Public sources (no keys)
+
+Used for competitors and for checking where you're visible:
+
+| Source | What it brings |
+| --- | --- |
+| Competitor websites | Headline, positioning, pricing page, social links |
+| App Store | Apps, ratings, review counts, last update |
+| Greenhouse, Lever, Ashby | Open jobs and job titles |
+| Blog and RSS feeds | New posts and how often they publish |
+| Hacker News search | Launches, Show HNs, points and comments |
+| GitHub, Bluesky, Discord | Followers, stars and community size |
+| RDAP, Wayback Machine | Domain age and first time the site was seen |
+| Tranco | Traffic rank among the top sites on the web |
 
 ## Run it
 
