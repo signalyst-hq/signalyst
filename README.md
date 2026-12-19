@@ -3,8 +3,7 @@
 </p>
 
 <p align="center">
-  <b>Your AI growth analyst. Open source and self-hosted.</b><br>
-  It reads your analytics, revenue, search and competitors, then tells you what changed and what to do this week.
+  <b>Your AI growth analyst. Open source and self-hosted.</b>
 </p>
 
 <p align="center">
@@ -16,6 +15,10 @@
 <p align="center">
   <a href="https://signalyst.dataotto.com"><b>Try the live demo</b></a> (no sign-up, made-up data) · <a href="#run-it">Self-host it</a>
 </p>
+
+- **Competitors, around the clock.** Signalyst watches your competitors' pricing, launches, hiring, reviews and search, scores you against each one, and turns every move into an action that helps you win the deal.
+- **Your product, end to end.** Analytics, errors and payments lined up, so you see what's working, what's quietly breaking, and what each loose end costs.
+- **Signals from the web.** Where you're listed and where you're missing, whether AI assistants mention you, and what people praise and complain about in your competitors' reviews.
 
 Signalyst connects to the tools a small product already uses and has an AI read them together. When you open it you see which numbers moved, the likely reason, and the next three things to do about it.
 

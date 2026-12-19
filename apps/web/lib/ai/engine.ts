@@ -318,7 +318,7 @@ export interface AiStatus {
 /** What the workspace will use. Claude Code is picked automatically when found locally. */
 export async function aiStatus(workspaceId: string): Promise<AiStatus> {
   if (process.env.SIGNALYST_DEMO === "1" || process.env.DEMO_MODE === "true")
-    return { ready: true, label: "Demo answers (no live AI in this demo)", web: false };
+    return { ready: true, label: "Demo answers (no live AI in this demo)", web: true };
   const s = await getSetting<AiSetting | null>(db(), workspaceId, "ai");
   if (s?.provider === "anthropic" && s.key)
     return {
