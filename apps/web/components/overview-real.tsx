@@ -1,0 +1,228 @@
+import { listCompetitors } from "@signalyst/db";
+import type { MetricKey } from "@signalyst/shared";
+import { ArrowRight, Check, Circle, Lightbulb } from "lucide-react";
+import Link from "next/link";
+import { TopInsights } from "@/components/insights-panel";
+import { KpiGrid, KpiTile } from "@/components/ui";
+import { aiStatus } from "@/lib/ai/engine";
+import { type FoundCompetitor, jobState, visibility } from "@/lib/ai/jobs";
+import { connectedSources, kpis, type Period } from "@/lib/data";
+import { ago } from "@/lib/format";
+import { db } from "@/lib/server";
+import { scanHistory, siteScan } from "@/lib/site-scan";
+
+type P = { id: string; workspaceId: string; name: string; url: string | null; currency: string };
+
+/** The numbers worth a glance, each linked to the page that explains it. */
+const TILES: { metric: MetricKey; label: string; href: string }[] = [
+  { metric: "traffic.users", label: "Visitors", href: "/discovery?tab=visitors" },
+  { metric: "search.impressions", label: "Seen in Google", href: "/discovery?tab=search" },
+  { metric: "search.clicks", label: "Clicks from Google", href: "/discovery?tab=search" },
+  { metric: "product.active_users", label: "Active users", href: "/conversion" },
+  { metric: "product.signups", label: "Signups", href: "/conversion" },
+  { metric: "product.activations", label: "Activated", href: "/conversion" },
+  { metric: "revenue.mrr", label: "MRR", href: "/revenue" },
+  { metric: "quality.errors", label: "Errors", href: "/health" },
+];
+
+function Panel({
+  title,
+  href,
+  link,
+  children,
+}: {
+  title: string;
+  href?: string;
+  link?: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <section className="card flex flex-col">
+      <div className="card-header">
+        <h2 className="card-title">{title}</h2>
+        {href && (
+          <Link
+            href={href}
+            className="inline-flex items-center gap-1 text-xs text-text-2 hover:text-text"
+          >
+            {link} <ArrowRight size={12} />
+          </Link>
+        )}
+      </div>
+      <div className="flex-1 px-5 py-4">{children}</div>
+    </section>
+  );
+}
+
+export async function TodayView({
+  p,
+  per,
+  compareLabel,
+}: {
+  p: P;
+  per: Period;
+  compareLabel: string;
+}) {
+  const base = `/p/${p.id}`;
+  const [ai, ks, scan, hist, vis, found, tracked, sources] = await Promise.all([
+    aiStatus(p.workspaceId),
+    kpis(
+      p.id,
+      TILES.map((t) => t.metric),
+      per,
+    ),
+    siteScan(p.workspaceId, p.id),
+    scanHistory(p.workspaceId, p.id),
+    visibility(p),
+    jobState<FoundCompetitor>(p, "competitor_suggestions"),
+    listCompetitors(db(), p.id),
+    connectedSources(p.id),
+  ]);
+  const tiles = TILES.map((t) => ({ t, k: ks.find((k) => k.metric === t.metric) }))
+    .filter((x) => x.k && (x.k.current || x.k.previous))
+    .slice(0, 4);
+  const s = scan?.scan;
+  const prevScore = hist.length > 1 ? hist[hist.length - 2]?.score : undefined;
+  const v = vis.v;
+
+  const steps = [
+    { done: sources.size > 0, label: "Connect a tool", href: `${base}/sources/add` },
+    { done: Boolean(p.url), label: "Add your website", href: "/settings" },
+    { done: ai.ready, label: "Connect AI", href: "/settings?tab=ai" },
+    { done: tracked.length > 0, label: "Add competitors", href: `${base}/competitors` },
+  ];
+  const left = steps.filter((x) => !x.done);
+
+  return (
+    <div className="flex flex-col gap-5">
+      {left.length > 0 && (
+        <section className="card flex flex-wrap items-center gap-x-5 gap-y-2 px-5 py-3">
+          <span className="text-sm font-medium">
+            Finish setup{" "}
+            <span className="num text-text-2">
+              {steps.length - left.length}/{steps.length}
+            </span>
+          </span>
+          {steps.map((x) => (
+            <Link
+              key={x.label}
+              href={x.href}
+              className={`flex items-center gap-1.5 text-sm ${x.done ? "text-text-2" : "hover:text-brand"}`}
+            >
+              {x.done ? (
+                <Check size={14} className="text-good" />
+              ) : (
+                <Circle size={14} className="text-text-2" />
+              )}
+              {x.label}
+            </Link>
+          ))}
+        </section>
+      )}
+
+      <Panel title="Do these first" href={`${base}?tab=insights`} link="All insights">
+        {!ai.ready ? (
+          <p className="text-sm text-text-2">
+            <Link href="/settings?tab=ai" className="text-brand hover:underline">
+              Connect an AI
+            </Link>{" "}
+            and Signalyst writes what changed and what to do, from all your tools.
+          </p>
+        ) : (
+          <TopInsights p={p} />
+        )}
+      </Panel>
+
+      {tiles.length > 0 && (
+        <KpiGrid cols={tiles.length === 3 ? 3 : 4}>
+          {tiles.map(({ t, k }) =>
+            k ? (
+              <KpiTile
+                key={t.metric}
+                kpi={{ ...k, label: t.label }}
+                currency={p.currency}
+                compareLabel={compareLabel}
+                href={`${base}${t.href}`}
+              />
+            ) : null,
+          )}
+        </KpiGrid>
+      )}
+
+      <div className="grid gap-5 lg:grid-cols-2">
+        <Panel
+          title="How visible you are"
+          href={`${base}/discovery?tab=visibility`}
+          link="Visibility"
+        >
+          {!s && !v ? (
+            <p className="text-sm text-text-2">No scan yet. Discovery → Site scan.</p>
+          ) : (
+            <div className="flex flex-col gap-3 text-sm">
+              {s && (
+                <div className="flex items-baseline gap-3">
+                  <span className="num text-3xl font-semibold">{s.score}</span>
+                  <span className="text-text-2">
+                    site score
+                    {prevScore != null && prevScore !== s.score && (
+                      <span className={s.score > prevScore ? "text-good" : "text-bad"}>
+                        {" "}
+                        ({s.score > prevScore ? "+" : ""}
+                        {s.score - prevScore} since last scan)
+                      </span>
+                    )}
+                    {` · scanned ${ago(s.finishedAt)}`}
+                  </span>
+                </div>
+              )}
+              {v && (
+                <ul className="flex flex-col gap-1 text-text-2">
+                  <li>
+                    Ranks on Google page 1 for{" "}
+                    <span className="text-text">
+                      {v.searches.filter((x) => x.youRank != null).length} of {v.searches.length}
+                    </span>{" "}
+                    buyer searches
+                  </li>
+                  <li>
+                    Listed on{" "}
+                    <span className="text-text">
+                      {v.listings.filter((x) => x.listed).length} of {v.listings.length}
+                    </span>{" "}
+                    key sites · <span className="text-text">{v.gaps.length}</span> pages list rivals
+                    but not you
+                  </li>
+                </ul>
+              )}
+            </div>
+          )}
+        </Panel>
+        <Panel title="Competitors" href={`${base}/competitors`} link="Competitors">
+          {tracked.length ? (
+            <p className="text-sm text-text-2">
+              Watching <span className="text-text">{tracked.map((t) => t.name).join(", ")}</span>.
+            </p>
+          ) : found?.items?.length ? (
+            <div className="text-sm">
+              <p className="text-text-2">Found from your site, not added yet:</p>
+              <p className="mt-1">
+                {found.items
+                  .slice(0, 6)
+                  .map((c) => c.name)
+                  .join(", ")}
+              </p>
+              <Link
+                href={`${base}/competitors`}
+                className="mt-2 inline-flex items-center gap-1 text-brand hover:underline"
+              >
+                <Lightbulb size={13} /> Review and add
+              </Link>
+            </div>
+          ) : (
+            <p className="text-sm text-text-2">No competitors yet.</p>
+          )}
+        </Panel>
+      </div>
+    </div>
+  );
+}

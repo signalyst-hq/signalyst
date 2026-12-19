@@ -1,0 +1,121 @@
+import "server-only";
+import { createHash, randomBytes, scrypt, timingSafeEqual } from "node:crypto";
+import { createSession, deleteSession, membership, sessionUser } from "@signalyst/db";
+import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
+import { cache } from "react";
+import { db } from "./server";
+
+export const SESSION_COOKIE = "signalyst_session";
+const SESSION_DAYS = 30;
+const N = 16384;
+const R = 8;
+const P = 1;
+const KEYLEN = 64;
+
+function scryptAsync(password: string, salt: Buffer): Promise<Buffer> {
+  return new Promise((resolve, reject) =>
+    scrypt(password, salt, KEYLEN, { N, r: R, p: P, maxmem: 64 * 1024 * 1024 }, (err, key) =>
+      err ? reject(err) : resolve(key),
+    ),
+  );
+}
+
+export async function hashPassword(password: string): Promise<string> {
+  const salt = randomBytes(16);
+  const hash = await scryptAsync(password, salt);
+  return ["scrypt", N, R, P, salt.toString("base64"), hash.toString("base64")].join("$");
+}
+
+export async function verifyPassword(password: string, stored: string): Promise<boolean> {
+  const [algo, , , , saltB64, hashB64] = stored.split("$");
+  if (algo !== "scrypt" || !saltB64 || !hashB64) return false;
+  const expected = Buffer.from(hashB64, "base64");
+  const actual = await scryptAsync(password, Buffer.from(saltB64, "base64"));
+  return actual.length === expected.length && timingSafeEqual(actual, expected);
+}
+
+/** Random token for links and cookies; only its hash is stored. */
+export function newToken(): { token: string; id: string } {
+  const token = randomBytes(32).toString("base64url");
+  return { token, id: tokenId(token) };
+}
+
+export function tokenId(token: string): string {
+  return createHash("sha256").update(token).digest("hex");
+}
+
+export function hoursFromNow(hours: number): string {
+  return new Date(Date.now() + hours * 3600_000).toISOString();
+}
+
+export async function startSession(userId: string): Promise<void> {
+  const { token, id } = newToken();
+  await createSession(db(), id, userId, hoursFromNow(SESSION_DAYS * 24));
+  (await cookies()).set(SESSION_COOKIE, token, {
+    httpOnly: true,
+    sameSite: "lax",
+    secure: process.env.SIGNALYST_PUBLIC_URL?.startsWith("https://") ?? false,
+    path: "/",
+    maxAge: SESSION_DAYS * 24 * 3600,
+  });
+}
+
+export async function endSession(): Promise<void> {
+  const jar = await cookies();
+  const token = jar.get(SESSION_COOKIE)?.value;
+  if (token) await deleteSession(db(), tokenId(token));
+  jar.delete(SESSION_COOKIE);
+}
+
+export interface Viewer {
+  id: string;
+  email: string;
+  name: string;
+  workspaceId: string;
+  workspaceName: string;
+  role: "owner" | "admin" | "member";
+}
+
+/** The signed-in user and their workspace, or null. Cached per request. */
+export const currentUser = cache(async (): Promise<Viewer | null> => {
+  const token = (await cookies()).get(SESSION_COOKIE)?.value;
+  if (!token) return null;
+  const user = await sessionUser(db(), tokenId(token));
+  if (!user) return null;
+  const m = await membership(db(), user.id);
+  if (!m) return null;
+  return {
+    id: user.id,
+    email: user.email,
+    name: user.name,
+    workspaceId: m.workspaceId,
+    workspaceName: m.name,
+    role: m.role,
+  };
+});
+
+export async function requireUser(): Promise<Viewer> {
+  const user = await currentUser();
+  if (!user) redirect("/login");
+  return user;
+}
+
+export async function requireAdmin(): Promise<Viewer> {
+  const user = await requireUser();
+  if (user.role === "member") throw new Error("Only owners and admins can do this.");
+  return user;
+}
+
+export function signupOpen(): boolean {
+  return process.env.SIGNALYST_SIGNUP === "open";
+}
+
+export function landingEnabled(): boolean {
+  return process.env.SIGNALYST_LANDING !== "0";
+}
+
+/** "Skip sign-up" works only while the server is reachable from this machine alone. */
+export function localBypassAllowed(): boolean {
+  return process.env.SIGNALYST_ALLOW_REMOTE !== "1" && process.env.SIGNALYST_LOCAL_SKIP !== "0";
+}

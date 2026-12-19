@@ -1,0 +1,651 @@
+"use server";
+
+import { getConnector } from "@signalyst/connectors";
+import {
+  addCompetitor,
+  createConnection,
+  createInvite,
+  createProject,
+  deleteConnection,
+  deleteProject,
+  getConnection,
+  getSetting,
+  listCompetitors,
+  removeCompetitor,
+  removeMember,
+  renameWorkspace,
+  revokeInvite,
+  seedDemoProject,
+  setInsightFeedback,
+  setMemberRole,
+  setSetting,
+  updateConnection,
+  updateProject,
+} from "@signalyst/db";
+import { backfillConnection, syncConnection } from "@signalyst/jobs";
+import {
+  ACCENT_IDS,
+  addDays,
+  decryptJson,
+  encryptJson,
+  STYLE_IDS,
+  todayIso,
+} from "@signalyst/shared";
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { z } from "zod";
+import { projectContext } from "@/lib/ai/context";
+import { askAi, findClaudeCode, findGeminiCli, localMode, pickGeminiModel } from "@/lib/ai/engine";
+import {
+  dismissCompetitor,
+  setActionStatus,
+  setListing,
+  startCompetitorDiscovery,
+  startCompetitorWatch,
+  startGtmPlan,
+  startInsights,
+  startProductProfile,
+  startVisibility,
+  toggleDone,
+} from "@/lib/ai/jobs";
+import { hoursFromNow, newToken, requireAdmin, requireUser } from "@/lib/auth";
+import { googleGrant, parseClientJson, saveGoogleClient, saveGoogleGrant } from "@/lib/google";
+import { db, deps, key, projectsList } from "@/lib/server";
+import { startSiteScan } from "@/lib/site-scan";
+
+export type FormState =
+  { error?: string; ok?: string; link?: string; values?: Record<string, string> } | undefined;
+
+async function ownProject(projectId: string) {
+  await requireUser();
+  const project = (await projectsList()).find((p) => p.id === projectId);
+  if (!project) throw new Error("Project not found");
+  return project;
+}
+
+async function ownConnection(connectionId: string) {
+  const user = await requireUser();
+  const conn = await getConnection(db(), connectionId);
+  if (!conn || conn.workspaceId !== user.workspaceId) throw new Error("Not found");
+  return conn;
+}
+
+const projectInput = z.object({
+  name: z.string().trim().min(1, "Give your project a name").max(80),
+  url: z
+    .string()
+    .trim()
+    .max(200)
+    .optional()
+    .transform((v) => (v ? (v.startsWith("http") ? v : `https://${v}`) : undefined)),
+  timezone: z.string().trim().min(1),
+  currency: z
+    .string()
+    .trim()
+    .regex(/^[A-Za-z]{3}$/, "Use a 3-letter currency code")
+    .transform((v) => v.toUpperCase()),
+});
+
+export async function createProjectAction(_: FormState, form: FormData): Promise<FormState> {
+  const user = await requireAdmin();
+  const parsed = projectInput.safeParse(Object.fromEntries(form));
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Check the form" };
+  const project = await createProject(db(), { workspaceId: user.workspaceId, ...parsed.data });
+  // Read the site right away, so Discovery has something real before any tool is connected.
+  await startSiteScan(project);
+  revalidatePath("/", "layout");
+  redirect(`/p/${project.id}/sources/add?welcome=1`);
+}
+
+/** Skip setup: make a default project and go straight to it. */
+export async function skipSetupAction(form: FormData): Promise<void> {
+  const user = await requireAdmin();
+  const name = String(form.get("name") ?? "").trim() || "My startup";
+  const timezone = String(form.get("timezone") ?? "").trim() || "UTC";
+  const currency = String(form.get("currency") ?? "USD").toUpperCase();
+  const project = await createProject(db(), {
+    workspaceId: user.workspaceId,
+    name: name.slice(0, 80),
+    timezone,
+    currency: /^[A-Z]{3}$/.test(currency) ? currency : "USD",
+  });
+  revalidatePath("/", "layout");
+  redirect(`/p/${project.id}`);
+}
+
+export async function openSampleAction(): Promise<void> {
+  const user = await requireUser();
+  const project = await seedDemoProject(db(), user.workspaceId);
+  revalidatePath("/", "layout");
+  redirect(`/p/${project.id}`);
+}
+
+export async function updateProjectAction(_: FormState, form: FormData): Promise<FormState> {
+  await requireAdmin();
+  const project = await ownProject(String(form.get("projectId") ?? ""));
+  const parsed = projectInput.safeParse(Object.fromEntries(form));
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Check the form" };
+  await updateProject(db(), project.id, { ...parsed.data, url: parsed.data.url ?? null });
+  if (parsed.data.url && parsed.data.url !== project.url)
+    await startSiteScan({ ...project, url: parsed.data.url });
+  revalidatePath("/", "layout");
+  return { ok: "Saved." };
+}
+
+export async function deleteProjectAction(form: FormData): Promise<void> {
+  await requireAdmin();
+  const project = await ownProject(String(form.get("projectId") ?? ""));
+  if (String(form.get("confirm") ?? "").trim() !== project.name) return;
+  await deleteProject(db(), project.id);
+  revalidatePath("/", "layout");
+  redirect("/app");
+}
+
+/** Test the keys, save them encrypted, then pull history in the background. */
+export async function connectAction(_: FormState, form: FormData): Promise<FormState> {
+  await requireAdmin();
+  const source = String(form.get("source") ?? "");
+  const connector = getConnector(source);
+  const project = await ownProject(String(form.get("projectId") ?? ""));
+  if (!connector) return { error: "Unknown source." };
+  if (project.demo)
+    return { error: "The sample project can't connect real tools. Create a project first." };
+
+  const raw: Record<string, string> = {};
+  for (const f of connector.fields) raw[f.key] = String(form.get(f.key) ?? "");
+  // Non-secret values go back to the form so a failed try doesn't clear them.
+  const values = Object.fromEntries(
+    connector.fields
+      .filter((f) => f.type === "text" || f.type === "select")
+      .map((f) => [f.key, raw[f.key] ?? ""]),
+  );
+  const parsed = connector.configSchema.safeParse(raw);
+  if (!parsed.success)
+    return { error: parsed.error.issues[0]?.message ?? "Check the fields", values };
+
+  const test = await connector.test(parsed.data);
+  if (!test.ok) return { error: `Connection failed: ${test.error ?? "unknown error"}`, values };
+
+  if (test.currency && test.currency !== project.currency) {
+    await updateProject(db(), project.id, { currency: test.currency });
+  }
+
+  const conn = await createConnection(db(), {
+    workspaceId: project.workspaceId,
+    projectId: project.id,
+    source,
+    accountRef: test.account,
+    credentials: await encryptJson(await key(), parsed.data),
+  });
+
+  void deps().then((d) =>
+    backfillConnection(d, conn.id).catch((err) => console.error("[signalyst] backfill", err)),
+  );
+
+  revalidatePath("/", "layout");
+  redirect(`/p/${project.id}/sources/add?connected=${source}`);
+}
+
+export async function updateConnectionAction(_: FormState, form: FormData): Promise<FormState> {
+  await requireAdmin();
+  const conn = await ownConnection(String(form.get("connectionId") ?? ""));
+  const connector = getConnector(conn.source);
+  if (!connector) return { error: "Unknown source." };
+  const saved = await decryptJson<Record<string, unknown>>(await key(), conn.credentials);
+
+  const raw: Record<string, unknown> = { ...saved };
+  for (const f of connector.fields) {
+    const value = String(form.get(f.key) ?? "");
+    const secret = f.type === "password" || f.type === "textarea";
+    if (secret && !value.trim()) continue; // keep the saved secret
+    raw[f.key] = value;
+  }
+  const parsed = connector.configSchema.safeParse(raw);
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Check the fields" };
+
+  const test = await connector.test(parsed.data);
+  if (!test.ok) return { error: `Connection failed: ${test.error ?? "unknown error"}` };
+
+  await updateConnection(db(), conn.id, {
+    credentials: await encryptJson(await key(), parsed.data),
+    accountRef: test.account ?? conn.accountRef,
+    status: "active",
+    lastError: null,
+  });
+  try {
+    // Settings can change what every past day means, so sync the whole history again.
+    await backfillConnection(await deps(), conn.id);
+  } catch {
+    // the error is stored on the connection and shown on the Sources page
+  }
+  revalidatePath("/", "layout");
+  redirect(`/p/${conn.projectId}/sources?saved=${conn.source}`);
+}
+
+export async function syncNowAction(form: FormData): Promise<void> {
+  const conn = await ownConnection(String(form.get("connectionId") ?? ""));
+  const project = await ownProject(conn.projectId);
+  if (project.demo) return;
+  const to = todayIso();
+  const from = conn.lastSyncAt ? addDays(conn.lastSyncAt.slice(0, 10), -3) : addDays(to, -89);
+  try {
+    await syncConnection(await deps(), conn.id, { from, to });
+  } catch {
+    // error is stored on the connection and shown on the Sources page
+  }
+  revalidatePath("/", "layout");
+}
+
+export async function removeConnectionAction(form: FormData): Promise<void> {
+  await requireAdmin();
+  const conn = await ownConnection(String(form.get("connectionId") ?? ""));
+  await deleteConnection(db(), conn.id);
+  revalidatePath("/", "layout");
+}
+
+export async function insightFeedbackAction(form: FormData): Promise<void> {
+  await requireUser();
+  const projectId = String(form.get("projectId") ?? "");
+  await ownProject(projectId);
+  const value = String(form.get("feedback") ?? "");
+  await setInsightFeedback(
+    db(),
+    String(form.get("insightId") ?? ""),
+    value === "useful" || value === "wrong" ? value : null,
+  );
+  revalidatePath(`/p/${projectId}`, "layout");
+}
+
+const appearanceInput = z.object({
+  style: z.enum(STYLE_IDS),
+  accent: z.enum(ACCENT_IDS),
+  scheme: z.enum(["light", "dark", "system"]),
+});
+
+export async function saveAppearanceAction(_: FormState, form: FormData): Promise<FormState> {
+  const user = await requireUser();
+  const parsed = appearanceInput.safeParse(Object.fromEntries(form));
+  if (!parsed.success) return { error: "Pick a theme, an accent and a style." };
+  await setSetting(db(), user.workspaceId, "appearance", parsed.data);
+  revalidatePath("/", "layout");
+  return { ok: "Saved." };
+}
+
+export async function renameWorkspaceAction(_: FormState, form: FormData): Promise<FormState> {
+  const user = await requireAdmin();
+  const name = String(form.get("name") ?? "").trim();
+  if (!name) return { error: "Enter a name" };
+  await renameWorkspace(db(), user.workspaceId, name.slice(0, 80));
+  revalidatePath("/", "layout");
+  return { ok: "Saved." };
+}
+
+export async function inviteAction(_: FormState, form: FormData): Promise<FormState> {
+  const user = await requireAdmin();
+  const parsed = z
+    .object({
+      email: z.string().trim().toLowerCase().email("Enter a valid email address"),
+      role: z.enum(["admin", "member"]),
+    })
+    .safeParse(Object.fromEntries(form));
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message };
+  const { token, id } = newToken();
+  await createInvite(db(), {
+    id,
+    workspaceId: user.workspaceId,
+    email: parsed.data.email,
+    role: parsed.data.role,
+    invitedBy: user.id,
+    expiresAt: hoursFromNow(24 * 7),
+  });
+  const base = process.env.SIGNALYST_PUBLIC_URL ?? "http://localhost:4500";
+  revalidatePath("/settings");
+  return { ok: `Invite created for ${parsed.data.email}.`, link: `${base}/invite/${token}` };
+}
+
+export async function revokeInviteAction(form: FormData): Promise<void> {
+  const user = await requireAdmin();
+  await revokeInvite(db(), user.workspaceId, String(form.get("inviteId") ?? ""));
+  revalidatePath("/settings");
+}
+
+export async function memberRoleAction(form: FormData): Promise<void> {
+  const user = await requireAdmin();
+  const userId = String(form.get("userId") ?? "");
+  const role = String(form.get("role") ?? "");
+  if (userId === user.id || (role !== "admin" && role !== "member")) return;
+  await setMemberRole(db(), user.workspaceId, userId, role);
+  revalidatePath("/settings");
+}
+
+export async function removeMemberAction(form: FormData): Promise<void> {
+  const user = await requireAdmin();
+  const userId = String(form.get("userId") ?? "");
+  if (userId === user.id) return;
+  await removeMember(db(), user.workspaceId, userId);
+  revalidatePath("/settings");
+}
+
+async function saveAi(workspaceId: string, form: FormData): Promise<string | null> {
+  const provider = String(form.get("provider") ?? "claude-code");
+  const prev = await getSetting<{
+    provider: string;
+    key?: string;
+    last4?: string;
+    model?: string;
+  } | null>(db(), workspaceId, "ai");
+  if (provider === "claude-code" || provider === "gemini-cli") {
+    if (!localMode()) return "This works only when Signalyst runs on your own computer.";
+    if (provider === "claude-code" && !(await findClaudeCode()))
+      return "Claude Code isn't installed on this computer.";
+    if (provider === "gemini-cli") {
+      const g = await findGeminiCli();
+      if (!g) return "Gemini CLI isn't installed on this computer.";
+      if (!g.signedIn)
+        return "Gemini CLI isn't signed in yet. Run `gemini` in Terminal and pick Sign in with Google.";
+    }
+    await setSetting(db(), workspaceId, "ai", { provider });
+  } else if (provider === "anthropic" || provider === "gemini") {
+    const apiKey = String(form.get("apiKey") ?? "").trim();
+    const kept = prev?.provider === provider && prev.key ? prev : null;
+    if (!apiKey && !kept) return "Paste an API key.";
+    if (apiKey && provider === "anthropic" && !apiKey.startsWith("sk-ant-"))
+      return "Anthropic keys start with sk-ant-.";
+    let model = kept?.model;
+    if (provider === "gemini" && apiKey) {
+      try {
+        model = await pickGeminiModel(apiKey);
+      } catch (err) {
+        return err instanceof Error ? err.message : String(err);
+      }
+    }
+    await setSetting(
+      db(),
+      workspaceId,
+      "ai",
+      apiKey
+        ? {
+            provider,
+            key: await encryptJson(await key(), { apiKey }),
+            last4: apiKey.slice(-4),
+            ...(model ? { model } : {}),
+          }
+        : kept,
+    );
+  } else if (provider === "ollama") {
+    await setSetting(db(), workspaceId, "ai", {
+      provider,
+      baseUrl: String(form.get("baseUrl") ?? "").trim() || "http://127.0.0.1:11434",
+      model: String(form.get("model") ?? "").trim() || "llama3.2",
+    });
+  } else return "Pick an AI.";
+  return null;
+}
+
+async function testAi(workspaceId: string): Promise<FormState> {
+  const t0 = Date.now();
+  try {
+    const out = await askAi(workspaceId, {
+      system: "You are a connection test.",
+      prompt: "Reply with exactly: Signalyst is connected.",
+      timeoutMs: 120_000,
+    });
+    return { ok: `Works (${((Date.now() - t0) / 1000).toFixed(1)} s): “${out.slice(0, 80)}”` };
+  } catch (err) {
+    return { error: err instanceof Error ? err.message : String(err) };
+  }
+}
+
+/** Onboarding and Settings: save the choice, then ask the AI one line to prove it works. */
+export async function connectAiAction(_: FormState, form: FormData): Promise<FormState> {
+  const user = await requireAdmin();
+  const err = await saveAi(user.workspaceId, form);
+  if (err) return { error: err };
+  revalidatePath("/", "layout");
+  return testAi(user.workspaceId);
+}
+
+export async function askAiAction(
+  projectId: string,
+  history: { role: "user" | "ai"; text: string }[],
+): Promise<{ text?: string; error?: string }> {
+  const user = await requireUser();
+  const project = await ownProject(projectId);
+  const last = history.at(-1);
+  if (!last || last.role !== "user") return { error: "Ask a question." };
+  try {
+    const { askPrompt } = await import("@/lib/ai/ask");
+    const q = await askPrompt(project, history);
+    const text = await askAi(user.workspaceId, { ...q, web: true });
+    return { text };
+  } catch (err) {
+    return { error: err instanceof Error ? err.message : String(err) };
+  }
+}
+
+export async function refreshInsightsAction(form: FormData): Promise<void> {
+  await requireUser();
+  const project = await ownProject(String(form.get("projectId") ?? ""));
+  await startInsights(project);
+  revalidatePath("/", "layout");
+}
+
+export async function findCompetitorsAction(form: FormData): Promise<void> {
+  await requireUser();
+  const project = await ownProject(String(form.get("projectId") ?? ""));
+  await startCompetitorDiscovery(project);
+  revalidatePath("/", "layout");
+}
+
+export async function addFoundCompetitorAction(form: FormData): Promise<void> {
+  await requireAdmin();
+  const project = await ownProject(String(form.get("projectId") ?? ""));
+  const name = String(form.get("name") ?? "")
+    .trim()
+    .slice(0, 60);
+  const domain = String(form.get("domain") ?? "")
+    .trim()
+    .toLowerCase();
+  if (!name || !/^[a-z0-9.-]+\.[a-z]{2,}$/.test(domain)) return;
+  await addCompetitor(db(), {
+    workspaceId: project.workspaceId,
+    projectId: project.id,
+    name,
+    domain,
+  });
+  await dismissCompetitor(project, domain);
+  revalidatePath("/", "layout");
+}
+
+export async function dismissFoundCompetitorAction(form: FormData): Promise<void> {
+  await requireAdmin();
+  const project = await ownProject(String(form.get("projectId") ?? ""));
+  await dismissCompetitor(project, String(form.get("domain") ?? ""));
+  revalidatePath("/", "layout");
+}
+
+export async function addCompetitorAction(_: FormState, form: FormData): Promise<FormState> {
+  await requireAdmin();
+  const project = await ownProject(String(form.get("projectId") ?? ""));
+  const parsed = z
+    .object({
+      name: z.string().trim().min(1, "Enter a name").max(60),
+      domain: z
+        .string()
+        .trim()
+        .toLowerCase()
+        .transform((v) => v.replace(/^https?:\/\//, "").replace(/\/.*$/, ""))
+        .pipe(z.string().regex(/^[a-z0-9.-]+\.[a-z]{2,}$/, "Enter a website like rival.com")),
+    })
+    .safeParse({ name: form.get("name"), domain: form.get("domain") });
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message };
+  await addCompetitor(db(), {
+    workspaceId: project.workspaceId,
+    projectId: project.id,
+    ...parsed.data,
+  });
+  revalidatePath(`/p/${project.id}`, "layout");
+  return { ok: `Added ${parsed.data.name}.` };
+}
+
+export async function removeCompetitorAction(form: FormData): Promise<void> {
+  await requireAdmin();
+  const project = await ownProject(String(form.get("projectId") ?? ""));
+  await removeCompetitor(db(), project.id, String(form.get("competitorId") ?? ""));
+  revalidatePath(`/p/${project.id}`, "layout");
+}
+
+// ---------- Connect with Google ----------
+
+export async function saveGoogleClientAction(_: FormState, form: FormData): Promise<FormState> {
+  const user = await requireAdmin();
+  const client = parseClientJson(String(form.get("client") ?? ""));
+  if (!client) return { error: "That isn't an OAuth client JSON from Google Cloud." };
+  await saveGoogleClient(user.workspaceId, client);
+  revalidatePath("/", "layout");
+  return { ok: "Saved. Every Google source can now use Connect with Google." };
+}
+
+export async function removeGoogleClientAction(): Promise<void> {
+  const user = await requireAdmin();
+  await saveGoogleClient(user.workspaceId, null);
+  await saveGoogleGrant(user.workspaceId, null);
+  revalidatePath("/", "layout");
+}
+
+export async function disconnectGoogleAction(form: FormData): Promise<void> {
+  const user = await requireAdmin();
+  await saveGoogleGrant(user.workspaceId, null);
+  revalidatePath("/", "layout");
+  const back = String(form.get("back") ?? "");
+  if (back.startsWith("/")) redirect(back);
+}
+
+/** Connect GA4 or Search Console with the Google account signed in above. */
+export async function connectGoogleAction(_: FormState, form: FormData): Promise<FormState> {
+  const user = await requireAdmin();
+  const source = String(form.get("source") ?? "");
+  const connector = getConnector(source);
+  const project = await ownProject(String(form.get("projectId") ?? ""));
+  if (!connector || (source !== "ga4" && source !== "gsc")) return { error: "Unknown source." };
+  const grant = await googleGrant(user.workspaceId);
+  if (!grant) return { error: "Connect your Google account first." };
+  const choice = String(form.get("choice") ?? "");
+  if (!choice) return { error: source === "ga4" ? "Pick a property" : "Pick a site" };
+
+  const parsed = connector.configSchema.safeParse({
+    ...(source === "ga4" ? { propertyId: choice } : { siteUrl: choice }),
+    oauth: grant,
+  });
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Check the choice" };
+  const test = await connector.test(parsed.data);
+  if (!test.ok) return { error: `Connection failed: ${test.error ?? "unknown error"}` };
+
+  const conn = await createConnection(db(), {
+    workspaceId: project.workspaceId,
+    projectId: project.id,
+    source,
+    accountRef: test.account,
+    credentials: await encryptJson(await key(), parsed.data),
+  });
+  void deps().then((d) =>
+    backfillConnection(d, conn.id).catch((err) => console.error("[signalyst] backfill", err)),
+  );
+  revalidatePath("/", "layout");
+  redirect(`/p/${project.id}/sources/add?connected=${source}`);
+}
+
+export async function rescanSiteAction(form: FormData): Promise<void> {
+  await requireUser();
+  const project = await ownProject(String(form.get("projectId") ?? ""));
+  await startSiteScan(project);
+  revalidatePath("/", "layout");
+}
+
+export async function refreshGrowthPlanAction(form: FormData): Promise<void> {
+  await requireUser();
+  const project = await ownProject(String(form.get("projectId") ?? ""));
+  const what = String(form.get("what") ?? "");
+  if (what === "profile") await startProductProfile(project);
+  if (what === "gtm") await startGtmPlan(project);
+  if (what === "visibility") await startVisibility(project);
+  revalidatePath("/", "layout");
+}
+
+export async function watchCompetitorsAction(form: FormData): Promise<void> {
+  await requireUser();
+  const project = await ownProject(String(form.get("projectId") ?? ""));
+  await startCompetitorWatch(project);
+  revalidatePath("/", "layout");
+}
+
+/** Done, ignored, or open again. */
+export async function setActionStatusAction(form: FormData): Promise<void> {
+  await requireUser();
+  const project = await ownProject(String(form.get("projectId") ?? ""));
+  const k = String(form.get("key") ?? "").slice(0, 120);
+  const st = String(form.get("status") ?? "");
+  if (k && (st === "done" || st === "ignored" || st === "open"))
+    await setActionStatus(project, k, st);
+  revalidatePath("/", "layout");
+}
+
+/** Pull everything public about one tracked competitor (or re-pull). */
+export async function pullCompetitorAction(form: FormData): Promise<void> {
+  await requireUser();
+  const project = await ownProject(String(form.get("projectId") ?? ""));
+  const cid = String(form.get("competitorId") ?? "");
+  const rival = (await listCompetitors(db(), project.id)).find((r) => r.id === cid);
+  if (!rival) return;
+  const { pullRival } = await import("@/lib/ai/rivals");
+  void pullRival(project, rival);
+  await new Promise((r) => setTimeout(r, 300));
+  revalidatePath("/", "layout");
+}
+
+/** Track a found competitor and pull it in one click. */
+export async function pullFoundCompetitorAction(form: FormData): Promise<void> {
+  await requireAdmin();
+  const project = await ownProject(String(form.get("projectId") ?? ""));
+  const name = String(form.get("name") ?? "")
+    .trim()
+    .slice(0, 60);
+  const domain = String(form.get("domain") ?? "")
+    .trim()
+    .toLowerCase();
+  if (!name || !/^[a-z0-9.-]+\.[a-z]{2,}$/.test(domain)) return;
+  const have = (await listCompetitors(db(), project.id)).find((r) => r.domain === domain);
+  const rival =
+    have ??
+    (await addCompetitor(db(), {
+      workspaceId: project.workspaceId,
+      projectId: project.id,
+      name,
+      domain,
+    }));
+  const { pullRival } = await import("@/lib/ai/rivals");
+  void pullRival(project, rival);
+  await new Promise((r) => setTimeout(r, 300));
+  revalidatePath("/", "layout");
+}
+
+/** Tick or untick a suggestion, task or win. */
+export async function toggleDoneAction(form: FormData): Promise<void> {
+  await requireUser();
+  const project = await ownProject(String(form.get("projectId") ?? ""));
+  const k = String(form.get("key") ?? "").slice(0, 120);
+  if (k) await toggleDone(project, k);
+  revalidatePath("/", "layout");
+}
+
+/** "I'm listed here" / "Not listed": the founder's word beats a web search. */
+export async function setListingAction(form: FormData): Promise<void> {
+  await requireUser();
+  const project = await ownProject(String(form.get("projectId") ?? ""));
+  const site = String(form.get("site") ?? "").slice(0, 80);
+  const listed = form.get("listed") === "1";
+  const raw = String(form.get("url") ?? "").trim();
+  const url = /^https?:\/\/\S+$/.test(raw) ? raw.slice(0, 400) : undefined;
+  if (site) await setListing(project, site, listed, url);
+  revalidatePath("/", "layout");
+}

@@ -1,0 +1,159 @@
+import "server-only";
+import { competitorFeed, listCompetitors } from "@signalyst/db";
+import { addDays, todayIso } from "@signalyst/shared";
+import { keyOf } from "@/components/bits";
+import {
+  type ActionStatus,
+  actionStatuses,
+  type GtmPlan,
+  type Insight,
+  jobState,
+  type ProductProfile,
+  visibility,
+} from "@/lib/ai/jobs";
+import { rivalState } from "@/lib/ai/rivals";
+import { db } from "@/lib/server";
+import { siteScan } from "@/lib/site-scan";
+
+/**
+ * Every to-do Signalyst has for a project, from every page, in one list. Keys are
+ * the same ones each page uses, so ticking it in one place ticks it everywhere.
+ */
+export type ActionSource =
+  "insights" | "gtm" | "product" | "visibility" | "website" | "competitors";
+
+export interface ActionItem {
+  k: string;
+  title: string;
+  hint: string;
+  source: ActionSource;
+  /** Where it came from, shown as a chip. */
+  from: string;
+  href: string;
+  priority: "high" | "medium" | "low";
+  domain?: string;
+  status: ActionStatus;
+}
+
+type P = { id: string; workspaceId: string; name: string; url: string | null; currency: string };
+
+export async function collectActions(p: P): Promise<ActionItem[]> {
+  const base = `/p/${p.id}`;
+  const [ins, gtm, prof, vis, scan, status, rivals, feed] = await Promise.all([
+    jobState<Insight>(p, "ai_insights"),
+    jobState<GtmPlan>(p, "gtm_plan"),
+    jobState<ProductProfile>(p, "product_profile"),
+    visibility(p),
+    siteScan(p.workspaceId, p.id),
+    actionStatuses(p),
+    listCompetitors(db(), p.id),
+    competitorFeed(db(), p.id, addDays(todayIso(), -30), 40),
+  ]);
+  const out: Omit<ActionItem, "status">[] = [];
+
+  for (const i of ins?.items ?? [])
+    out.push({
+      k: keyOf("ins", i.title),
+      title: i.action || i.title,
+      hint: `${i.title}. ${i.what} ${i.why} Evidence: ${i.evidence.join("; ")}`,
+      source: "insights",
+      from: "Insights",
+      href: `${base}?tab=insights`,
+      priority: i.priority,
+    });
+
+  const plan = gtm?.items?.[0];
+  plan?.plan.forEach((ph, n) => {
+    for (const t of ph.tasks)
+      out.push({
+        k: keyOf("task", t),
+        title: t,
+        hint: `Go-to-market plan, ${ph.when}: ${ph.focus}`,
+        source: "gtm",
+        from: `GTM · ${ph.when}`,
+        href: `${base}/strategy?tab=gtm`,
+        priority: n === 0 ? "high" : n === 1 ? "medium" : "low",
+      });
+  });
+
+  for (const g of prof?.items?.[0]?.gaps ?? [])
+    out.push({
+      k: keyOf("gap", g),
+      title: `Fix: ${g}`,
+      hint: "A gap in how the product or website explains itself, found by reading the site.",
+      source: "product",
+      from: "My product",
+      href: `${base}/strategy?tab=product`,
+      priority: "medium",
+    });
+
+  const v = vis.v;
+  if (v) {
+    for (const l of v.listings.filter((x) => !x.listed && x.priority !== "low"))
+      out.push({
+        k: keyOf("win", l.site),
+        title: `Get listed on ${l.site}`,
+        hint: `${l.note ?? ""} Submit page: ${l.submitUrl ?? l.url ?? "unknown"}. Free submissions only.`,
+        source: "visibility",
+        from: "Visibility",
+        href: `${base}/discovery?tab=visibility`,
+        priority: l.priority === "high" ? "high" : "medium",
+        domain: l.domain,
+      });
+    for (const g of v.gaps.slice(0, 5))
+      out.push({
+        k: keyOf("win", g.url),
+        title: `Ask to be added: ${g.source}`,
+        hint: `This page lists competitors (${g.competitors.join(", ")}) but not you: ${g.url}`,
+        source: "visibility",
+        from: "Visibility",
+        href: `${base}/discovery?tab=visibility`,
+        priority: "medium",
+      });
+  }
+
+  for (const c of scan?.scan?.checks ?? [])
+    if (c.status === "fail" || c.status === "warn")
+      out.push({
+        k: keyOf("fix", c.id),
+        title: c.fix || c.label,
+        hint: `Site scan check "${c.label}" (${c.group}): ${c.detail}${c.pages?.length ? ` Pages: ${c.pages.join(", ")}` : ""}`,
+        source: "website",
+        from: "Site scan",
+        href: `${base}/discovery?tab=scan`,
+        priority: c.status === "fail" ? "high" : "low",
+      });
+
+  const states = await Promise.all(rivals.map((r) => rivalState(p.workspaceId, r.id)));
+  rivals.forEach((r, n) => {
+    for (const s of states[n]?.profile?.suggestions ?? [])
+      out.push({
+        k: keyOf("rival", s.text),
+        title: s.text,
+        hint: `Because of competitor ${r.name} (${r.domain}). ${states[n]?.profile?.summary ?? ""} ${s.url ? `Source: ${s.url}` : ""}`,
+        source: "competitors",
+        from: r.name,
+        href: `${base}/competitors/${r.id}`,
+        priority: states[n]?.profile?.threat === "high" ? "high" : "medium",
+        domain: r.domain,
+      });
+  });
+  for (const m of feed.filter((e) => e.importance === "high"))
+    out.push({
+      k: keyOf("move", m.id),
+      title: `Respond to ${m.competitor}: ${m.title}`,
+      hint: `Competitor move spotted ${m.occurredAt}. ${m.note ?? ""} ${m.url ? `Source: ${m.url}` : ""}`,
+      source: "competitors",
+      from: m.competitor,
+      href: `${base}/competitors?tab=changes`,
+      priority: "high",
+      domain: rivals.find((r) => r.id === m.competitorId)?.domain,
+    });
+
+  const seen = new Set<string>();
+  const rank = { high: 0, medium: 1, low: 2 } as const;
+  return out
+    .filter((a) => !seen.has(a.k) && seen.add(a.k))
+    .map((a) => ({ ...a, status: status.get(a.k) ?? ("open" as const) }))
+    .sort((a, b) => rank[a.priority] - rank[b.priority]);
+}

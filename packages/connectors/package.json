@@ -1,0 +1,19 @@
+{
+  "name": "@signalyst/connectors",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p .",
+    "test": "vitest run --passWithNoTests"
+  },
+  "dependencies": {
+    "@signalyst/shared": "workspace:*",
+    "stripe": "^23.3.0",
+    "zod": "^4.3.5"
+  }
+}

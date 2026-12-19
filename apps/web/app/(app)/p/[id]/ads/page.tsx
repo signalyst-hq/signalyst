@@ -1,0 +1,14 @@
+import { AdsSample } from "@/components/sections/grow";
+import { SectionPage } from "@/components/sections/page";
+
+export default function Page({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ tab?: string }>;
+}) {
+  return (
+    <SectionPage params={params} searchParams={searchParams} section="ads" Sample={AdsSample} />
+  );
+}

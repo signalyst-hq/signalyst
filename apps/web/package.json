@@ -1,0 +1,35 @@
+{
+  "name": "@signalyst/web",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "AGPL-3.0-only",
+  "scripts": {
+    "dev": "next dev -H 127.0.0.1 -p 4500",
+    "build": "next build",
+    "start": "next start -H 127.0.0.1 -p 4500",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.22.0",
+    "@signalyst/connectors": "workspace:*",
+    "@signalyst/db": "workspace:*",
+    "@signalyst/jobs": "workspace:*",
+    "@signalyst/shared": "workspace:*",
+    "lucide-react": "^1.92.0",
+    "next": "^16.5.2",
+    "puppeteer-core": "^26.2.0",
+    "react": "^19.3.0",
+    "react-dom": "^19.3.0",
+    "recharts": "^3.11.3",
+    "server-only": "^0.0.1",
+    "zod": "^4.3.5"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "^4.3.5",
+    "@types/node": "^24.0.0",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "tailwindcss": "^4.3.5"
+  }
+}

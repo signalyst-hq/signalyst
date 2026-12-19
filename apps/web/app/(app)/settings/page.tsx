@@ -1,0 +1,374 @@
+import { getSetting, listMembers, pendingInvites } from "@signalyst/db";
+import { ACCENT_IDS, ACCENTS, STYLE_IDS, STYLES } from "@signalyst/shared";
+import { Trash2 } from "lucide-react";
+import Link from "next/link";
+import {
+  deleteProjectAction,
+  disconnectGoogleAction,
+  memberRoleAction,
+  removeGoogleClientAction,
+  removeMemberAction,
+  revokeInviteAction,
+} from "@/app/actions";
+import { AiConnect } from "@/components/ai-connect";
+import { AppearanceForm } from "@/components/appearance-form";
+import { GoogleClientForm } from "@/components/google-forms";
+import { InviteForm, ProjectSettingsForm, WorkspaceForm } from "@/components/settings-forms";
+import { PageHeader } from "@/components/ui";
+import { aiChoices } from "@/lib/ai/engine";
+import { requireUser } from "@/lib/auth";
+import { shortDate } from "@/lib/format";
+import { googleClient, googleGrant } from "@/lib/google";
+import { DEFAULT_GOOGLE_CLIENT } from "@/lib/google-default";
+import { appearance, currentProject, db } from "@/lib/server";
+
+const TABS = [
+  { id: "general", label: "General" },
+  { id: "members", label: "Members" },
+  { id: "appearance", label: "Appearance" },
+  { id: "ai", label: "AI" },
+  { id: "google", label: "Google" },
+] as const;
+
+function Section({
+  title,
+  description,
+  children,
+}: {
+  title: string;
+  description: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <section className="grid gap-4 border-b border-border py-7 md:grid-cols-3">
+      <div>
+        <h2 className="text-[15px] font-medium">{title}</h2>
+        <p className="mt-1 text-sm text-text-2">{description}</p>
+      </div>
+      <div className="md:col-span-2">{children}</div>
+    </section>
+  );
+}
+
+export default async function SettingsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ tab?: string }>;
+}) {
+  const { tab: tabParam } = await searchParams;
+  const tab = TABS.find((t) => t.id === tabParam)?.id ?? "general";
+  const user = await requireUser();
+  const admin = user.role !== "member";
+  const project = await currentProject();
+
+  return (
+    <div className="max-w-5xl">
+      <PageHeader
+        title="Settings"
+        description={`${user.workspaceName} · you are ${user.role === "owner" ? "the owner" : `an ${user.role}`}`}
+      />
+      <nav className="flex gap-1 border-b border-border">
+        {TABS.map((t) => (
+          <Link
+            key={t.id}
+            href={`/settings?tab=${t.id}`}
+            className={`-mb-px border-b-2 px-3 py-2 text-sm ${
+              t.id === tab
+                ? "border-brand font-medium text-text"
+                : "border-transparent text-text-2 hover:text-text"
+            }`}
+          >
+            {t.label}
+          </Link>
+        ))}
+      </nav>
+
+      {tab === "general" && (
+        <>
+          <Section
+            title="Workspace"
+            description="The company or team. Holds all projects and members."
+          >
+            <WorkspaceForm name={user.workspaceName} disabled={!admin} />
+          </Section>
+          {project && (
+            <Section
+              title="Project"
+              description={`Settings for ${project.name}. Switch project in the sidebar.`}
+            >
+              <ProjectSettingsForm project={project} disabled={!admin} />
+            </Section>
+          )}
+          {project && admin && (
+            <Section
+              title="Delete project"
+              description="Removes its connections, numbers and briefs. Can't be undone."
+            >
+              <form action={deleteProjectAction} className="flex flex-wrap items-end gap-2">
+                <input type="hidden" name="projectId" value={project.id} />
+                <label className="label min-w-56 flex-1">
+                  Type “{project.name}” to confirm
+                  <input name="confirm" className="input" autoComplete="off" required />
+                </label>
+                <button type="submit" className="btn border-bad/30 text-bad hover:bg-bad/5">
+                  <Trash2 size={14} /> Delete project
+                </button>
+              </form>
+            </Section>
+          )}
+        </>
+      )}
+
+      {tab === "members" && <Members workspaceId={user.workspaceId} me={user.id} admin={admin} />}
+
+      {tab === "appearance" && <Appearance />}
+
+      {tab === "ai" && <Ai workspaceId={user.workspaceId} admin={admin} />}
+
+      {tab === "google" && <Google workspaceId={user.workspaceId} admin={admin} />}
+    </div>
+  );
+}
+
+async function Members({
+  workspaceId,
+  me,
+  admin,
+}: {
+  workspaceId: string;
+  me: string;
+  admin: boolean;
+}) {
+  const [members, invites] = await Promise.all([
+    listMembers(db(), workspaceId),
+    pendingInvites(db(), workspaceId),
+  ]);
+  return (
+    <>
+      {admin && (
+        <Section
+          title="Invite"
+          description="Creates a link you send yourself. No email setup needed."
+        >
+          <InviteForm />
+        </Section>
+      )}
+      <Section
+        title="Members"
+        description="Owners and admins manage sources and settings. Members can view everything."
+      >
+        <div className="card divide-y divide-border">
+          {members.map((m) => (
+            <div key={m.userId} className="flex flex-wrap items-center gap-3 px-4 py-3">
+              <span className="flex h-8 w-8 items-center justify-center rounded-full bg-muted text-xs font-semibold">
+                {m.name
+                  .split(" ")
+                  .map((s) => s[0])
+                  .slice(0, 2)
+                  .join("")
+                  .toUpperCase()}
+              </span>
+              <div className="min-w-0 flex-1">
+                <div className="text-sm font-medium">
+                  {m.name} {m.userId === me && <span className="text-text-2">(you)</span>}
+                </div>
+                <div className="truncate text-xs text-text-2">{m.email}</div>
+              </div>
+              {admin && m.role !== "owner" && m.userId !== me ? (
+                <div className="flex items-center gap-1.5">
+                  <form action={memberRoleAction}>
+                    <input type="hidden" name="userId" value={m.userId} />
+                    <input
+                      type="hidden"
+                      name="role"
+                      value={m.role === "admin" ? "member" : "admin"}
+                    />
+                    <button type="submit" className="btn btn-ghost btn-sm capitalize">
+                      {m.role} · make {m.role === "admin" ? "member" : "admin"}
+                    </button>
+                  </form>
+                  <form action={removeMemberAction}>
+                    <input type="hidden" name="userId" value={m.userId} />
+                    <button
+                      type="submit"
+                      className="btn btn-ghost btn-sm hover:!text-bad"
+                      aria-label="Remove member"
+                    >
+                      <Trash2 size={14} />
+                    </button>
+                  </form>
+                </div>
+              ) : (
+                <span className="badge capitalize">{m.role}</span>
+              )}
+            </div>
+          ))}
+        </div>
+        {invites.length > 0 && (
+          <div className="mt-5">
+            <h3 className="mb-2 text-sm font-medium text-text-2">Pending invites</h3>
+            <div className="card divide-y divide-border">
+              {invites.map((i) => (
+                <div key={i.id} className="flex items-center gap-3 px-4 py-2.5 text-sm">
+                  <span className="min-w-0 flex-1 truncate">{i.email}</span>
+                  <span className="badge capitalize">{i.role}</span>
+                  <span className="text-xs text-text-2">expires {shortDate(i.expiresAt)}</span>
+                  {admin && (
+                    <form action={revokeInviteAction}>
+                      <input type="hidden" name="inviteId" value={i.id} />
+                      <button type="submit" className="btn btn-ghost btn-sm">
+                        Revoke
+                      </button>
+                    </form>
+                  )}
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+      </Section>
+    </>
+  );
+}
+
+async function Appearance() {
+  const look = await appearance();
+  return (
+    <AppearanceForm
+      look={look}
+      styles={STYLE_IDS.map((id) => ({
+        id,
+        name: STYLES[id].name,
+        description: STYLES[id].description,
+        darkOnly: STYLES[id].scheme === "dark",
+      }))}
+      accents={ACCENT_IDS.map((id) => ({
+        id,
+        name: ACCENTS[id].name,
+        color: ACCENTS[id].color ?? null,
+      }))}
+    />
+  );
+}
+
+async function Ai({ workspaceId, admin }: { workspaceId: string; admin: boolean }) {
+  const choices = await aiChoices(workspaceId);
+  return (
+    <Section
+      title="AI"
+      description="Writes insights, finds competitors and answers Ask AI. Only totals and top lists are sent, never customer data."
+    >
+      <p className="mb-4 text-sm">
+        Now using:{" "}
+        <span className={choices.status.ready ? "font-medium" : "text-bad"}>
+          {choices.status.label}
+        </span>
+      </p>
+      {admin ? (
+        <AiConnect choices={choices} />
+      ) : (
+        <p className="text-sm text-text-2">Ask an admin to change this.</p>
+      )}
+    </Section>
+  );
+}
+
+const GOOGLE_STEPS = [
+  "Open Google Cloud → Google Auth Platform (console.cloud.google.com/auth). Pick or create a project.",
+  "Branding: give the app a name (e.g. Signalyst) and your email. Audience: External, then add your Google account as a test user, or publish the app.",
+  "APIs: enable Google Analytics Data API, Google Analytics Admin API and Google Search Console API.",
+  "Clients → Create client → Desktop app → Create, then Download JSON.",
+  "Load that file below. Done: every Google source now shows Connect with Google.",
+];
+
+async function Google({ workspaceId, admin }: { workspaceId: string; admin: boolean }) {
+  const [client, grant, custom] = await Promise.all([
+    googleClient(workspaceId),
+    googleGrant(workspaceId),
+    getSetting<{ clientId?: string } | null>(db(), workspaceId, "google_client"),
+  ]);
+  const fromEnv = Boolean(process.env.SIGNALYST_GOOGLE_CLIENT_ID);
+  const builtIn = !fromEnv && !custom?.clientId && Boolean(DEFAULT_GOOGLE_CLIENT);
+  return (
+    <>
+      <Section
+        title="Google sign-in"
+        description="Lets GA4 and Search Console connect with a Google sign-in instead of key files. Set once per Signalyst."
+      >
+        {fromEnv ? (
+          <p className="text-sm text-text-2">Set on the server (SIGNALYST_GOOGLE_CLIENT_ID).</p>
+        ) : builtIn && admin ? (
+          <div className="flex flex-col gap-4">
+            <p className="text-sm text-text-2">
+              Using the built-in Signalyst sign-in. Nothing to set up. Hosting Signalyst on your own
+              domain? Load your own client below.
+            </p>
+            <details>
+              <summary className="cursor-pointer text-sm text-text-2 hover:text-text">
+                Use my own Google client
+              </summary>
+              <div className="mt-4">
+                <GoogleClientForm />
+              </div>
+            </details>
+          </div>
+        ) : !admin ? (
+          <p className="text-sm text-text-2">Ask an admin to set this up.</p>
+        ) : (
+          <div className="flex flex-col gap-5">
+            {client ? (
+              <div className="flex items-center justify-between gap-3 rounded-lg border border-border px-4 py-3">
+                <div className="min-w-0">
+                  <div className="text-sm font-medium">Sign-in client saved</div>
+                  <div className="truncate font-mono text-xs text-text-2">{client.clientId}</div>
+                </div>
+                <form action={removeGoogleClientAction}>
+                  <button type="submit" className="btn btn-ghost btn-sm hover:!text-bad">
+                    <Trash2 size={14} /> Remove
+                  </button>
+                </form>
+              </div>
+            ) : (
+              <ol className="flex flex-col gap-2.5">
+                {GOOGLE_STEPS.map((s, i) => (
+                  <li key={s} className="flex gap-3 text-sm leading-relaxed text-text-2">
+                    <span className="num flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-border text-xs font-medium text-text">
+                      {i + 1}
+                    </span>
+                    <span>{s}</span>
+                  </li>
+                ))}
+              </ol>
+            )}
+            <GoogleClientForm saved={client?.clientId} />
+          </div>
+        )}
+      </Section>
+      <Section
+        title="Google account"
+        description="The account Signalyst reads GA4 and Search Console as. Read-only."
+      >
+        {grant ? (
+          <div className="flex items-center justify-between gap-3 rounded-lg border border-border px-4 py-3">
+            <div className="text-sm">
+              Signed in as <span className="font-medium">{grant.email ?? "a Google account"}</span>
+            </div>
+            {admin && (
+              <form action={disconnectGoogleAction}>
+                <input type="hidden" name="back" value="/settings?tab=google" />
+                <button type="submit" className="btn btn-ghost btn-sm hover:!text-bad">
+                  Disconnect
+                </button>
+              </form>
+            )}
+          </div>
+        ) : (
+          <p className="text-sm text-text-2">
+            Not connected. Open Sources → Add source → Google Analytics or Search Console and click
+            Connect with Google.
+          </p>
+        )}
+      </Section>
+    </>
+  );
+}
