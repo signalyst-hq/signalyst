@@ -1,8 +1,55 @@
 {
   "name": "signalyst-monorepo",
   "private": true,
+  "description": "Signalyst: open-source, self-hosted AI analytics for startups. An AI growth analyst that reads GA4, Search Console, Stripe, Amplitude and more, explains what changed and tracks competitors. A free open-source alternative to Databox, Geckoboard and Klipfolio.",
+  "keywords": [
+    "analytics",
+    "open-source-analytics",
+    "self-hosted",
+    "ai-analytics",
+    "ai-growth-analyst",
+    "business-intelligence",
+    "kpi-dashboard",
+    "saas-metrics",
+    "startup-metrics",
+    "growth-analytics",
+    "google-analytics",
+    "ga4",
+    "google-search-console",
+    "stripe",
+    "amplitude",
+    "posthog",
+    "seo",
+    "geo",
+    "aeo",
+    "competitor-analysis",
+    "competitor-monitoring",
+    "databox-alternative",
+    "open-source-databox-alternative",
+    "geckoboard-alternative",
+    "klipfolio-alternative",
+    "baremetrics-alternative",
+    "chartmogul-alternative",
+    "claude",
+    "gemini",
+    "ollama",
+    "llm",
+    "nextjs",
+    "sqlite"
+  ],
+  "homepage": "https://github.com/signalyst-hq/signalyst#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/signalyst-hq/signalyst.git"
+  },
+  "bugs": {
+    "url": "https://github.com/signalyst-hq/signalyst/issues"
+  },
+  "license": "AGPL-3.0-only",
   "packageManager": "pnpm@12.14.0",
-  "engines": { "node": ">=22" },
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
     "dev": "pnpm --filter @signalyst/web dev",
     "build": "turbo run build",

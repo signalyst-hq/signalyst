@@ -13,9 +13,17 @@
   <img alt="Node 22+" src="https://img.shields.io/badge/node-%3E%3D22-informational">
 </p>
 
+<p align="center">
+  <a href="https://signalyst-demo.ashwinsingh632.workers.dev"><b>Try the live demo</b></a> (no sign-up, made-up data) · <a href="#run-it">Self-host it</a>
+</p>
+
 Signalyst connects to the tools a small product already uses and has an AI read them together. When you open it you see which numbers moved, the likely reason, and the next three things to do about it.
 
-It runs on your own computer or server. Your data stays in one SQLite file next to the app.
+It runs on your own computer or server. Your data stays in one SQLite file next to the app. If you've looked at Databox, Geckoboard or Klipfolio, Signalyst covers similar ground. It's free and open source, you host it yourself, and an AI reads the charts for you.
+
+<p align="center">
+  <a href="https://signalyst-demo.ashwinsingh632.workers.dev"><img src=".github/assets/screens/overview.png" alt="Signalyst overview: key numbers, the three things to do first, visibility and competitors"></a>
+</p>
 
 ## What you get
 
@@ -27,6 +35,12 @@ It runs on your own computer or server. Your data stays in one SQLite file next 
 - **Discovery.** Visitors, Google searches you show up for, where you're listed (Product Hunt, Hacker News, directories) and pages that link to your competitors but not to you.
 - **Competitors.** Signalyst finds them, pulls the same facts for each one as for you (pricing, App Store ratings, open jobs, social accounts, listings, search) and shows where you're ahead or behind. It checks them again every week and lists what changed, with links.
 - **Site scan.** Speed, SEO basics and a screenshot of your homepage, run when you add a project.
+
+| Actions | Competitors |
+| --- | --- |
+| ![Actions: every suggestion in one ranked list](.github/assets/screens/actions.png) | ![Competitors: where you're ahead or behind, area by area](.github/assets/screens/competitors.png) |
+| **GTM plan** | **Ask AI** |
+| ![GTM: a 90-day plan with this week's tasks](.github/assets/screens/gtm.png) | ![Ask AI about your own numbers](.github/assets/screens/ask.png) |
 
 The visibility checks don't take the AI's word for anything. Hacker News posts come from HN's own search, Google positions come from Search Console, and every page the AI claims to have found is opened to confirm it mentions you.
 
@@ -75,7 +89,15 @@ pnpm start
 
 Open http://localhost:4500, create your account, pick an AI and add your first project. There's also a sample project with six months of made-up numbers if you just want to look around.
 
+To run the read-only demo yourself, start it with `SIGNALYST_DEMO=1`: it signs everyone in as a demo user, fills in a made-up company, refuses every write and answers AI questions from pre-written text. `deploy/demo` has the scripts that publish it to Cloudflare.
+
 Settings live in `.env` (see `.env.example`). By default Signalyst only listens on `127.0.0.1`. Your data and encryption key go in `./data`, so back that folder up.
+
+## How it compares
+
+- **Databox, Geckoboard, Klipfolio.** Hosted dashboard tools with monthly plans. You build the charts and read them yourself. Signalyst is free, runs on your machine, and has an AI tell you what changed and what to do.
+- **Metabase, Superset.** Open-source BI that queries your own database with SQL. Signalyst reads the SaaS tools you already pay for (GA4, Search Console, Stripe and others) and needs no SQL.
+- **PostHog, Amplitude, Plausible.** These collect events on your site. Signalyst collects nothing itself. It reads from tools like these and puts their numbers next to revenue, search and competitors.
 
 ## How it's built
 
@@ -96,7 +118,7 @@ pnpm lint
 
 ## Contributing
 
-New connectors are the most useful thing you can add. Copy a small one like `packages/connectors/src/hn`, fill in its `test` and `sync`, and open a pull request. Bug reports and ideas are welcome in Issues.
+New connectors are the most useful thing you can add. Copy a small one like `packages/connectors/src/hn`, fill in its `test` and `sync`, and open a pull request. [CONTRIBUTING.md](CONTRIBUTING.md) has the details. Bug reports and ideas are welcome in Issues, and security problems go through [SECURITY.md](SECURITY.md).
 
 ## License
 

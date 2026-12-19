@@ -1,0 +1,42 @@
+name: Feature request
+description: Suggest a new connector, an insight or an improvement.
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What are you trying to do
+      description: Describe the problem or the question you want Signalyst to answer.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: What you would like to see
+      description: How you picture it working. Rough is fine.
+    validations:
+      required: true
+  - type: dropdown
+    id: kind
+    attributes:
+      label: Kind of request
+      options:
+        - New connector
+        - Change to an existing connector
+        - AI insights or Ask AI
+        - UI or workflow
+        - Self-hosting or setup
+        - Something else
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Anything you tried already
+      description: Workarounds or other tools you use for this today.
+  - type: checkboxes
+    id: contribute
+    attributes:
+      label: Contributing
+      options:
+        - label: I would like to work on this myself.

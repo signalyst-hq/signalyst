@@ -79,6 +79,20 @@ export interface Viewer {
 
 /** The signed-in user and their workspace, or null. Cached per request. */
 export const currentUser = cache(async (): Promise<Viewer | null> => {
+  const { demoMode, ensureDemo } = await import("./demo");
+  if (demoMode()) {
+    const { userId } = await ensureDemo();
+    const m = await membership(db(), userId);
+    if (!m) return null;
+    return {
+      id: userId,
+      email: "demo@signalyst.example",
+      name: "Demo user",
+      workspaceId: m.workspaceId,
+      workspaceName: m.name,
+      role: m.role,
+    };
+  }
   const token = (await cookies()).get(SESSION_COOKIE)?.value;
   if (!token) return null;
   const user = await sessionUser(db(), tokenId(token));

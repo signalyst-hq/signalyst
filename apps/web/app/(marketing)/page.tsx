@@ -21,11 +21,35 @@ import {
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { skipLoginAction } from "@/app/(auth)/actions";
+import { DemoLanding } from "@/components/demo-landing";
 import { GithubIcon, Logo } from "@/components/logo";
 import { SourceIcon } from "@/components/ui";
 import { currentUser, landingEnabled, localBypassAllowed } from "@/lib/auth";
+import { demoMode } from "@/lib/demo";
+import { projectsList } from "@/lib/server";
 
-export const metadata = { title: "Signalyst · Know why your numbers moved" };
+export async function generateMetadata() {
+  if (!demoMode()) return { title: "Signalyst · Know why your numbers moved" };
+  const title = "Signalyst live demo · Open-source, self-hosted AI analytics";
+  const description =
+    "Try Signalyst without signing up: an open-source, self-hosted AI growth analyst that reads GA4, Search Console, Stripe and more, explains what changed and tracks competitors. A free alternative to Databox.";
+  return {
+    title,
+    description,
+    keywords: [
+      "open source analytics",
+      "self-hosted analytics",
+      "AI analytics",
+      "Databox alternative",
+      "open source Databox alternative",
+      "Geckoboard alternative",
+      "KPI dashboard",
+      "startup metrics",
+    ],
+    openGraph: { title, description, type: "website", images: ["/demo/overview.png"] },
+    twitter: { card: "summary_large_image", title, description, images: ["/demo/overview.png"] },
+  };
+}
 
 const GITHUB = "https://github.com/signalyst-hq/signalyst";
 
@@ -204,6 +228,10 @@ function SkipLink() {
 }
 
 export default async function LandingPage() {
+  if (demoMode()) {
+    await currentUser();
+    return <DemoLanding projectId={(await projectsList())[0]?.id ?? null} />;
+  }
   const user = await currentUser();
   if (!landingEnabled()) redirect(user ? "/app" : "/login");
 

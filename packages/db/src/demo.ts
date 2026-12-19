@@ -363,24 +363,39 @@ function briefMarkdown(today: string, s: Story) {
 `;
 }
 
-export async function seedDemoProject(db: Db, workspaceId: string) {
-  const existing = await db.select().from(projects).where(eq(projects.demo, true)).limit(1);
+/**
+ * The sample project. With showcase, it is seeded as an ordinary project (not
+ * flagged as a sample) on reserved .example domains, for the public read-only demo.
+ */
+export async function seedDemoProject(
+  db: Db,
+  workspaceId: string,
+  opts: { showcase?: boolean } = {},
+) {
+  const showcase = Boolean(opts.showcase);
+  const site = showcase ? "acme.example" : "acme.dev";
+  const existing = await db
+    .select()
+    .from(projects)
+    .where(showcase ? eq(projects.workspaceId, workspaceId) : eq(projects.demo, true))
+    .limit(1);
   if (existing[0]) return existing[0];
 
   const project = await createProject(db, {
     workspaceId,
-    name: "Acme (sample)",
-    url: "https://acme.dev",
+    name: showcase ? "Acme" : "Acme (sample)",
+    url: `https://${site}`,
     timezone: "UTC",
     currency: "USD",
   });
-  await db.update(projects).set({ demo: true }).where(eq(projects.id, project.id));
+  if (!showcase) await db.update(projects).set({ demo: true }).where(eq(projects.id, project.id));
 
   const today = todayIso();
   const now = new Date().toISOString();
   const { metrics, breakdowns } = generateDemoMetrics(today);
 
-  for (const [source, accountRef] of CONNECTIONS) {
+  for (const [source, ref] of CONNECTIONS) {
+    const accountRef = ref.replace("acme.dev", site);
     const conn = await createConnection(db, {
       workspaceId,
       projectId: project.id,
@@ -455,6 +470,7 @@ export async function seedDemoProject(db: Db, workspaceId: string) {
   const rivalIds: Record<string, string> = {};
   const rr = rng(7);
   for (const rival of rivals) {
+    if (showcase) rival.domain = `${rival.name.toLowerCase()}.example`;
     const c = await addCompetitor(db, {
       workspaceId,
       projectId: project.id,
@@ -585,5 +601,5 @@ export async function seedDemoProject(db: Db, workspaceId: string) {
     content: briefMarkdown(today, facts),
   });
 
-  return { ...project, demo: true };
+  return { ...project, demo: !showcase };
 }

@@ -14,6 +14,10 @@ const PUBLIC = [
   /^\/invite\/[^/]+$/,
 ];
 
+const DEMO = process.env.SIGNALYST_DEMO === "1" || process.env.DEMO_MODE === "true";
+/** The only non-GET requests the demo answers: canned AI text, nothing saved. */
+const DEMO_POST = /^\/api\/ai\/(ask|action)$/;
+
 export function proxy(req: NextRequest) {
   // Until the app is served over HTTPS, only answer requests addressed to this
   // machine. Blocks DNS-rebinding tricks that point a domain at 127.0.0.1.
@@ -25,6 +29,21 @@ export function proxy(req: NextRequest) {
   }
 
   const { pathname, search } = req.nextUrl;
+
+  if (DEMO) {
+    const read = req.method === "GET" || req.method === "HEAD";
+    if ((!read && !DEMO_POST.test(pathname)) || pathname.startsWith("/api/oauth"))
+      return new NextResponse(
+        "This is a read-only demo. Self-host Signalyst to use your own data.",
+        {
+          status: 403,
+        },
+      );
+    if (/^\/(login|signup|forgot-password|reset-password|invite\/.*)$/.test(pathname))
+      return NextResponse.redirect(new URL("/", req.url));
+    return NextResponse.next();
+  }
+
   const signedIn = Boolean(req.cookies.get(SESSION_COOKIE)?.value);
 
   if (!signedIn && !PUBLIC.some((re) => re.test(pathname))) {

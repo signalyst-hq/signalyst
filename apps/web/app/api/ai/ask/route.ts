@@ -1,6 +1,7 @@
 import { askPrompt } from "@/lib/ai/ask";
 import { streamAi } from "@/lib/ai/engine";
 import { currentUser } from "@/lib/auth";
+import { demoAnswer, demoMode, demoStream } from "@/lib/demo";
 import { ndjson } from "@/lib/ndjson";
 import { projectsList } from "@/lib/server";
 
@@ -17,6 +18,10 @@ export async function POST(req: Request) {
   const history = body.history
     .filter((t) => (t.role === "user" || t.role === "ai") && typeof t.text === "string")
     .map((t) => ({ role: t.role, text: t.text.slice(0, 4000) }));
+  if (demoMode()) {
+    const last = [...history].reverse().find((t) => t.role === "user")?.text ?? "";
+    return ndjson(demoStream(demoAnswer(last)));
+  }
   try {
     const q = await askPrompt(project, history);
     return ndjson(streamAi(user.workspaceId, { ...q, web: true }));

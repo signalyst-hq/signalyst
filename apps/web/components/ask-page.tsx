@@ -232,6 +232,7 @@ export function AskView({
 
   const composer = (
     <form
+      data-demo-allow
       className="rounded-2xl border border-border bg-surface p-2 shadow-[var(--shadow-sm)] focus-within:border-brand"
       onSubmit={(e) => {
         e.preventDefault();

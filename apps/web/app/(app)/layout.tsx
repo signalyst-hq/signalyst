@@ -2,7 +2,9 @@ import { listConnections, listInsights } from "@signalyst/db";
 import { addDays, todayIso } from "@signalyst/shared";
 import { cookies } from "next/headers";
 import { AppShell, type ShellProject } from "@/components/app-shell";
+import { DemoGuard } from "@/components/demo-guard";
 import { requireUser } from "@/lib/auth";
+import { demoMode } from "@/lib/demo";
 import { sample } from "@/lib/sample";
 import { db, PROJECT_COOKIE, projectsList } from "@/lib/server";
 
@@ -48,6 +50,22 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       lastProjectId={jar.get(PROJECT_COOKIE)?.value}
       initialCollapsed={jar.get("signalyst_sidebar")?.value === "collapsed"}
     >
+      {demoMode() && (
+        <>
+          <div
+            data-demo-banner
+            className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-warn/40 bg-warn/10 px-3 py-2 text-sm"
+          >
+            <span>
+              <b>Demo mode, read only.</b> Acme is a made-up company and every number is generated.
+            </span>
+            <a href="https://github.com/signalyst-hq/signalyst#run-it" className="text-brand">
+              Self-host it for your own data →
+            </a>
+          </div>
+          <DemoGuard />
+        </>
+      )}
       {children}
     </AppShell>
   );

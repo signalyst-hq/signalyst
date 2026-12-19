@@ -1,0 +1,3284 @@
+{
+ "writtenAt": "2026-12-19T12:00:00.000Z",
+ "settings": {
+  "ai_insights:{pid}": {
+   "status": "done",
+   "startedAt": "2026-12-19T06:00:00.000Z",
+   "finishedAt": "2026-12-19T06:02:00.000Z",
+   "items": [
+    {
+     "title": "Errors up 7× since the v2.14.0 deploy",
+     "area": "product",
+     "priority": "high",
+     "what": "Errors jumped about 7× right after v2.14.0 went out on 2026-12-16. Most of the new errors come from the checkout page.",
+     "why": "Checkout is where people pay you. If it breaks for some customers, upgrades and renewals fail without anyone telling you. The billing run on 2027-01-01 will charge every renewal at once.",
+     "evidence": [
+      "Sentry: about 40 errors a day before 2026-12-16, about 280 a day since",
+      "The spike starts within an hour of the v2.14.0 deploy",
+      "Failed payments in Stripe rose at the same time, from about 1 to 7 a day"
+     ],
+     "action": "Find the checkout error in Sentry and ship a fix, or roll back to the last good release, before the billing run on 2027-01-01.",
+     "metric": "sentry.errors"
+    },
+    {
+     "title": "Failed payments up from about 1 to 7 a day",
+     "area": "revenue",
+     "priority": "high",
+     "what": "Stripe shows about 7 failed payments a day since 2026-12-16, up from about 1 a day before.",
+     "why": "The rise starts the same day as the checkout errors, so it is most likely a bug and not a card problem. Each failed payment is a customer who tried to pay you and could not.",
+     "evidence": [
+      "Stripe: 3 failed payments in the 3 days before the deploy, 21 in the 3 days after",
+      "Most of the new failures share the same error, not normal card declines",
+      "Timing matches the Sentry error spike"
+     ],
+     "action": "Once checkout is fixed, email every customer whose payment failed since 2026-12-16 with a link to retry.",
+     "metric": "stripe.failed_payments"
+    },
+    {
+     "title": "Search clicks down 16.3%, mostly from one keyword",
+     "area": "search",
+     "priority": "high",
+     "what": "Clicks from Google fell 16.3% this week. Almost all of the drop is \"stripe mrr calculation\", which slipped from position 4 to 9.",
+     "why": "That keyword sends people to your \"Stripe MRR explained\" post, one of your best sources of new signups. Position 9 gets far fewer clicks than position 4.",
+     "evidence": [
+      "Search Console: 2,140 clicks last week, 1,791 this week",
+      "\"stripe mrr calculation\": average position 4 to 9, clicks about 420 to 110",
+      "Your other top queries held their positions"
+     ],
+     "action": "Refresh the \"Stripe MRR explained\" post: update the examples, add a worked calculation, and link to it from your docs and homepage.",
+     "metric": "gsc.clicks"
+    },
+    {
+     "title": "Signups down 11.7% because fewer people arrive",
+     "area": "traffic",
+     "priority": "medium",
+     "what": "Signups fell 11.7% this week, from 214 to 189.",
+     "why": "Your signup rate held at about 3.1%, so the site still converts well. Fewer people are arriving, mostly because of the search drop.",
+     "evidence": [
+      "GA4: 214 signups last week, 189 this week",
+      "Sessions down from about 6,900 to 6,100",
+      "Signup rate steady at about 3.1%",
+      "Organic search sessions fell the most. Direct and referral traffic were flat."
+     ],
+     "action": "Leave the signup page alone. Fix the search ranking and signups should follow.",
+     "metric": "ga4.signups"
+    },
+    {
+     "title": "MRR up 2.7% to $18.4k on the new pricing",
+     "area": "revenue",
+     "priority": "low",
+     "what": "MRR grew 2.7% to $18.4k. Raising Pro from $49 to $58 on 2026-11-29 is paying off.",
+     "why": "Revenue per customer went up and cancellations stayed flat, so customers accepted the new price. One thing to watch: trials dipped the same week Metricly cut its Pro plan to $29.",
+     "evidence": [
+      "Stripe: MRR about $17.9k last week, $18.4k this week",
+      "Average revenue per paying customer up about 2.3%",
+      "Cancellations flat week over week",
+      "Trial starts dipped the week of 2026-12-03, when Metricly cut its price"
+     ],
+     "action": "Keep the new pricing. Add a short section on /pricing that says what Acme does that Metricly's $29 plan does not.",
+     "metric": "stripe.mrr"
+    },
+    {
+     "title": "Growthboard now ranks for searches of your name",
+     "area": "competitors",
+     "priority": "medium",
+     "what": "Growthboard published an \"Acme vs Growthboard\" page on 2026-12-14. It already shows up when people search for Acme.",
+     "why": "People who search your name are close to buying. Right now Growthboard is the one telling them how you compare.",
+     "evidence": [
+      "growthboard.example/compare/acme went live on 2026-12-14",
+      "The page ranks in the top 3 for \"acme vs growthboard\" and on page 1 for \"acme alternatives\"",
+      "Growthboard launched on Product Hunt on 2026-11-24 and has shipped fast since"
+     ],
+     "action": "Publish your own honest \"Acme vs Growthboard\" page this week and link to it from /pricing.",
+     "metric": null
+    }
+   ]
+  },
+  "product_profile:{pid}": {
+   "status": "done",
+   "startedAt": "2026-12-19T06:00:00.000Z",
+   "finishedAt": "2026-12-19T06:02:00.000Z",
+   "items": [
+    {
+     "oneLiner": "An AI analyst that explains your startup's metrics.",
+     "whatItDoes": "Acme connects to Stripe, GA4, Search Console, Amplitude, Cloudflare and Sentry, and every week it writes a short brief on what changed, why it changed, and what to do next. It links causes across tools, so a bad deploy shows up next to the failed payments it caused.",
+     "category": "AI analytics for startups",
+     "customers": [
+      {
+       "who": "Solo SaaS founders with revenue in Stripe",
+       "pain": "They have six dashboards and no time to read them. They want to know what changed and why, in plain words.",
+       "whereTheyAre": "Indie Hackers, X, Hacker News, Reddit (r/SaaS), Product Hunt"
+      },
+      {
+       "who": "Small seed-stage SaaS teams of 2 to 10 people",
+       "pain": "No data person on the team. The weekly metrics review takes an afternoon of copying numbers into a doc.",
+       "whereTheyAre": "LinkedIn, Product Hunt, founder Slack communities, Hacker News"
+      },
+      {
+       "who": "Growth or marketing leads at small startups",
+       "pain": "They have to explain to the founders why signups moved, using numbers spread across GA4, Search Console and Stripe.",
+       "whereTheyAre": "LinkedIn, Reddit, marketing newsletters, YouTube"
+      }
+     ],
+     "jobs": [
+      "Tell me what changed in my business this week",
+      "Explain why a metric moved, not just that it moved",
+      "Catch problems like broken checkout before they cost revenue",
+      "Turn scattered data into one weekly update I can share with my team or investors",
+      "Show me the next most useful thing to work on"
+     ],
+     "positioning": "For small SaaS teams without a data person, Acme is the AI analyst that tells you what changed in your metrics and why, every week. Dashboard tools show you charts. Acme reads them for you and connects revenue, traffic, search and errors.",
+     "pricing": "Free plan. Pro $58/month (raised from $49 on 2026-11-29). Team $149/month.",
+     "strengths": [
+      "Connects revenue, traffic, search and error data, so it can explain cause and effect across tools",
+      "Writes in plain language, not charts",
+      "Fast setup with the tools small SaaS teams already use",
+      "Strong launch: #4 of the day on Product Hunt and 312 points on Show HN",
+      "Customers accepted the price increase with no rise in cancellations"
+     ],
+     "gaps": [
+      "Organic signups lean heavily on a few blog posts, so one ranking drop hurts",
+      "No comparison pages, so competitors define the comparison for you",
+      "Pricing page does not explain why Acme costs more than Metricly's $29 plan",
+      "No shareable or viral loop in the brief yet",
+      "Two-person team, so release quality and support can slip, as the v2.14.0 checkout bug shows"
+     ],
+     "vsCompetitors": [
+      {
+       "name": "Metricly",
+       "domain": "metricly.example",
+       "difference": "Metricly is a bigger dashboard tool. You still read the charts and work out what changed yourself. Its new AI Insights summarizes single charts. Acme explains the whole business in one brief. Metricly's Pro is now cheaper at $29."
+      },
+      {
+       "name": "Growthboard",
+       "domain": "growthboard.example",
+       "difference": "Growthboard is newer, growing fast and focused on growth dashboards and goals. Acme connects more sources, including Sentry and Cloudflare, so it can link a deploy to lost revenue."
+      },
+      {
+       "name": "Statsy",
+       "domain": "statsy.example",
+       "difference": "Statsy is an older, simpler stats tool that is now hiring salespeople to move toward bigger customers. Acme is self-serve and built for small teams that want answers, not reports."
+      }
+     ],
+     "searches": [
+      "stripe mrr calculation",
+      "ai analytics for startups",
+      "weekly metrics report saas",
+      "explain saas metrics",
+      "why did my signups drop",
+      "stripe and ga4 dashboard",
+      "automated startup kpi report",
+      "metricly alternative",
+      "growthboard alternative",
+      "statsy alternative"
+     ]
+    }
+   ]
+  },
+  "gtm_plan:{pid}": {
+   "status": "done",
+   "startedAt": "2026-12-19T06:00:00.000Z",
+   "finishedAt": "2026-12-19T06:02:00.000Z",
+   "items": [
+    {
+     "summary": "Acme has a working product, a price customers accept, and early attention from Product Hunt and Hacker News. The next 90 days should turn that into steady signups: stop the checkout and search leaks, own the comparison searches, and make the weekly brief itself bring in new users.",
+     "lever": "Make the weekly brief shareable, so every brief a customer forwards shows a new founder what Acme does.",
+     "segments": [
+      {
+       "name": "Solo SaaS founders on Stripe",
+       "why": "They feel the pain most, buy fast with no approval, and make up most of your Pro customers today.",
+       "size": "Large: tens of thousands of small SaaS products on Stripe"
+      },
+      {
+       "name": "Seed-stage SaaS teams of 2 to 10",
+       "why": "Higher willingness to pay and a natural fit for Team at $149. Many already hold a weekly metrics meeting.",
+       "size": "Medium: several thousand newly funded startups each year"
+      },
+      {
+       "name": "Fractional growth leads and small agencies",
+       "why": "They report on several clients every week and need one brief per client.",
+       "size": "Small, but each account can bring several paid workspaces"
+      }
+     ],
+     "positioning": "For small SaaS teams without a data person, Acme is the AI analyst that tells you what changed in your metrics and why, every week. Unlike dashboard tools like Metricly, you do not have to read charts. Acme connects revenue, traffic, search and errors and explains how they link.",
+     "messages": [
+      "Know what changed this week, and why, in five minutes.",
+      "Your metrics, explained. Not just charted.",
+      "Catch the deploy that broke checkout before your billing run.",
+      "Stripe, GA4, Search Console, Amplitude, Cloudflare and Sentry in one weekly brief.",
+      "Built for teams without a data person."
+     ],
+     "channels": [
+      {
+       "channel": "SEO content",
+       "why": "Search was your biggest source of signups until the ranking drop.",
+       "how": "Refresh the Stripe MRR post first, then publish one metrics explainer a week on questions founders already search for.",
+       "effort": "medium",
+       "impact": "high"
+      },
+      {
+       "channel": "Comparison and alternatives pages",
+       "why": "People searching competitor names are close to buying, and Growthboard is already doing this to you.",
+       "how": "Publish honest Acme vs Metricly, Acme vs Growthboard and Acme vs Statsy pages, plus an alternatives page for each.",
+       "effort": "low",
+       "impact": "high"
+      },
+      {
+       "channel": "Shareable briefs",
+       "why": "Founders already forward metrics updates to cofounders, advisors and investors.",
+       "how": "Add a 'Share this brief' link and a small 'Written by Acme' footer with a signup link on shared briefs.",
+       "effort": "medium",
+       "impact": "high"
+      },
+      {
+       "channel": "Founder communities",
+       "why": "Your launch showed that Indie Hackers, Hacker News and X readers respond to Acme.",
+       "how": "Post real, anonymized brief examples and build-in-public updates about your own numbers, including this week's checkout bug.",
+       "effort": "low",
+       "impact": "medium"
+      },
+      {
+       "channel": "Review and directory sites",
+       "why": "Buyers comparing Metricly and Statsy check G2, Capterra, AlternativeTo and SaaSHub.",
+       "how": "Ask your 20 happiest customers for a review and list Acme as an alternative to each competitor.",
+       "effort": "low",
+       "impact": "medium"
+      }
+     ],
+     "marketing": [
+      {
+       "title": "Fix the search leak",
+       "detail": "Refresh \"Stripe MRR explained\" with a worked example and a calculator, then track \"stripe mrr calculation\" weekly until it is back in the top 4."
+      },
+      {
+       "title": "Own your comparison searches",
+       "detail": "Publish Acme vs Growthboard first, then Metricly and Statsy. Be fair, show a feature table, and say who each tool is best for."
+      },
+      {
+       "title": "Make /pricing do the comparing",
+       "detail": "Add a short block that explains what Pro at $58 gives you that Metricly's $29 plan does not: cause and effect across revenue, search and errors."
+      },
+      {
+       "title": "Monthly small-SaaS metrics report",
+       "detail": "Publish anonymized, aggregate trends from Acme briefs once a month. Good for links, newsletters and posts on X and LinkedIn."
+      },
+      {
+       "title": "Launch each new integration",
+       "detail": "Treat every new data source as a small launch with a post, a changelog entry and a short demo video."
+      }
+     ],
+     "sales": [
+      {
+       "title": "Founder-led calls for Team trials",
+       "detail": "Offer a 15-minute call to every Team trial and walk through their own first brief together."
+      },
+      {
+       "title": "Upgrade prompts at the right moment",
+       "detail": "When a Pro account invites a second teammate or connects a fourth source, suggest Team with a one-click upgrade."
+      },
+      {
+       "title": "Annual plans",
+       "detail": "Offer two months free on annual Pro and Team to lock in customers before competitors cut prices further."
+      },
+      {
+       "title": "Switcher offer for Metricly users",
+       "detail": "Give teams moving from Metricly a free month of Pro and a setup call, so the price gap matters less."
+      }
+     ],
+     "plan": [
+      {
+       "when": "Days 1-30",
+       "focus": "Stop the leaks",
+       "tasks": [
+        "Fix or roll back the v2.14.0 checkout error before the billing run on 2027-01-01",
+        "Email every customer with a failed payment since 2026-12-16 and ask them to retry",
+        "Refresh the \"Stripe MRR explained\" post",
+        "Publish Acme vs Growthboard and Acme vs Metricly pages",
+        "Add the Metricly comparison block to /pricing"
+       ]
+      },
+      {
+       "when": "Days 31-60",
+       "focus": "Build channels that compound",
+       "tasks": [
+        "Ship shareable brief links with a signup footer",
+        "Publish four new SEO posts on common metrics questions",
+        "Publish the Acme vs Statsy page and alternatives pages",
+        "Collect 20 reviews on G2, Capterra and AlternativeTo",
+        "Launch annual plans"
+       ]
+      },
+      {
+       "when": "Days 61-90",
+       "focus": "Grow the Team plan",
+       "tasks": [
+        "Add upgrade prompts for multi-user and multi-source Pro accounts",
+        "Run founder-led calls for every Team trial",
+        "Test multi-workspace support for agencies and fractional growth leads",
+        "Publish the first monthly small-SaaS metrics report",
+        "Review results and pick the two best channels for the next quarter"
+       ]
+      }
+     ],
+     "experiments": [
+      {
+       "idea": "Add a 'Why Acme vs Metricly' block to /pricing",
+       "metric": "Pricing page to trial conversion",
+       "target": "+15% within 30 days"
+      },
+      {
+       "idea": "Share this brief link with a signup footer",
+       "metric": "Share of new signups from shared briefs",
+       "target": "10% of new signups within 60 days"
+      },
+      {
+       "idea": "Annual plan with two months free",
+       "metric": "Share of new Pro and Team customers on annual",
+       "target": "25%"
+      },
+      {
+       "idea": "Refresh the Stripe MRR post with a worked example",
+       "metric": "Average position for \"stripe mrr calculation\"",
+       "target": "Back in the top 4 by 2027-02-15"
+      },
+      {
+       "idea": "15-minute onboarding call for Team trials",
+       "metric": "Team trial to paid conversion",
+       "target": "40%"
+      }
+     ],
+     "metrics": [
+      "MRR and net new MRR",
+      "Signups and signup rate",
+      "Trial to paid conversion",
+      "Organic search clicks",
+      "Failed payments per day",
+      "Weekly briefs opened",
+      "Customer cancellations"
+     ]
+    }
+   ]
+  },
+  "competitor_suggestions:{pid}": {
+   "status": "done",
+   "startedAt": "2026-12-19T06:00:00.000Z",
+   "finishedAt": "2026-12-19T06:02:00.000Z",
+   "items": [
+    {
+     "name": "Metricly",
+     "domain": "metricly.example",
+     "why": "Bigger analytics dashboard tool for startups. Just cut Pro from $49 to $29 and launched AI Insights, so buyers now compare it with Acme on both price and AI.",
+     "kind": "direct",
+     "match": 90
+    },
+    {
+     "name": "Growthboard",
+     "domain": "growthboard.example",
+     "why": "Fast-growing growth dashboard that launched on Product Hunt on 2026-11-24 and published an \"Acme vs Growthboard\" page.",
+     "kind": "direct",
+     "match": 86
+    },
+    {
+     "name": "Statsy",
+     "domain": "statsy.example",
+     "why": "Older, simpler stats tool. Raised a $3M seed and is hiring 4 salespeople, so it is moving toward bigger customers.",
+     "kind": "direct",
+     "match": 68
+    },
+    {
+     "name": "Briefloop",
+     "domain": "briefloop.example",
+     "why": "Sends automated weekly KPI emails from Stripe data. Smaller scope, but it targets the same weekly-update habit.",
+     "kind": "direct",
+     "match": 61
+    },
+    {
+     "name": "Tallyhouse",
+     "domain": "tallyhouse.example",
+     "why": "Stripe revenue metrics tool with MRR and churn charts. Covers the revenue side only, with no traffic, search or error data.",
+     "kind": "indirect",
+     "match": 48
+    },
+    {
+     "name": "Ledgerlight",
+     "domain": "ledgerlight.example",
+     "why": "Spreadsheet templates for SaaS metrics. Founders use it as the manual, do-it-yourself option instead of a tool.",
+     "kind": "alternative",
+     "match": 27
+    }
+   ]
+  },
+  "visibility:{pid}": {
+   "status": "done",
+   "startedAt": "2026-12-19T06:00:00.000Z",
+   "finishedAt": "2026-12-19T06:02:00.000Z",
+   "items": [
+    {
+     "summary": "Acme is easy to find for its own name and for 'explain startup metrics' searches, but it lost ground this week. 'stripe mrr calculation', your biggest search, slipped from position 4 to 9. Growthboard's new 'Acme vs Growthboard' page now ranks above you for your own name. Competitors are listed on AlternativeTo, G2 and There's An AI For That, and Acme is missing from all three.",
+     "searches": [
+      {
+       "query": "stripe mrr calculation",
+       "youRank": 9,
+       "topSites": [
+        "stripe.com",
+        "metricly.example",
+        "growthboard.example",
+        "reddit.com",
+        "acme.example"
+       ],
+       "note": "Slipped from position 4 to 9 this week. Your 'Stripe MRR explained' post is now older than the pages above it. This drop explains most of the 16.3% fall in search clicks.",
+       "google": {
+        "position": 8.9,
+        "impressions": 9840,
+        "clicks": 214
+       }
+      },
+      {
+       "query": "acme vs growthboard",
+       "youRank": 2,
+       "topSites": [
+        "growthboard.example",
+        "acme.example",
+        "alternativeto.net",
+        "reddit.com"
+       ],
+       "note": "Growthboard's comparison page, published 5 days ago, ranks first. You have no comparison page of your own.",
+       "google": {
+        "position": 2.3,
+        "impressions": 640,
+        "clicks": 71
+       }
+      },
+      {
+       "query": "ai analyst for startup metrics",
+       "youRank": 3,
+       "topSites": [
+        "metricly.example",
+        "growthboard.example",
+        "acme.example",
+        "theresanaiforthat.com"
+       ],
+       "google": {
+        "position": 3.4,
+        "impressions": 2310,
+        "clicks": 166
+       }
+      },
+      {
+       "query": "metricly alternative",
+       "youRank": 7,
+       "topSites": [
+        "alternativeto.net",
+        "g2.com",
+        "growthboard.example",
+        "statsy.example",
+        "acme.example"
+       ],
+       "note": "Metricly cut Pro to $29, so more people may compare prices. AlternativeTo and G2 rank on top, and Acme is not listed on either.",
+       "google": {
+        "position": 7.2,
+        "impressions": 1180,
+        "clicks": 38
+       }
+      },
+      {
+       "query": "weekly metrics report for founders",
+       "youRank": null,
+       "topSites": [
+        "growthboard.example",
+        "indiehackers.com",
+        "statsy.example",
+        "reddit.com"
+       ],
+       "note": "Acme does exactly this, but no Acme page targets the phrase."
+      },
+      {
+       "query": "best startup analytics tools 2026",
+       "youRank": null,
+       "topSites": [
+        "g2.com",
+        "capterra.com",
+        "metricly.example",
+        "saastoolsweekly.example",
+        "statsy.example"
+       ],
+       "note": "Review sites and roundup lists own this search. Getting listed is the fastest way in."
+      }
+     ],
+     "listings": [
+      {
+       "site": "Product Hunt",
+       "domain": "producthunt.com",
+       "url": "https://www.producthunt.com/products/acme-example",
+       "listed": true,
+       "priority": "high",
+       "note": "Launched 41 days ago and finished #4 of the day. Still sends steady signups.",
+       "proof": "verified"
+      },
+      {
+       "site": "Hacker News",
+       "domain": "news.ycombinator.com",
+       "url": "https://news.ycombinator.com/show",
+       "listed": true,
+       "priority": "high",
+       "note": "Show HN reached 312 points in launch week.",
+       "proof": "verified"
+      },
+      {
+       "site": "AlternativeTo",
+       "domain": "alternativeto.net",
+       "submitUrl": "https://alternativeto.net/add-app/",
+       "listed": false,
+       "priority": "high",
+       "note": "Metricly, Growthboard and Statsy are all listed, and their pages rank for 'metricly alternative'. Add Acme as an alternative to Metricly.",
+       "proof": "verified"
+      },
+      {
+       "site": "SaaSHub",
+       "domain": "saashub.com",
+       "url": "https://www.saashub.com/acme-example",
+       "listed": true,
+       "priority": "medium",
+       "note": "Listed, but the profile has no screenshots and still shows the old $49 price.",
+       "proof": "verified"
+      },
+      {
+       "site": "There's An AI For That",
+       "domain": "theresanaiforthat.com",
+       "submitUrl": "https://theresanaiforthat.com/submit/",
+       "listed": false,
+       "priority": "high",
+       "note": "Growthboard and Metricly are listed under 'business analytics'. This site ranks for AI analyst searches.",
+       "proof": "verified"
+      },
+      {
+       "site": "Indie Hackers",
+       "domain": "indiehackers.com",
+       "url": "https://www.indiehackers.com/product/acme-example",
+       "listed": true,
+       "priority": "medium",
+       "note": "Product page is live. A monthly revenue update would keep it active.",
+       "proof": "verified"
+      },
+      {
+       "site": "G2",
+       "domain": "g2.com",
+       "submitUrl": "https://sell.g2.com/create-a-profile",
+       "listed": false,
+       "priority": "medium",
+       "note": "Metricly has 140 reviews and Statsy has 38. Worth a free profile once you have 10 happy customers to ask.",
+       "proof": "verified"
+      },
+      {
+       "site": "Capterra",
+       "domain": "capterra.com",
+       "submitUrl": "https://digitalmarkets.capterra.com/",
+       "listed": false,
+       "priority": "low",
+       "note": "Buyers here are mostly bigger companies. Statsy's new sales hires may target this site.",
+       "proof": "verified"
+      },
+      {
+       "site": "StartupStack",
+       "domain": "startupstack.example",
+       "url": "https://startupstack.example/tools/acme",
+       "listed": true,
+       "priority": "low",
+       "note": "Small founder tools directory. Sends a few visits a week.",
+       "proof": "verified"
+      },
+      {
+       "site": "r/SaaS",
+       "domain": "reddit.com",
+       "url": "https://www.reddit.com/r/SaaS/",
+       "listed": true,
+       "priority": "medium",
+       "note": "Launch post from 41 days ago. Comment threads about Stripe MRR still mention Acme.",
+       "proof": "verified"
+      },
+      {
+       "site": "YouTube",
+       "domain": "youtube.com",
+       "submitUrl": "https://www.youtube.com/upload",
+       "listed": false,
+       "priority": "medium",
+       "note": "No demo or review video exists. Growthboard has two walkthroughs with a few thousand views each.",
+       "proof": "verified"
+      },
+      {
+       "site": "The Metrics Memo",
+       "domain": "metricsmemo.example",
+       "submitUrl": "https://metricsmemo.example/submit-a-tool",
+       "listed": false,
+       "priority": "medium",
+       "note": "Weekly newsletter for SaaS founders. It featured Growthboard 3 weeks ago and takes tool submissions.",
+       "proof": "verified"
+      }
+     ],
+     "backlinks": [
+      {
+       "source": "Product Hunt",
+       "url": "https://www.producthunt.com/products/acme-example",
+       "type": "launch",
+       "note": "#4 of the day, 41 days ago.",
+       "proof": "verified"
+      },
+      {
+       "source": "Hacker News",
+       "url": "https://news.ycombinator.com/show",
+       "type": "launch",
+       "note": "Show HN, 312 points.",
+       "proof": "verified"
+      },
+      {
+       "source": "Indie Hackers",
+       "url": "https://www.indiehackers.com/product/acme-example",
+       "type": "directory",
+       "proof": "verified"
+      },
+      {
+       "source": "SaaSHub",
+       "url": "https://www.saashub.com/acme-example",
+       "type": "directory",
+       "note": "Shows the old $49 price. Update it.",
+       "proof": "verified"
+      },
+      {
+       "source": "StartupStack",
+       "url": "https://startupstack.example/tools/acme",
+       "type": "directory",
+       "proof": "verified"
+      },
+      {
+       "source": "r/SaaS",
+       "url": "https://www.reddit.com/r/SaaS/",
+       "type": "forum",
+       "proof": "verified"
+      },
+      {
+       "source": "Founder Notes",
+       "url": "https://foundernotes.example/blog/tools-i-use-to-track-mrr",
+       "type": "blog mention",
+       "note": "Solo founder blog lists Acme next to Metricly for tracking MRR.",
+       "proof": "verified"
+      },
+      {
+       "source": "Growthboard",
+       "url": "https://growthboard.example/compare/acme-vs-growthboard",
+       "type": "comparison",
+       "note": "Competitor page that links to you but frames Acme as the weaker choice. It now ranks for your name.",
+       "proof": "verified"
+      }
+     ],
+     "gaps": [
+      {
+       "source": "AlternativeTo",
+       "url": "https://alternativeto.net/software/metricly-example/",
+       "competitors": [
+        "Metricly",
+        "Growthboard",
+        "Statsy"
+       ],
+       "why": "This page ranks for 'metricly alternative'. After Metricly's price cut, people comparing prices land here and do not see Acme."
+      },
+      {
+       "source": "G2",
+       "url": "https://www.g2.com/categories/startup-analytics",
+       "competitors": [
+        "Metricly",
+        "Statsy"
+       ],
+       "why": "Category page ranks for 'best startup analytics tools'. Statsy is building reviews ahead of its sales push."
+      },
+      {
+       "source": "There's An AI For That",
+       "url": "https://theresanaiforthat.com/task/business-analytics/",
+       "competitors": [
+        "Growthboard",
+        "Metricly"
+       ],
+       "why": "Main directory for AI tools. AI answer engines often cite it for 'AI analyst' questions."
+      },
+      {
+       "source": "Capterra",
+       "url": "https://www.capterra.com/business-intelligence-software/",
+       "competitors": [
+        "Metricly",
+        "Statsy"
+       ],
+       "why": "Lower priority now, but bigger buyers check it before they buy."
+      },
+      {
+       "source": "SaaS Tools Weekly",
+       "url": "https://saastoolsweekly.example/best-stripe-analytics-tools",
+       "competitors": [
+        "Metricly",
+        "Growthboard"
+       ],
+       "why": "Roundup ranks on page one for Stripe analytics searches. The author takes suggestions through a form on the page."
+      },
+      {
+       "source": "YouTube",
+       "url": "https://www.youtube.com/",
+       "competitors": [
+        "Growthboard"
+       ],
+       "why": "Growthboard walkthrough video shows up in Google results for 'weekly metrics report for founders'. Acme has no video."
+      }
+     ],
+     "aiAnswers": [
+      {
+       "question": "What is the best AI tool to explain my startup's metrics?",
+       "mentioned": true,
+       "whoIsMentioned": [
+        "Metricly",
+        "Acme",
+        "Growthboard"
+       ]
+      },
+      {
+       "question": "What is a cheaper alternative to Metricly?",
+       "mentioned": false,
+       "whoIsMentioned": [
+        "Growthboard",
+        "Statsy"
+       ]
+      },
+      {
+       "question": "How do I calculate MRR from Stripe data?",
+       "mentioned": false,
+       "whoIsMentioned": [
+        "Metricly",
+        "Growthboard"
+       ]
+      },
+      {
+       "question": "Acme vs Growthboard, which is better for a small SaaS?",
+       "mentioned": true,
+       "whoIsMentioned": [
+        "Growthboard",
+        "Acme"
+       ]
+      }
+     ],
+     "hn": [
+      {
+       "title": "Show HN: Acme, an AI analyst that explains your startup's metrics",
+       "url": "https://news.ycombinator.com/show",
+       "points": 312,
+       "comments": 148,
+       "date": "2026-11-08",
+       "show": true
+      },
+      {
+       "title": "How we write a weekly metrics brief from six data sources",
+       "url": "https://news.ycombinator.com/show",
+       "points": 27,
+       "comments": 9,
+       "date": "2026-11-15",
+       "show": false
+      },
+      {
+       "title": "Why we raised our price three weeks after launch",
+       "url": "https://news.ycombinator.com/show",
+       "points": 64,
+       "comments": 41,
+       "date": "2026-11-29",
+       "show": false
+      }
+     ],
+     "keywords": [
+      {
+       "query": "stripe mrr calculation",
+       "clicks": 214,
+       "impressions": 9840,
+       "position": 8.9
+      },
+      {
+       "query": "how to calculate mrr from stripe",
+       "clicks": 96,
+       "impressions": 3720,
+       "position": 7.6
+      },
+      {
+       "query": "acme analytics",
+       "clicks": 188,
+       "impressions": 1420,
+       "position": 1.2
+      },
+      {
+       "query": "acme ai analyst",
+       "clicks": 142,
+       "impressions": 910,
+       "position": 1.1
+      },
+      {
+       "query": "acme vs growthboard",
+       "clicks": 71,
+       "impressions": 640,
+       "position": 2.3
+      },
+      {
+       "query": "ai analyst for startup metrics",
+       "clicks": 166,
+       "impressions": 2310,
+       "position": 3.4
+      },
+      {
+       "query": "explain startup metrics ai",
+       "clicks": 83,
+       "impressions": 1050,
+       "position": 2.8
+      },
+      {
+       "query": "metricly alternative",
+       "clicks": 38,
+       "impressions": 1180,
+       "position": 7.2
+      },
+      {
+       "query": "stripe mrr",
+       "clicks": 44,
+       "impressions": 5260,
+       "position": 14.6
+      },
+      {
+       "query": "mrr vs arr",
+       "clicks": 29,
+       "impressions": 2890,
+       "position": 11.8
+      },
+      {
+       "query": "weekly metrics email for founders",
+       "clicks": 12,
+       "impressions": 540,
+       "position": 12.4
+      },
+      {
+       "query": "ga4 and search console in one dashboard",
+       "clicks": 18,
+       "impressions": 760,
+       "position": 9.7
+      },
+      {
+       "query": "why did my signups drop",
+       "clicks": 15,
+       "impressions": 620,
+       "position": 8.3
+      },
+      {
+       "query": "stripe failed payments dashboard",
+       "clicks": 11,
+       "impressions": 480,
+       "position": 10.9
+      },
+      {
+       "query": "acme pricing",
+       "clicks": 57,
+       "impressions": 330,
+       "position": 1.4
+      }
+     ],
+     "checkedAt": "2026-12-18T09:00:00Z"
+    }
+   ]
+  },
+  "site_scan:{pid}": {
+   "status": "done",
+   "startedAt": "2026-12-18T07:00:00.000Z",
+   "url": "https://acme.example",
+   "scan": {
+    "url": "https://acme.example",
+    "host": "acme.example",
+    "startedAt": "2026-12-18T07:00:00Z",
+    "finishedAt": "2026-12-18T07:00:00Z",
+    "score": 74,
+    "groups": {
+     "search": 81,
+     "ai": 62,
+     "speed": 70,
+     "trust": 83
+    },
+    "checks": [
+     {
+      "id": "title-tags",
+      "group": "search",
+      "label": "Page titles",
+      "status": "pass",
+      "detail": "All 12 pages have a unique title between 20 and 60 characters."
+     },
+     {
+      "id": "meta-descriptions",
+      "group": "search",
+      "label": "Meta descriptions",
+      "status": "fail",
+      "detail": "3 of 12 pages have no meta description, so Google writes its own snippet from whatever text it finds first.",
+      "fix": "Add a 120 to 155 character description to each page that says what it covers and who it is for.",
+      "pages": [
+       "https://acme.example/docs",
+       "https://acme.example/changelog",
+       "https://acme.example/blog/ga4-vs-amplitude"
+      ]
+     },
+     {
+      "id": "single-h1",
+      "group": "search",
+      "label": "One H1 per page",
+      "status": "pass",
+      "detail": "Every page has exactly one H1 heading."
+     },
+     {
+      "id": "canonical-tags",
+      "group": "search",
+      "label": "Canonical tags",
+      "status": "pass",
+      "detail": "Every page points to itself as canonical. No duplicate pages found."
+     },
+     {
+      "id": "sitemap-coverage",
+      "group": "search",
+      "label": "Sitemap coverage",
+      "status": "warn",
+      "detail": "2 of 4 blog posts are missing from sitemap.xml. Google can still find them through links, but it takes longer.",
+      "fix": "Regenerate sitemap.xml every time you publish, then resubmit it in Search Console.",
+      "pages": [
+       "https://acme.example/blog/weekly-metrics-review",
+       "https://acme.example/blog/product-hunt-launch-numbers"
+      ]
+     },
+     {
+      "id": "llms-txt",
+      "group": "ai",
+      "label": "llms.txt file",
+      "status": "fail",
+      "detail": "No /llms.txt found. AI assistants have no short guide to what Acme is or which pages matter most.",
+      "fix": "Add /llms.txt with a one-line summary of Acme, then links to /features, /pricing, /docs and your best blog posts.",
+      "pages": [
+       "https://acme.example/llms.txt"
+      ]
+     },
+     {
+      "id": "pricing-faq-schema",
+      "group": "ai",
+      "label": "FAQ schema on pricing",
+      "status": "fail",
+      "detail": "/pricing answers common questions but has no FAQPage schema, so AI tools and Google can't pick out the questions and answers.",
+      "fix": "Add FAQPage JSON-LD to /pricing covering the free plan, upgrading, cancelling, and how Acme compares to cheaper tools.",
+      "pages": [
+       "https://acme.example/pricing"
+      ]
+     },
+     {
+      "id": "ai-crawlers",
+      "group": "ai",
+      "label": "AI crawler access",
+      "status": "info",
+      "detail": "GPTBot, ClaudeBot, PerplexityBot and Google-Extended are allowed. CCBot is blocked in robots.txt. Fine if that was on purpose."
+     },
+     {
+      "id": "product-schema",
+      "group": "ai",
+      "label": "Product schema",
+      "status": "pass",
+      "detail": "Home and /pricing describe Acme as a SoftwareApplication with current prices for Free, Pro ($58) and Team ($149).",
+      "pages": [
+       "https://acme.example/",
+       "https://acme.example/pricing"
+      ]
+     },
+     {
+      "id": "answer-ready-content",
+      "group": "ai",
+      "label": "Quotable summaries",
+      "status": "pass",
+      "detail": "Key pages open with a plain one-paragraph summary that AI tools can quote directly."
+     },
+     {
+      "id": "lcp",
+      "group": "speed",
+      "label": "Largest Contentful Paint",
+      "status": "warn",
+      "detail": "LCP on /pricing is 3.1s on mobile. Under 2.5s counts as good. The plan comparison image loads late.",
+      "fix": "Replace the comparison image with an HTML table, or serve it as WebP with a fixed size and preload it.",
+      "pages": [
+       "https://acme.example/pricing"
+      ]
+     },
+     {
+      "id": "cls",
+      "group": "speed",
+      "label": "Layout shift",
+      "status": "pass",
+      "detail": "CLS is 0.04. Pages stay steady while they load."
+     },
+     {
+      "id": "tbt",
+      "group": "speed",
+      "label": "Total Blocking Time",
+      "status": "pass",
+      "detail": "TBT is 180ms, under the 200ms limit. Intercom accounts for about 90ms of it."
+     },
+     {
+      "id": "server-response",
+      "group": "speed",
+      "label": "Server response",
+      "status": "pass",
+      "detail": "Median server response is 210ms across 12 pages, served through Cloudflare."
+     },
+     {
+      "id": "https",
+      "group": "trust",
+      "label": "HTTPS",
+      "status": "pass",
+      "detail": "All pages load over HTTPS and plain http redirects to https."
+     },
+     {
+      "id": "image-alt",
+      "group": "trust",
+      "label": "Image alt text",
+      "status": "warn",
+      "detail": "7 images have no alt text. Screen readers skip them and search engines can't tell what they show.",
+      "fix": "Add short alt text that says what each image shows, for example \"Weekly brief showing MRR up 2.7%\".",
+      "pages": [
+       "https://acme.example/",
+       "https://acme.example/features",
+       "https://acme.example/blog/product-hunt-launch-numbers"
+      ]
+     },
+     {
+      "id": "legal-pages",
+      "group": "trust",
+      "label": "Privacy and terms",
+      "status": "pass",
+      "detail": "Privacy policy and terms are linked from the footer of every page."
+     },
+     {
+      "id": "about-contact",
+      "group": "trust",
+      "label": "About and contact",
+      "status": "pass",
+      "detail": "/about names the team and the site offers chat support on every page.",
+      "pages": [
+       "https://acme.example/about"
+      ]
+     }
+    ],
+    "pages": [
+     {
+      "url": "https://acme.example/",
+      "status": 200,
+      "ms": 240,
+      "title": "Acme: an AI analyst that explains your startup's metrics",
+      "description": "Connect Stripe, GA4, Search Console and more. Every week Acme tells you what changed, why, and what to do next.",
+      "h1": 1,
+      "canonical": "https://acme.example/",
+      "noindex": false,
+      "words": 860,
+      "schema": [
+       "Organization",
+       "WebSite",
+       "SoftwareApplication"
+      ],
+      "imagesNoAlt": 2
+     },
+     {
+      "url": "https://acme.example/pricing",
+      "status": 200,
+      "ms": 410,
+      "title": "Pricing | Acme",
+      "description": "Start free. Pro is $58 a month and Team is $149 a month. Connect your tools and get a weekly brief on your metrics.",
+      "h1": 1,
+      "canonical": "https://acme.example/pricing",
+      "noindex": false,
+      "words": 920,
+      "schema": [
+       "SoftwareApplication",
+       "Offer"
+      ],
+      "imagesNoAlt": 0
+     },
+     {
+      "url": "https://acme.example/features",
+      "status": 200,
+      "ms": 260,
+      "title": "Features | Acme",
+      "description": "Weekly briefs, anomaly alerts and plain-English answers from Stripe, GA4, Search Console, Amplitude, Cloudflare and Sentry.",
+      "h1": 1,
+      "canonical": "https://acme.example/features",
+      "noindex": false,
+      "words": 1340,
+      "schema": [
+       "SoftwareApplication"
+      ],
+      "imagesNoAlt": 3
+     },
+     {
+      "url": "https://acme.example/blog",
+      "status": 200,
+      "ms": 190,
+      "title": "Blog | Acme",
+      "description": "Practical guides on startup metrics, revenue, search and growth, from the team behind Acme.",
+      "h1": 1,
+      "canonical": "https://acme.example/blog",
+      "noindex": false,
+      "words": 410,
+      "schema": [
+       "Blog"
+      ],
+      "imagesNoAlt": 0
+     },
+     {
+      "url": "https://acme.example/blog/stripe-mrr-explained",
+      "status": 200,
+      "ms": 220,
+      "title": "Stripe MRR explained: how to calculate it right",
+      "description": "How to calculate MRR from Stripe data, which edge cases trip people up, and how to check your numbers.",
+      "h1": 1,
+      "canonical": "https://acme.example/blog/stripe-mrr-explained",
+      "noindex": false,
+      "words": 2140,
+      "schema": [
+       "BlogPosting"
+      ],
+      "imagesNoAlt": 0
+     },
+     {
+      "url": "https://acme.example/blog/weekly-metrics-review",
+      "status": 200,
+      "ms": 210,
+      "title": "A 20-minute weekly metrics review for small teams",
+      "description": "A simple weekly routine for checking revenue, signups and traffic without living in dashboards.",
+      "h1": 1,
+      "canonical": "https://acme.example/blog/weekly-metrics-review",
+      "noindex": false,
+      "words": 1480,
+      "schema": [
+       "BlogPosting"
+      ],
+      "imagesNoAlt": 0
+     },
+     {
+      "url": "https://acme.example/blog/ga4-vs-amplitude",
+      "status": 200,
+      "ms": 230,
+      "title": "GA4 vs Amplitude for early-stage startups",
+      "h1": 1,
+      "canonical": "https://acme.example/blog/ga4-vs-amplitude",
+      "noindex": false,
+      "words": 1760,
+      "schema": [
+       "BlogPosting"
+      ],
+      "imagesNoAlt": 0
+     },
+     {
+      "url": "https://acme.example/blog/product-hunt-launch-numbers",
+      "status": 200,
+      "ms": 250,
+      "title": "Our Product Hunt and Show HN launch, by the numbers",
+      "description": "What happened to traffic, signups and revenue after we finished #4 on Product Hunt and hit 312 points on Hacker News.",
+      "h1": 1,
+      "canonical": "https://acme.example/blog/product-hunt-launch-numbers",
+      "noindex": false,
+      "words": 1620,
+      "schema": [
+       "BlogPosting"
+      ],
+      "imagesNoAlt": 2
+     },
+     {
+      "url": "https://acme.example/about",
+      "status": 200,
+      "ms": 180,
+      "title": "About | Acme",
+      "description": "Acme is built by a two-person team who wanted a straight answer to why their numbers changed.",
+      "h1": 1,
+      "canonical": "https://acme.example/about",
+      "noindex": false,
+      "words": 520,
+      "schema": [
+       "Organization",
+       "AboutPage"
+      ],
+      "imagesNoAlt": 0
+     },
+     {
+      "url": "https://acme.example/vs/metricly",
+      "status": 200,
+      "ms": 230,
+      "title": "Acme vs Metricly: which fits a small team?",
+      "description": "How Acme's weekly AI brief compares to Metricly's dashboards on setup time, features and pricing.",
+      "h1": 1,
+      "canonical": "https://acme.example/vs/metricly",
+      "noindex": false,
+      "words": 1180,
+      "schema": [
+       "WebPage"
+      ],
+      "imagesNoAlt": 0
+     },
+     {
+      "url": "https://acme.example/docs",
+      "status": 200,
+      "ms": 200,
+      "title": "Docs | Acme",
+      "h1": 1,
+      "canonical": "https://acme.example/docs",
+      "noindex": false,
+      "words": 980,
+      "schema": [],
+      "imagesNoAlt": 0
+     },
+     {
+      "url": "https://acme.example/changelog",
+      "status": 200,
+      "ms": 190,
+      "title": "Changelog | Acme",
+      "h1": 1,
+      "canonical": "https://acme.example/changelog",
+      "noindex": false,
+      "words": 1240,
+      "schema": [],
+      "imagesNoAlt": 0
+     }
+    ],
+    "tools": [
+     {
+      "id": "ga4",
+      "name": "Google Analytics 4",
+      "source": "ga4",
+      "detail": "gtag.js found on all 12 pages."
+     },
+     {
+      "id": "stripe-js",
+      "name": "Stripe.js",
+      "source": "stripe",
+      "detail": "Loaded on /pricing for checkout."
+     },
+     {
+      "id": "sentry",
+      "name": "Sentry",
+      "source": "sentry",
+      "detail": "Browser SDK found on all 12 pages."
+     },
+     {
+      "id": "cloudflare",
+      "name": "Cloudflare",
+      "source": "cloudflare",
+      "detail": "Site is served through Cloudflare (cf-ray header present)."
+     },
+     {
+      "id": "intercom",
+      "name": "Intercom",
+      "detail": "Chat widget on all pages. Adds about 90ms of blocking time."
+     }
+    ],
+    "speed": {
+     "score": 70,
+     "lcp": 3.1,
+     "cls": 0.04,
+     "tbt": 180
+    },
+    "aiBots": [
+     {
+      "name": "GPTBot",
+      "owner": "OpenAI",
+      "allowed": true
+     },
+     {
+      "name": "ClaudeBot",
+      "owner": "Anthropic",
+      "allowed": true
+     },
+     {
+      "name": "PerplexityBot",
+      "owner": "Perplexity",
+      "allowed": true
+     },
+     {
+      "name": "Google-Extended",
+      "owner": "Google",
+      "allowed": true
+     },
+     {
+      "name": "CCBot",
+      "owner": "Common Crawl",
+      "allowed": false
+     }
+    ]
+   }
+  },
+  "site_scan_history:{pid}": [
+   {
+    "date": "2026-10-31",
+    "score": 61,
+    "search": 70,
+    "ai": 44,
+    "speed": 62,
+    "trust": 68,
+    "pages": 10
+   },
+   {
+    "date": "2026-11-07",
+    "score": 63,
+    "search": 72,
+    "ai": 46,
+    "speed": 64,
+    "trust": 70,
+    "pages": 10
+   },
+   {
+    "date": "2026-11-14",
+    "score": 64,
+    "search": 73,
+    "ai": 48,
+    "speed": 65,
+    "trust": 70,
+    "pages": 10
+   },
+   {
+    "date": "2026-11-21",
+    "score": 66,
+    "search": 75,
+    "ai": 51,
+    "speed": 66,
+    "trust": 72,
+    "pages": 11
+   },
+   {
+    "date": "2026-11-28",
+    "score": 68,
+    "search": 77,
+    "ai": 54,
+    "speed": 68,
+    "trust": 73,
+    "pages": 11
+   },
+   {
+    "date": "2026-12-05",
+    "score": 70,
+    "search": 78,
+    "ai": 57,
+    "speed": 71,
+    "trust": 74,
+    "pages": 11
+   },
+   {
+    "date": "2026-12-12",
+    "score": 72,
+    "search": 80,
+    "ai": 60,
+    "speed": 68,
+    "trust": 80,
+    "pages": 12
+   },
+   {
+    "date": "2026-12-19",
+    "score": 74,
+    "search": 81,
+    "ai": 62,
+    "speed": 70,
+    "trust": 83,
+    "pages": 12
+   }
+  ],
+  "competitor_profile:{cid:Metricly}": {
+   "status": "done",
+   "startedAt": "2026-12-17T08:00:00.000Z",
+   "finishedAt": "2026-12-17T08:04:00.000Z",
+   "profile": {
+    "checkedAt": "2026-12-17T08:00:00Z",
+    "match": 86,
+    "threat": "high",
+    "summary": "Metricly is the bigger, older dashboard tool most of your buyers will compare you to. On 2026-12-03 it cut Pro from $49 to $29 and launched AI Insights, so the cheap plan now also claims to explain your numbers. It leads you on reviews, search and reach. You lead on momentum and on the written weekly brief.",
+    "product": {
+     "oneLiner": "Analytics dashboards for SaaS teams, now with AI Insights.",
+     "audience": "SaaS teams of 5 to 100 people who want one dashboard for revenue, product and marketing metrics.",
+     "platforms": [
+      "Web",
+      "iOS"
+     ],
+     "features": [
+      "Prebuilt SaaS dashboards (MRR, churn, LTV)",
+      "Stripe, GA4, HubSpot and Amplitude connectors",
+      "AI Insights: ask questions about any chart",
+      "Scheduled email and Slack reports",
+      "Goals and alerts",
+      "Team workspaces and roles",
+      "iOS app for checking metrics on the go"
+     ],
+     "edge": "Years of dashboard templates and integrations, a large review base, and a $29 Pro plan that is now half your price."
+    },
+    "pricing": {
+     "free": true,
+     "trial": "14-day free trial of Business",
+     "entry": 29,
+     "plans": [
+      {
+       "name": "Free",
+       "price": "$0"
+      },
+      {
+       "name": "Pro",
+       "price": "$29/month (was $49)"
+      },
+      {
+       "name": "Business",
+       "price": "$99/month"
+      },
+      {
+       "name": "Enterprise",
+       "price": "Custom"
+      }
+     ],
+     "url": "https://metricly.example/pricing"
+    },
+    "listings": [
+     {
+      "site": "Product Hunt",
+      "url": "https://www.producthunt.com/products/metricly-example",
+      "proof": "link"
+     },
+     {
+      "site": "G2",
+      "url": "https://www.g2.com/products/metricly-example",
+      "proof": "link"
+     },
+     {
+      "site": "Capterra",
+      "url": "https://www.capterra.com/business-intelligence-software/",
+      "proof": "search"
+     },
+     {
+      "site": "AlternativeTo",
+      "url": "https://alternativeto.net/software/metricly-example/",
+      "proof": "search"
+     },
+     {
+      "site": "SaaSHub",
+      "url": "https://www.saashub.com/metricly-example",
+      "proof": "search"
+     }
+    ],
+    "reviews": [
+     {
+      "site": "G2",
+      "rating": 4.5,
+      "count": 212,
+      "url": "https://www.g2.com/products/metricly-example/reviews",
+      "proof": "link"
+     },
+     {
+      "site": "Capterra",
+      "rating": 4.4,
+      "count": 138,
+      "url": "https://www.capterra.com/business-intelligence-software/",
+      "proof": "search"
+     },
+     {
+      "site": "Product Hunt",
+      "rating": 4.7,
+      "count": 96,
+      "url": "https://www.producthunt.com/products/metricly-example/reviews",
+      "proof": "link"
+     }
+    ],
+    "praise": [
+     "Lots of ready-made SaaS dashboards, setup takes minutes.",
+     "Stripe MRR and churn numbers match what finance expects.",
+     "Slack reports keep the whole team looking at the same numbers."
+    ],
+    "complaints": [
+     "Too many charts. Hard to tell what actually changed this week.",
+     "AI Insights answers questions but does not tell you what to do next.",
+     "Business plan jumps to $99 once you need more than 3 seats."
+    ],
+    "social": [
+     {
+      "platform": "X",
+      "url": "https://x.com/metricly_example",
+      "handle": "@metriclyhq",
+      "followers": 18400,
+      "proof": "api"
+     },
+     {
+      "platform": "LinkedIn",
+      "url": "https://www.linkedin.com/company/metricly-example",
+      "handle": "metricly-example",
+      "followers": null,
+      "proof": "link"
+     },
+     {
+      "platform": "YouTube",
+      "url": "https://www.youtube.com/@metricly-example",
+      "handle": "@metriclyhq",
+      "followers": 3100,
+      "proof": "api"
+     },
+     {
+      "platform": "GitHub",
+      "url": "https://github.com/metricly-example",
+      "handle": "metricly-example",
+      "followers": null,
+      "proof": "link"
+     }
+    ],
+    "news": [
+     {
+      "title": "Metricly cuts Pro plan from $49 to $29",
+      "url": "https://metricly.example/blog/new-pro-pricing",
+      "date": "2026-12-03",
+      "kind": "pricing",
+      "proof": "link"
+     },
+     {
+      "title": "Metricly launches AI Insights",
+      "url": "https://metricly.example/blog/introducing-ai-insights",
+      "date": "2026-12-10",
+      "kind": "launch",
+      "proof": "link"
+     },
+     {
+      "title": "Metricly AI Insights featured on Product Hunt",
+      "url": "https://www.producthunt.com/products/metricly-example",
+      "date": "2026-12-10",
+      "kind": "launch",
+      "proof": "search"
+     },
+     {
+      "title": "Metricly has 9 open roles, mostly engineering and AI",
+      "url": "https://metricly.example/careers",
+      "date": "2026-12-15",
+      "kind": "hiring",
+      "proof": "link"
+     }
+    ],
+    "keywords": [
+     "saas analytics dashboard",
+     "stripe mrr dashboard",
+     "stripe mrr calculation",
+     "churn rate dashboard",
+     "ai analytics for saas",
+     "metricly alternative"
+    ],
+    "scores": {
+     "product": {
+      "you": 68,
+      "them": 80,
+      "why": "Metricly has more dashboards, more connectors and now AI Insights. Acme's written weekly brief is the clearer answer to what changed and why."
+     },
+     "pricing": {
+      "you": 58,
+      "them": 74,
+      "why": "Metricly Pro is now $29 against Acme Pro at $58. Acme's extra value is not explained on /pricing yet."
+     },
+     "website": {
+      "you": 70,
+      "them": 78,
+      "why": "Metricly has a polished site with comparison pages and a template gallery. Acme's site is fast but has fewer pages."
+     },
+     "visibility": {
+      "you": 55,
+      "them": 82,
+      "why": "Metricly is listed on every major review and directory site. Acme is mostly known from Product Hunt and Hacker News."
+     },
+     "search": {
+      "you": 52,
+      "them": 85,
+      "why": "Metricly ranks for most SaaS metrics terms, including MRR terms where Acme just slipped from 4 to 9."
+     },
+     "social": {
+      "you": 48,
+      "them": 76,
+      "why": "Metricly has 18.4k X followers and a regular YouTube channel. Acme has a small founder-led audience."
+     },
+     "reviews": {
+      "you": 40,
+      "them": 80,
+      "why": "Metricly has 446 reviews across G2, Capterra and Product Hunt. Acme has only its Product Hunt launch reviews."
+     },
+     "momentum": {
+      "you": 74,
+      "them": 62,
+      "why": "Acme had a #4 Product Hunt day and a 312-point Show HN in the last 6 weeks. Metricly's price cut looks defensive."
+     }
+    },
+    "suggestions": [
+     {
+      "category": "pricing",
+      "text": "Add a short Acme vs Metricly block to /pricing: Acme writes the weekly brief, joins Stripe with Sentry and Cloudflare, and tells you what to do. Metricly's $29 plan gives charts.",
+      "url": "https://metricly.example/pricing"
+     },
+     {
+      "category": "product",
+      "text": "Try AI Insights on a free account and screenshot where it stops at answering questions. Lead your homepage with a sample weekly brief, which Metricly does not send.",
+      "url": "https://metricly.example/blog/introducing-ai-insights"
+     },
+     {
+      "category": "reviews",
+      "text": "Ask 20 happy Pro customers for a G2 review this month. That is enough to show up in the Metricly comparison grid.",
+      "url": "https://www.g2.com/products/metricly-example/reviews"
+     },
+     {
+      "category": "search",
+      "text": "Refresh your Stripe MRR post with a simple calculator and current screenshots to win back position 4 for \"stripe mrr calculation\" before Metricly takes it."
+     }
+    ],
+    "site": {
+     "score": 88,
+     "speed": 82,
+     "pages": 640
+    },
+    "facts": {
+     "domain": "metricly.example",
+     "checkedAt": "2026-12-17T08:00:00Z",
+     "home": {
+      "ok": true,
+      "title": "Metricly | Analytics dashboards for SaaS teams",
+      "description": "All your SaaS metrics in one place. Connect Stripe, GA4 and more, then ask AI Insights what changed.",
+      "h1": "All your SaaS metrics in one dashboard",
+      "headings": [
+       "Connect your stack in minutes",
+       "Meet AI Insights",
+       "Dashboards for every team",
+       "Pro is now $29",
+       "Trusted by 4,000+ SaaS teams"
+      ]
+     },
+     "pricingUrl": "https://metricly.example/pricing",
+     "socials": [
+      {
+       "platform": "X",
+       "url": "https://x.com/metricly_example",
+       "handle": "@metriclyhq",
+       "followers": 18400,
+       "proof": "api"
+      },
+      {
+       "platform": "LinkedIn",
+       "url": "https://www.linkedin.com/company/metricly-example",
+       "handle": "metricly-example",
+       "followers": null,
+       "proof": "link"
+      },
+      {
+       "platform": "YouTube",
+       "url": "https://www.youtube.com/@metricly-example",
+       "handle": "@metriclyhq",
+       "followers": 3100,
+       "proof": "api"
+      },
+      {
+       "platform": "GitHub",
+       "url": "https://github.com/metricly-example",
+       "handle": "metricly-example",
+       "followers": null,
+       "proof": "link"
+      }
+     ],
+     "apps": [
+      {
+       "store": "App Store",
+       "name": "Metricly: SaaS Dashboards",
+       "url": "https://apps.apple.com/",
+       "rating": 4.6,
+       "ratings": 312,
+       "price": "Free",
+       "version": "3.8.1",
+       "updated": "2026-12-05"
+      }
+     ],
+     "jobs": {
+      "count": 9,
+      "board": "Greenhouse",
+      "url": "https://metricly.example/careers",
+      "titles": [
+       "Senior Backend Engineer",
+       "Senior Frontend Engineer",
+       "Machine Learning Engineer",
+       "Data Engineer",
+       "Product Designer",
+       "Product Marketing Manager",
+       "Content Marketing Lead",
+       "Customer Success Manager",
+       "Support Engineer"
+      ]
+     },
+     "feed": {
+      "url": "https://metricly.example/blog/rss.xml",
+      "posts": [
+       {
+        "title": "Introducing AI Insights",
+        "url": "https://metricly.example/blog/introducing-ai-insights",
+        "date": "2026-12-10"
+       },
+       {
+        "title": "Pro is now $29",
+        "url": "https://metricly.example/blog/new-pro-pricing",
+        "date": "2026-12-03"
+       },
+       {
+        "title": "How to calculate MRR from Stripe",
+        "url": "https://metricly.example/blog/stripe-mrr-calculation",
+        "date": "2026-11-19"
+       }
+      ],
+      "last90": 14
+     },
+     "hn": [
+      {
+       "title": "Metricly AI Insights: ask questions about your SaaS metrics",
+       "url": "https://news.ycombinator.com/show",
+       "points": 88,
+       "comments": 54,
+       "date": "2026-12-10",
+       "show": false
+      }
+     ],
+     "registered": "2017-04-11",
+     "firstSeen": "2017-06-02",
+     "popularity": 84000
+    }
+   }
+  },
+  "competitor_profile:{cid:Growthboard}": {
+   "status": "done",
+   "startedAt": "2026-12-17T08:00:00.000Z",
+   "finishedAt": "2026-12-17T08:04:00.000Z",
+   "profile": {
+    "checkedAt": "2026-12-17T08:00:00Z",
+    "match": 81,
+    "threat": "high",
+    "summary": "Growthboard is the newest and closest rival. It targets the same small startups and is growing fast after its Product Hunt launch on 2026-11-24. On 2026-12-14 it published an \"Acme vs Growthboard\" page that now ranks for searches of your name. Overall you are about even. It is slightly ahead on search and momentum.",
+    "product": {
+     "oneLiner": "A growth dashboard for early-stage startups that tracks revenue, traffic and signups in one view.",
+     "audience": "Founders and small growth teams at startups under 20 people.",
+     "platforms": [
+      "Web"
+     ],
+     "features": [
+      "One-page growth dashboard",
+      "Stripe, GA4 and Search Console connectors",
+      "Weekly email digest",
+      "Funnel and cohort views",
+      "Goal tracking",
+      "Comparison pages against other tools"
+     ],
+     "edge": "Fast shipping, a strong recent launch, and aggressive comparison content aimed at Acme by name."
+    },
+    "pricing": {
+     "free": false,
+     "trial": "14-day free trial",
+     "entry": 39,
+     "plans": [
+      {
+       "name": "Starter",
+       "price": "$39/month"
+      },
+      {
+       "name": "Growth",
+       "price": "$89/month"
+      },
+      {
+       "name": "Scale",
+       "price": "$199/month"
+      }
+     ],
+     "url": "https://growthboard.example/pricing"
+    },
+    "listings": [
+     {
+      "site": "Product Hunt",
+      "url": "https://www.producthunt.com/products/growthboard-example",
+      "proof": "link"
+     },
+     {
+      "site": "G2",
+      "url": "https://www.g2.com/products/growthboard-example",
+      "proof": "search"
+     },
+     {
+      "site": "Indie Hackers",
+      "url": "https://www.indiehackers.com/product/growthboard-example",
+      "proof": "link"
+     },
+     {
+      "site": "AlternativeTo",
+      "url": "https://alternativeto.net/software/growthboard-example/",
+      "proof": "search"
+     }
+    ],
+    "reviews": [
+     {
+      "site": "Product Hunt",
+      "rating": 4.9,
+      "count": 61,
+      "url": "https://www.producthunt.com/products/growthboard-example/reviews",
+      "proof": "link"
+     },
+     {
+      "site": "G2",
+      "rating": 4.6,
+      "count": 18,
+      "url": "https://www.g2.com/products/growthboard-example/reviews",
+      "proof": "search"
+     }
+    ],
+    "praise": [
+     "Clean single-page dashboard, easy to read.",
+     "Founders reply to feedback within hours.",
+     "New features ship almost every week."
+    ],
+    "complaints": [
+     "No free plan, you have to start a trial to see anything.",
+     "Weekly digest is just numbers, with no explanation of why they moved.",
+     "No error or uptime data, so it misses checkout problems."
+    ],
+    "social": [
+     {
+      "platform": "X",
+      "url": "https://x.com/growthboard_example",
+      "handle": "@growthboardapp",
+      "followers": 6200,
+      "proof": "api"
+     },
+     {
+      "platform": "LinkedIn",
+      "url": "https://www.linkedin.com/company/growthboard-example",
+      "handle": "growthboard-example",
+      "followers": null,
+      "proof": "link"
+     },
+     {
+      "platform": "YouTube",
+      "url": "https://www.youtube.com/@growthboard-example",
+      "handle": "@growthboardapp",
+      "followers": 840,
+      "proof": "api"
+     }
+    ],
+    "news": [
+     {
+      "title": "Growthboard launches on Product Hunt",
+      "url": "https://www.producthunt.com/products/growthboard-example",
+      "date": "2026-11-24",
+      "kind": "launch",
+      "proof": "link"
+     },
+     {
+      "title": "Show HN: Growthboard, a one-page growth dashboard for startups",
+      "url": "https://news.ycombinator.com/show",
+      "date": "2026-11-25",
+      "kind": "community",
+      "proof": "link"
+     },
+     {
+      "title": "Growthboard adds Search Console connector",
+      "url": "https://growthboard.example/changelog/search-console",
+      "date": "2026-12-04",
+      "kind": "product",
+      "proof": "link"
+     },
+     {
+      "title": "Growthboard publishes \"Acme vs Growthboard\" comparison page",
+      "url": "https://growthboard.example/compare/acme-vs-growthboard",
+      "date": "2026-12-14",
+      "kind": "content",
+      "proof": "link"
+     }
+    ],
+    "keywords": [
+     "startup growth dashboard",
+     "acme vs growthboard",
+     "acme alternative",
+     "stripe ga4 dashboard",
+     "founder metrics dashboard"
+    ],
+    "scores": {
+     "product": {
+      "you": 68,
+      "them": 66,
+      "why": "Both cover Stripe, GA4 and Search Console. Acme also reads Sentry and Cloudflare and explains changes in writing. Growthboard has better funnel views."
+     },
+     "pricing": {
+      "you": 58,
+      "them": 62,
+      "why": "Growthboard starts at $39 with no free plan. Acme has a free plan but Pro is $58."
+     },
+     "website": {
+      "you": 70,
+      "them": 72,
+      "why": "Both sites are fast and simple. Growthboard has comparison pages, Acme has none yet."
+     },
+     "visibility": {
+      "you": 55,
+      "them": 60,
+      "why": "Both launched on Product Hunt recently. Growthboard is also on Indie Hackers and G2."
+     },
+     "search": {
+      "you": 52,
+      "them": 58,
+      "why": "Growthboard now ranks for searches of Acme's name with its comparison page."
+     },
+     "social": {
+      "you": 48,
+      "them": 55,
+      "why": "Growthboard posts daily build updates on X and has 6.2k followers."
+     },
+     "reviews": {
+      "you": 40,
+      "them": 46,
+      "why": "Growthboard has 61 Product Hunt reviews and 18 on G2. Acme has fewer outside Product Hunt."
+     },
+     "momentum": {
+      "you": 74,
+      "them": 78,
+      "why": "Both had strong launches. Growthboard's is more recent and it ships weekly."
+     }
+    },
+    "suggestions": [
+     {
+      "category": "search",
+      "text": "Publish your own \"Acme vs Growthboard\" page this week. Show that Acme catches checkout errors from Sentry and Stripe, which Growthboard cannot see.",
+      "url": "https://growthboard.example/compare/acme-vs-growthboard"
+     },
+     {
+      "category": "product",
+      "text": "Put a real sample weekly brief on your homepage. Growthboard's digest only lists numbers, yours says why they moved and what to do."
+     },
+     {
+      "category": "reviews",
+      "text": "Email users who signed up from your Product Hunt launch and ask for a review. Growthboard has 61 there and the count is visible on every comparison.",
+      "url": "https://www.producthunt.com/products/growthboard-example/reviews"
+     },
+     {
+      "category": "social",
+      "text": "Post one short finding from your own brief on X each week, like this week's search drop. Growthboard wins attention with daily build posts.",
+      "url": "https://x.com/growthboard_example"
+     }
+    ],
+    "site": {
+     "score": 79,
+     "speed": 91,
+     "pages": 120
+    },
+    "facts": {
+     "domain": "growthboard.example",
+     "checkedAt": "2026-12-17T08:00:00Z",
+     "home": {
+      "ok": true,
+      "title": "Growthboard | Your startup's growth on one page",
+      "description": "Revenue, traffic and signups in one simple dashboard. Built for founders.",
+      "h1": "Your startup's growth on one page",
+      "headings": [
+       "Connect Stripe, GA4 and Search Console",
+       "See every number that matters",
+       "A weekly digest in your inbox",
+       "Compare Growthboard",
+       "Loved by founders on Product Hunt"
+      ]
+     },
+     "pricingUrl": "https://growthboard.example/pricing",
+     "socials": [
+      {
+       "platform": "X",
+       "url": "https://x.com/growthboard_example",
+       "handle": "@growthboardapp",
+       "followers": 6200,
+       "proof": "api"
+      },
+      {
+       "platform": "LinkedIn",
+       "url": "https://www.linkedin.com/company/growthboard-example",
+       "handle": "growthboard-example",
+       "followers": null,
+       "proof": "link"
+      },
+      {
+       "platform": "YouTube",
+       "url": "https://www.youtube.com/@growthboard-example",
+       "handle": "@growthboardapp",
+       "followers": 840,
+       "proof": "api"
+      }
+     ],
+     "apps": [],
+     "jobs": {
+      "count": 4,
+      "board": "Ashby",
+      "url": "https://growthboard.example/careers",
+      "titles": [
+       "Founding Engineer",
+       "Full-Stack Engineer",
+       "Growth Marketer",
+       "Developer Relations Lead"
+      ]
+     },
+     "feed": {
+      "url": "https://growthboard.example/blog/feed.xml",
+      "posts": [
+       {
+        "title": "Acme vs Growthboard: an honest comparison",
+        "url": "https://growthboard.example/compare/acme-vs-growthboard",
+        "date": "2026-12-14"
+       },
+       {
+        "title": "New: Search Console connector",
+        "url": "https://growthboard.example/changelog/search-console",
+        "date": "2026-12-04"
+       },
+       {
+        "title": "What we learned from our Product Hunt launch",
+        "url": "https://growthboard.example/blog/product-hunt-launch-lessons",
+        "date": "2026-11-30"
+       }
+      ],
+      "last90": 9
+     },
+     "hn": [
+      {
+       "title": "Show HN: Growthboard, a one-page growth dashboard for startups",
+       "url": "https://news.ycombinator.com/show",
+       "points": 142,
+       "comments": 77,
+       "date": "2026-11-25",
+       "show": true
+      }
+     ],
+     "registered": "2025-03-17",
+     "firstSeen": "2025-05-01",
+     "popularity": 410000
+    }
+   }
+  },
+  "competitor_profile:{cid:Statsy}": {
+   "status": "done",
+   "startedAt": "2026-12-17T08:00:00.000Z",
+   "finishedAt": "2026-12-17T08:04:00.000Z",
+   "profile": {
+    "checkedAt": "2026-12-17T08:00:00Z",
+    "match": 64,
+    "threat": "medium",
+    "summary": "Statsy is an older, simpler stats tool with a loyal base of small sites. It raised a $3M seed on 2026-11-18 and is hiring 4 sales roles, which points to a move toward bigger customers. It is behind you on product and momentum, but ahead on reviews and older search rankings.",
+    "product": {
+     "oneLiner": "Simple website and revenue stats for small online businesses.",
+     "audience": "Small SaaS and content businesses, now moving toward mid-size teams.",
+     "platforms": [
+      "Web"
+     ],
+     "features": [
+      "Simple traffic stats",
+      "Stripe revenue tracking",
+      "Monthly email report",
+      "Shared dashboards",
+      "Custom events",
+      "CSV export"
+     ],
+     "edge": "Ten years of brand trust, many reviews, and fresh seed money for a sales team."
+    },
+    "pricing": {
+     "free": true,
+     "trial": null,
+     "entry": 19,
+     "plans": [
+      {
+       "name": "Free",
+       "price": "$0"
+      },
+      {
+       "name": "Basic",
+       "price": "$19/month"
+      },
+      {
+       "name": "Plus",
+       "price": "$49/month"
+      },
+      {
+       "name": "Business",
+       "price": "$129/month"
+      }
+     ],
+     "url": "https://statsy.example/pricing"
+    },
+    "listings": [
+     {
+      "site": "Capterra",
+      "url": "https://www.capterra.com/business-intelligence-software/",
+      "proof": "link"
+     },
+     {
+      "site": "G2",
+      "url": "https://www.g2.com/products/statsy-example",
+      "proof": "link"
+     },
+     {
+      "site": "Product Hunt",
+      "url": "https://www.producthunt.com/products/statsy-example",
+      "proof": "search"
+     },
+     {
+      "site": "AlternativeTo",
+      "url": "https://alternativeto.net/software/statsy-example/",
+      "proof": "search"
+     },
+     {
+      "site": "SaaSHub",
+      "url": "https://www.saashub.com/statsy-example",
+      "proof": "search"
+     }
+    ],
+    "reviews": [
+     {
+      "site": "Capterra",
+      "rating": 4.3,
+      "count": 174,
+      "url": "https://www.capterra.com/business-intelligence-software/",
+      "proof": "link"
+     },
+     {
+      "site": "G2",
+      "rating": 4.2,
+      "count": 89,
+      "url": "https://www.g2.com/products/statsy-example/reviews",
+      "proof": "search"
+     },
+     {
+      "site": "Product Hunt",
+      "rating": 4.5,
+      "count": 40,
+      "url": "https://www.producthunt.com/products/statsy-example/reviews",
+      "proof": "search"
+     }
+    ],
+    "praise": [
+     "Very simple, anyone on the team can read it.",
+     "Cheap Basic plan for small sites.",
+     "Reliable, it has just worked for years."
+    ],
+    "complaints": [
+     "Interface feels dated.",
+     "No AI or written explanations, you have to dig yourself.",
+     "Few new features in the last two years."
+    ],
+    "social": [
+     {
+      "platform": "X",
+      "url": "https://x.com/statsy_example",
+      "handle": "@statsyhq",
+      "followers": 4100,
+      "proof": "api"
+     },
+     {
+      "platform": "LinkedIn",
+      "url": "https://www.linkedin.com/company/statsy-example",
+      "handle": "statsy-example",
+      "followers": null,
+      "proof": "link"
+     },
+     {
+      "platform": "GitHub",
+      "url": "https://github.com/statsy-example",
+      "handle": "statsy-example",
+      "followers": null,
+      "proof": "link"
+     }
+    ],
+    "news": [
+     {
+      "title": "Statsy adds shared team dashboards",
+      "url": "https://statsy.example/blog/team-dashboards",
+      "date": "2026-10-28",
+      "kind": "product",
+      "proof": "link"
+     },
+     {
+      "title": "Statsy raises $3M seed round",
+      "url": "https://statsy.example/blog/seed-round",
+      "date": "2026-11-18",
+      "kind": "funding",
+      "proof": "link"
+     },
+     {
+      "title": "Statsy is hiring 4 sales roles",
+      "url": "https://statsy.example/careers",
+      "date": "2026-12-09",
+      "kind": "hiring",
+      "proof": "link"
+     }
+    ],
+    "keywords": [
+     "simple website stats",
+     "stripe revenue stats",
+     "small business analytics",
+     "statsy alternative",
+     "simple analytics tool"
+    ],
+    "scores": {
+     "product": {
+      "you": 68,
+      "them": 50,
+      "why": "Statsy shows simple stats only. Acme connects six sources and explains what changed."
+     },
+     "pricing": {
+      "you": 58,
+      "them": 60,
+      "why": "Statsy's $19 Basic plan is cheap, but its Plus plan at $49 is close to Acme Pro."
+     },
+     "website": {
+      "you": 70,
+      "them": 55,
+      "why": "Statsy's site is slow and looks dated. Acme's site is faster and clearer."
+     },
+     "visibility": {
+      "you": 55,
+      "them": 58,
+      "why": "Statsy has been listed on directories for years. Acme's recent launches nearly close the gap."
+     },
+     "search": {
+      "you": 52,
+      "them": 61,
+      "why": "Statsy's older domain still ranks for broad stats terms."
+     },
+     "social": {
+      "you": 48,
+      "them": 38,
+      "why": "Statsy posts rarely and has a quiet X account."
+     },
+     "reviews": {
+      "you": 40,
+      "them": 62,
+      "why": "Statsy has 303 reviews from years of customers. Acme has few so far."
+     },
+     "momentum": {
+      "you": 74,
+      "them": 56,
+      "why": "Statsy has new seed money and sales hires, but no recent launch. Acme has more recent buzz."
+     }
+    },
+    "suggestions": [
+     {
+      "category": "product",
+      "text": "Statsy is chasing bigger customers. Write a page for 2 to 10 person startups that says Acme is built for them, with a free plan and a weekly brief."
+     },
+     {
+      "category": "search",
+      "text": "Publish a \"Statsy alternative\" page and list Acme on AlternativeTo under Statsy. Its reviews mention a dated interface and no explanations.",
+      "url": "https://alternativeto.net/software/statsy-example/"
+     },
+     {
+      "category": "reviews",
+      "text": "Reply to recent Statsy complaints on Capterra by answering the same need in your own help docs, then ask new users to review Acme there.",
+      "url": "https://www.capterra.com/business-intelligence-software/"
+     },
+     {
+      "category": "pricing",
+      "text": "Make the Free plan easy to find on /pricing. Statsy users on its $19 plan are price-sensitive and will try a free option first.",
+      "url": "https://statsy.example/pricing"
+     }
+    ],
+    "site": {
+     "score": 64,
+     "speed": 58,
+     "pages": 310
+    },
+    "facts": {
+     "domain": "statsy.example",
+     "checkedAt": "2026-12-17T08:00:00Z",
+     "home": {
+      "ok": true,
+      "title": "Statsy | Simple stats for your business",
+      "description": "Traffic and revenue stats without the clutter. Trusted by small businesses since 2014.",
+      "h1": "Simple stats for your business",
+      "headings": [
+       "Traffic and revenue in one place",
+       "Share dashboards with your team",
+       "Plans for every size",
+       "Talk to sales",
+       "What customers say"
+      ]
+     },
+     "pricingUrl": "https://statsy.example/pricing",
+     "socials": [
+      {
+       "platform": "X",
+       "url": "https://x.com/statsy_example",
+       "handle": "@statsyhq",
+       "followers": 4100,
+       "proof": "api"
+      },
+      {
+       "platform": "LinkedIn",
+       "url": "https://www.linkedin.com/company/statsy-example",
+       "handle": "statsy-example",
+       "followers": null,
+       "proof": "link"
+      },
+      {
+       "platform": "GitHub",
+       "url": "https://github.com/statsy-example",
+       "handle": "statsy-example",
+       "followers": null,
+       "proof": "link"
+      }
+     ],
+     "apps": [],
+     "jobs": {
+      "count": 7,
+      "board": "Lever",
+      "url": "https://statsy.example/careers",
+      "titles": [
+       "Head of Sales",
+       "Senior Account Executive",
+       "Account Executive",
+       "Sales Development Representative",
+       "Senior Backend Engineer",
+       "Product Designer",
+       "Customer Success Manager"
+      ]
+     },
+     "feed": {
+      "url": "https://statsy.example/blog/rss",
+      "posts": [
+       {
+        "title": "Statsy raises $3M to help teams grow",
+        "url": "https://statsy.example/blog/seed-round",
+        "date": "2026-11-18"
+       },
+       {
+        "title": "New: shared team dashboards",
+        "url": "https://statsy.example/blog/team-dashboards",
+        "date": "2026-10-28"
+       },
+       {
+        "title": "Our 2027 roadmap",
+        "url": "https://statsy.example/blog/roadmap-2027",
+        "date": "2026-10-06"
+       }
+      ],
+      "last90": 4
+     },
+     "hn": null,
+     "registered": "2014-08-22",
+     "firstSeen": "2014-10-03",
+     "popularity": 260000
+    }
+   }
+  },
+  "action_detail:{pid}": {
+   "ins:birphx": {
+    "what": "Find what in v2.14.0 broke checkout and ship a fix. If you can't fix it quickly, roll back to the release before it. Finish before the billing run on 2027-01-01 charges every renewal at once.",
+    "why": "Sentry errors jumped from about 40 a day to about 280 a day within an hour of the v2.14.0 deploy on 2026-12-16, and most come from checkout. Failed payments in Stripe rose from about 1 to 7 a day at the same time.",
+    "steps": [
+     "In Sentry, filter to issues first seen since 2026-12-16 on the checkout page",
+     "Open the issue with the most events and read its stack trace",
+     "Compare v2.14.0 with the previous release, looking at the checkout and Stripe code",
+     "Ship a fix with a test, or roll back if no fix is clear today",
+     "Make a test Pro purchase in Stripe test mode, then watch Sentry for 24 hours"
+    ],
+    "time": "2 hours",
+    "runIn": "coding agent",
+    "prompt": "You are working in the Acme repo, the Next.js app behind acme.example. After the v2.14.0 deploy on 2026-12-16, Sentry errors went from about 40 a day to about 280 a day, and most of the new errors come from the checkout page. Failed Stripe payments rose from about 1 to 7 a day at the same time. Find the cause and fix it. Start by comparing v2.14.0 with the previous release tag. Focus on the checkout page, the Stripe Checkout or Payment Element code, the API route that creates sessions or payment intents, and the Stripe webhook handler. Look for changed price IDs, missing environment variables, changed request parameters, or client errors thrown after the redirect. If a safe fix is clear, write it with a test that covers the failing path and open a PR. If the cause is still unclear after an hour, prepare a revert of the checkout changes instead. Do not change any prices or plans. Explain the root cause in two or three sentences in the PR description.",
+    "at": "2026-12-19T06:30:00.000Z"
+   },
+   "ins:akll8y": {
+    "what": "Once the checkout fix is live, email each customer whose payment failed since 2026-12-16. Tell them it was a bug on your side and give them a link to retry.",
+    "why": "Stripe shows 21 failed payments in the 3 days after the deploy, against 3 in the 3 days before. Most share the same error, so these are customers who tried to pay and couldn't.",
+    "steps": [
+     "Make a test payment to confirm the fix is live",
+     "In Stripe, list failed payments since 2026-12-16 and leave out normal card declines",
+     "Create a retry link for each customer through a payment link or the billing portal",
+     "Send each customer a short personal email from a founder",
+     "Check Stripe after 3 days and follow up once with anyone who hasn't paid"
+    ],
+    "time": "1 hour",
+    "runIn": "chat assistant",
+    "prompt": "You are helping the founder of Acme (acme.example), an AI analyst that explains a startup's metrics. A bug in release v2.14.0, deployed on 2026-12-16, broke checkout for some customers. Stripe shows 21 failed payments in the 3 days after the deploy, against 3 in the 3 days before. Most share the same error and are not normal card declines. The fix is now live. Help me with two things. First, give me exact steps to pull the list of affected customers from the Stripe dashboard: failed payments since 2026-12-16, without standard card declines, showing plan and amount. Second, write a short, plain email from a founder. It should own the mistake, say the issue is fixed, include a placeholder for a personal retry link, and stay warm and brief, under 120 words. Don't offer a discount unless I ask. Also write a one-line follow-up to send 3 days later to anyone who still hasn't paid.",
+    "at": "2026-12-19T06:30:00.000Z"
+   },
+   "ins:16umpw6": {
+    "what": "Don't redesign or test the signup page this week. Signups fell because fewer people arrived, not because the page got worse.",
+    "why": "Signups went from 214 to 189 while sessions fell from about 6,900 to 6,100. The signup rate held at about 3.1%, and most of the lost visitors came from organic search.",
+    "steps": [
+     "Pause any planned changes to the signup page",
+     "Spend that time refreshing the Stripe MRR post instead",
+     "Check the signup rate in GA4 next week and confirm it stays near 3.1%",
+     "Check clicks for 'stripe mrr calculation' in Search Console each week"
+    ],
+    "time": "15 minutes",
+    "runIn": "chat assistant",
+    "prompt": "You are helping the founder of Acme (acme.example), an AI analyst for startup metrics. This week signups fell 11.7%, from 214 to 189. GA4 sessions fell from about 6,900 to 6,100, but the signup rate held at about 3.1%. Organic search sessions fell the most, while direct and referral traffic stayed flat. Search Console shows clicks down 16.3%, almost all from the query 'stripe mrr calculation', which slipped from position 4 to 9. I want to stop myself from tinkering with the signup page. Write me a short weekly check I can run in 10 minutes. Tell me which GA4 and Search Console numbers to look at, what thresholds would mean the signup page itself is the problem, and what would show the search fix is working. Keep it to a simple checklist and base the thresholds on the numbers above.",
+    "at": "2026-12-19T06:30:00.000Z"
+   },
+   "ins:mkfwgu": {
+    "what": "Publish a fair, factual 'Acme vs Growthboard' page on acme.example, so people who search your name see your side first.",
+    "why": "Growthboard published its own comparison on 2026-12-14 and now ranks for searches of your name. Anyone checking you out reads their version first, and signups are already down 11.7%.",
+    "steps": [
+     "Read Growthboard's page and note every claim it makes about Acme",
+     "List where Growthboard is better and where Acme is",
+     "Lead with the weekly brief, which says why numbers moved and what to do",
+     "Add a short table comparing sources, pricing and the brief",
+     "Publish at /vs/growthboard and link it from /pricing and the footer"
+    ],
+    "time": "3 hours",
+    "runIn": "coding agent",
+    "prompt": "You are working in the Acme repo, the Next.js site for acme.example. Create a new page at /vs/growthboard titled 'Acme vs Growthboard'. Growthboard (growthboard.example) published its own comparison at growthboard.example/vs/acme on 2026-12-14 and now ranks for searches of Acme's name. Our page should be honest and calm. Use this structure: a two-sentence summary, a 'Who should pick Growthboard' section, a 'Who should pick Acme' section, and a comparison table. Acme's key difference is the weekly written brief. It uses Stripe, GA4, Search Console, Amplitude, Cloudflare and Sentry together to explain why numbers moved and what to do. Growthboard's digest only lists numbers. Acme pricing is Free, Pro at $58/month and Team at $149/month. If you can't verify a Growthboard fact, leave a TODO instead of guessing. Add a title, meta description, canonical URL and Open Graph tags. Add the page to the sitemap and link it from /pricing and the footer. Reuse the existing page components and styles.",
+    "at": "2026-12-19T06:30:00.000Z"
+   },
+   "task:1m8gbuq": {
+    "what": "Let users share a read-only link to a weekly brief. Each shared brief ends with a small footer that invites the reader to get their own brief for free.",
+    "why": "Signups fell 11.7% because search traffic dropped. Shared briefs bring in visitors who already trust the person sharing, and that traffic doesn't depend on search rankings.",
+    "steps": [
+     "Add a 'Share link' button to each brief",
+     "Create a public URL that can't be guessed and shows the brief read-only",
+     "Let the owner hide dollar amounts before sharing",
+     "Add a footer: 'Get a brief like this for your startup, free'",
+     "Tag footer links with UTM parameters so GA4 shows signups from shared briefs"
+    ],
+    "time": "1 day",
+    "runIn": "coding agent",
+    "prompt": "You are working in the Acme repo, the Next.js app at acme.example. Acme writes a weekly brief that explains a startup's metrics. Build shareable brief links. Add a 'Share' button to each brief that creates a public, read-only URL like acme.example/b/{token}. Use a long random token, not the brief ID. The owner can revoke a link and can turn on 'Hide dollar amounts', which replaces revenue figures with percentages. Shared pages must not show account settings, connected sources or other briefs, and should be noindex by default. At the bottom of every shared brief, add a short footer: 'Get a weekly brief like this for your startup. Free plan available.' Link it to /signup?utm_source=shared_brief&utm_medium=referral. Add Open Graph tags so the link previews well on X and LinkedIn. Write tests for token access, revocation and the hide-amounts option. Reuse the existing brief components.",
+    "at": "2026-12-19T06:30:00.000Z"
+   },
+   "ins:7x3ehn": {
+    "what": "Keep Pro at $58. Add a short section to /pricing that explains what Acme does that Metricly's $29 plan doesn't.",
+    "why": "MRR rose 2.7% to $18.4k, revenue per customer is up about 2.3% and cancellations are flat, so the new price works. Trial starts dipped the week of 2026-12-03, when Metricly cut Pro to $29, so buyers need a clear reason to pay more.",
+    "steps": [
+     "Leave Pro at $58 and Team at $149",
+     "Write three short points on what the weekly brief does that charts don't",
+     "Place them directly under the plan cards on /pricing",
+     "Link to a full Acme vs Metricly page",
+     "Watch trial starts for two weeks after it ships"
+    ],
+    "time": "1 hour",
+    "runIn": "coding agent",
+    "prompt": "You are working in the Acme repo, the Next.js site for acme.example. Pro went from $49 to $58 on 2026-11-29 and it is working. MRR is up 2.7% to $18.4k and cancellations are flat. But Metricly (metricly.example) cut its Pro plan to $29 on 2026-12-03, and our trial starts dipped that week. Do not change any prices. On the /pricing page, add a short section directly below the plan cards titled 'Why Acme costs more than a $29 dashboard'. Write three short points. First, Acme writes you a weekly brief in plain English. Second, it combines Stripe with Sentry, Cloudflare, GA4, Search Console and Amplitude, so it can explain why a number moved, for example a deploy that caused failed payments. Third, every brief ends with what to do next. Keep it factual, name Metricly once and don't attack it. Link to /vs/metricly if that page exists. Reuse existing components and keep the section responsive.",
+    "at": "2026-12-19T06:30:00.000Z"
+   },
+   "task:f5kzd7": {
+    "what": "Show a Team upgrade prompt to Pro accounts that already work like a team, meaning several teammates or many connected sources.",
+    "why": "Team costs $149 a month and Pro costs $58. Higher revenue per customer is what lifted MRR 2.7% this week, and Pro accounts that already act like teams are the easiest to upgrade.",
+    "steps": [
+     "Decide the triggers, such as a second invited teammate or 4 or more connected sources",
+     "Show a small banner that can be dismissed, not a popup",
+     "Link the banner to the existing upgrade flow",
+     "Track when the banner is shown, dismissed and clicked in Amplitude",
+     "Review the upgrade rate after 30 days"
+    ],
+    "time": "4 hours",
+    "runIn": "coding agent",
+    "prompt": "You are working in the Acme repo, the Next.js app at acme.example. The plans are Free, Pro at $58/month and Team at $149/month. Add in-app prompts that suggest Team to Pro accounts that already behave like a team. Show a prompt when a Pro account invites another teammate or connects 4 or more data sources. Keep both thresholds in one config file so they are easy to change. Read plan limits from the existing plan config instead of hardcoding them. The prompt should be a small banner in the app that can be dismissed, not a popup. It should say in one sentence what Team adds and link to the same Stripe upgrade flow used on /pricing. Once dismissed, hide it for 14 days. Send Amplitude events when it is shown, dismissed and clicked. Never show it to Free or Team accounts. Add tests for the trigger logic.",
+    "at": "2026-12-19T06:30:00.000Z"
+   },
+   "task:1h7vvvm": {
+    "what": "Offer every new Team trial a 20-minute call with a founder in its first 3 days. Use the call to help set up their sources and to learn why they picked Team.",
+    "why": "Team costs $149 a month, more than 2.5 times Pro. With a two-person team, a personal call is the cheapest way to convert your most valuable trials, and Statsy is hiring 4 salespeople to go after bigger customers.",
+    "steps": [
+     "Get a notification for every new Team trial",
+     "Send a personal invite with a booking link within 24 hours",
+     "On the call, connect their sources and walk through their first brief",
+     "Write down why they picked Team and what would stop them paying",
+     "Follow up 2 days before the trial ends"
+    ],
+    "time": "30 minutes per trial",
+    "runIn": "chat assistant",
+    "prompt": "You are helping the founders of Acme (acme.example), a two-person startup that sells an AI analyst. Acme connects Stripe, GA4, Search Console, Amplitude, Cloudflare and Sentry and writes a weekly brief. The plans are Free, Pro at $58/month and Team at $149/month. We want to offer every new Team trial a 20-minute call with a founder. Draft three things. First, a short invite email, under 90 words, with a placeholder for a booking link. Make it feel personal, not like sales. Second, a call agenda in five bullets: help connect their sources, look at their first brief together, ask why they chose Team, ask what would stop them paying, and agree on one next step. Third, a simple notes template with fields I can paste into a spreadsheet after each call. Keep the tone plain and founder-to-founder.",
+    "at": "2026-12-19T06:30:00.000Z"
+   },
+   "ins:1pe0d97": {
+    "what": "Update the 'Stripe MRR explained' post so it is the best answer for 'stripe mrr calculation' again.",
+    "why": "Search clicks fell 16.3%, almost all from that query, which slipped from position 4 to 9. That drop is the main reason signups fell 11.7%.",
+    "steps": [
+     "Search 'stripe mrr calculation' and read the pages now ranking above you",
+     "Add a worked example with step-by-step numbers",
+     "Cover the tricky cases: annual plans, discounts, trials and failed payments",
+     "Update the screenshots and the 'last updated' date",
+     "Request reindexing in Search Console"
+    ],
+    "time": "3 hours",
+    "runIn": "coding agent",
+    "prompt": "You are working in the Acme repo, the Next.js site for acme.example. Our blog post 'Stripe MRR explained' dropped from position 4 to 9 in Google for 'stripe mrr calculation', and that cut our search clicks by 16.3%. Refresh the post without changing its URL. Add a short answer at the top that gives the formula in two sentences. Add a worked example with made-up numbers for a small SaaS. Add sections on annual plans, discounts, free trials, failed payments, refunds and plan changes in the middle of a month. Replace outdated Stripe dashboard references with current ones, and leave TODO markers where new screenshots are needed. Add an 'Updated 2026-12' line, update dateModified in the Article JSON-LD, and make sure the title and meta description include 'Stripe MRR calculation'. Link to /pricing and /features from the body. Keep the writing plain and skimmable with short sections.",
+    "at": "2026-12-19T06:30:00.000Z"
+   },
+   "task:wwcbjg": {
+    "what": "Fix the checkout error that started with v2.14.0, or roll back to the last good release. Then confirm checkout works before renewals run on 2027-01-01.",
+    "why": "Errors went from about 40 to about 280 a day after the 2026-12-16 deploy, mostly on checkout, and failed payments rose from about 1 to 7 a day. The billing run on the 1st charges every renewal at once, so a broken checkout would cost much more then.",
+    "steps": [
+     "Find the top new checkout issue in Sentry since 2026-12-16",
+     "Fix it, or roll back to the release before v2.14.0",
+     "Add an automated test of a Pro purchase in Stripe test mode",
+     "Confirm errors are back near 40 a day and failed payments near 1 a day",
+     "Check again on 2026-12-30, before the billing run"
+    ],
+    "time": "3 hours",
+    "runIn": "coding agent",
+    "prompt": "You are working in the Acme repo, the Next.js app at acme.example. Release v2.14.0 went out on 2026-12-16. Since then Sentry errors rose from about 40 to about 280 a day, mostly on the checkout page, and failed Stripe payments rose from about 1 to 7 a day. On 2027-01-01 Stripe will charge every renewal at once, so checkout and billing must work before then. Find and fix the regression, or prepare a clean rollback to the previous release if the fix is risky. Then add an end-to-end test that runs a Pro upgrade at $58/month and a Team upgrade at $149/month through Stripe test mode and checks the webhook updates the account plan. Make the test run in CI on every pull request that touches checkout or billing code. In the PR description, summarize the root cause, the fix and how to roll back.",
+    "at": "2026-12-19T06:30:00.000Z"
+   },
+   "task:poohds": {
+    "what": "Email every customer whose payment failed since 2026-12-16 and ask them to retry. Make it clear the failure was Acme's bug, not their card.",
+    "why": "Stripe recorded 21 failed payments in the 3 days after v2.14.0, against 3 in the 3 days before, and most share the same error. Each one is a customer who wanted to pay you.",
+    "steps": [
+     "Wait until the checkout fix is confirmed live",
+     "Export failed payments since 2026-12-16 from Stripe",
+     "Remove normal card declines and anyone who has already paid",
+     "Send a short apology with a retry link",
+     "Track who pays in a simple sheet and follow up once after 3 days"
+    ],
+    "time": "1 hour",
+    "runIn": "chat assistant",
+    "prompt": "You are helping the founder of Acme (acme.example), an AI analyst that writes startups a weekly brief about their metrics. The plans are Pro at $58/month and Team at $149/month. A bug in release v2.14.0, deployed on 2026-12-16, made checkout fail for some customers. Stripe shows 21 failed payments in the 3 days after the deploy, against 3 in the 3 days before, and most share the same error. The bug is now fixed. Write a short subject line and email, under 110 words, from a founder to an affected customer. Say plainly that the failure was our bug, that it is fixed, and that they can retry with the link below (leave a placeholder). Thank them for their patience. Then write a 2-line follow-up for anyone who hasn't paid after 3 days. Also list the columns I should track in a spreadsheet to see who has paid.",
+    "at": "2026-12-19T06:30:00.000Z"
+   },
+   "task:gftbng": {
+    "what": "Refresh the 'Stripe MRR explained' post so it wins back its spot for 'stripe mrr calculation'.",
+    "why": "That one query slipped from position 4 to 9 and accounts for almost all of this week's 16.3% drop in search clicks. Fewer search visitors is why signups fell from 214 to 189.",
+    "steps": [
+     "Keep the same URL so the post keeps its existing links",
+     "Put a clear formula and short answer at the top",
+     "Add a worked example and an FAQ section",
+     "Link to the post from your docs and other blog posts",
+     "Request reindexing and check its position in two weeks"
+    ],
+    "time": "3 hours",
+    "runIn": "coding agent",
+    "prompt": "You are working in the Acme repo, the Next.js site for acme.example. The post 'Stripe MRR explained' fell from position 4 to 9 for 'stripe mrr calculation', which caused most of a 16.3% drop in our search clicks. Improve the post and its search setup. Keep the URL. Rewrite the opening so the first 60 words directly answer how to calculate MRR from Stripe data. Add a worked example, and add an FAQ section with 4 questions: annual plans, discounts, trials and failed payments. Add matching FAQPage JSON-LD that mirrors the visible FAQ exactly. Update dateModified. Find 3 to 5 other pages on acme.example, such as the docs and related blog posts, and add natural links to this post with descriptive anchor text. Check the page has one H1, a clear title under 60 characters and a meta description of 120 to 155 characters.",
+    "at": "2026-12-19T06:30:00.000Z"
+   },
+   "task:1ivzdjq": {
+    "what": "Publish two honest comparison pages, /vs/growthboard and /vs/metricly, so people comparing tools find your side on your own site.",
+    "why": "Growthboard's comparison page now ranks for searches of your name, and Metricly cut Pro to $29 the same week your trial starts dipped. Buyers are comparing you, and right now the competitors write the comparison.",
+    "steps": [
+     "List the claims Growthboard makes about Acme on its comparison page",
+     "Write fair pros and cons for each competitor",
+     "Lead each page with the weekly brief and what it explains",
+     "Add a pricing row: Acme Pro $58, Metricly Pro $29",
+     "Link both pages from /pricing and the footer, and add them to the sitemap"
+    ],
+    "time": "4 hours",
+    "runIn": "coding agent",
+    "prompt": "You are working in the Acme repo, the Next.js site for acme.example. Create two comparison pages that share one template: /vs/growthboard and /vs/metricly. Each page needs a short summary, 'Who should pick them', 'Who should pick Acme', and a comparison table. Growthboard (growthboard.example) is a newer tool for small startups. Its digest lists numbers, and it published its own comparison at growthboard.example/vs/acme on 2026-12-14. Metricly (metricly.example) is a bigger dashboard tool. It cut Pro from $49 to $29 on 2026-12-03 and launched AI Insights, which answers questions you ask. Acme writes a weekly brief from Stripe, GA4, Search Console, Amplitude, Cloudflare and Sentry that says why numbers moved and what to do. Acme pricing is Free, Pro at $58/month and Team at $149/month. Leave a TODO wherever you can't verify a fact. Give each page its own title, meta description, canonical URL and Open Graph tags. Add both pages to the sitemap and link them from /pricing and the footer.",
+    "at": "2026-12-19T06:30:00.000Z"
+   },
+   "task:1s4b2lj": {
+    "what": "Add a small Acme vs Metricly comparison to /pricing that shows what the extra money buys.",
+    "why": "Trial starts dipped the week Metricly cut Pro to $29, even though MRR grew 2.7% to $18.4k on the new $58 price. A clear comparison right where people decide helps protect trials without cutting your price.",
+    "steps": [
+     "Pick 4 rows: weekly brief, sources combined, why numbers moved, price",
+     "Keep it to a small table under the plan cards",
+     "Write each cell in plain words, without marketing claims",
+     "Link to /vs/metricly for details",
+     "Compare trial starts two weeks before and after"
+    ],
+    "time": "1 hour",
+    "runIn": "coding agent",
+    "prompt": "You are working in the Acme repo, the Next.js site for acme.example. Add a compact comparison table to /pricing, below the plan cards, titled 'Acme Pro vs Metricly Pro'. Metricly (metricly.example) cut its Pro plan from $49 to $29 on 2026-12-03 and added AI Insights, which answers questions you ask it. Acme Pro is $58/month. Use four rows. Row 1, written weekly brief: Acme yes, Metricly no. Row 2, explains why a number moved using Stripe, Sentry, Cloudflare, GA4, Search Console and Amplitude together: Acme yes, Metricly answers questions you ask. Row 3, tells you what to do next: Acme yes, Metricly no. Row 4, price: $58/month and $29/month. Keep the wording factual and neutral. Add a 'Full comparison' link to /vs/metricly. Make the table readable on mobile, reuse existing table styles, and add an Amplitude event when the link is clicked.",
+    "at": "2026-12-19T06:30:00.000Z"
+   },
+   "win:avsgrs": {
+    "what": "Add Acme to AlternativeTo as an alternative to Metricly, using the free submission form.",
+    "why": "Metricly, Growthboard and Statsy are all listed there, and their pages rank for 'metricly alternative'. With search clicks down 16.3%, a free listing that ranks for a competitor's name is an easy source of new visitors.",
+    "steps": [
+     "Open https://alternativeto.net/add-app/ and create a free account",
+     "Add Acme with its name, website, short description and logo",
+     "Choose web as the platform and add tags like analytics and AI",
+     "Mark Acme as an alternative to Metricly, Growthboard and Statsy",
+     "Ask two happy customers to leave a like or comment"
+    ],
+    "time": "30 minutes",
+    "runIn": "chat assistant",
+    "prompt": "You are helping the founder of Acme list the product on AlternativeTo using the free submission form at https://alternativeto.net/add-app/. Acme (acme.example) is an AI analyst that explains a startup's metrics. It connects Stripe, GA4, Search Console, Amplitude, Cloudflare and Sentry and writes a weekly brief that says what changed, why, and what to do. Pricing is a Free plan, Pro at $58/month and Team at $149/month. It launched on Product Hunt on 2026-11-08 and finished #4 of the day. Write a short description under 160 characters, a longer description of about 80 words, and 6 to 8 relevant tags. Write one sentence on why Acme is a good alternative to each of these: Metricly (a bigger analytics dashboard tool), Growthboard (a newer digest tool for small startups) and Statsy (an older, simpler stats tool). Keep it factual, with no hype words.",
+    "at": "2026-12-19T06:30:00.000Z"
+   },
+   "win:12423w3": {
+    "what": "Submit Acme to There's An AI For That under business analytics, using the free option.",
+    "why": "Growthboard and Metricly are already listed there, and the site ranks for AI analyst searches. You lost 16.3% of search clicks this week, so a free listing that ranks is worth a few minutes.",
+    "steps": [
+     "Open https://theresanaiforthat.com/submit/ and choose the free submission",
+     "Pick the business analytics category",
+     "Paste a short description that leads with the weekly brief",
+     "Add a screenshot of a sample brief",
+     "Check the listing once it's live and fix any wrong details"
+    ],
+    "time": "30 minutes",
+    "runIn": "chat assistant",
+    "prompt": "You are helping the founder of Acme submit the product to There's An AI For That, using only the free submission at https://theresanaiforthat.com/submit/. Acme (acme.example) is an AI analyst for startups. It connects Stripe, GA4, Search Console, Amplitude, Cloudflare and Sentry, then writes a weekly brief in plain English that says what changed, why it changed, and what to do next. Pricing is a Free plan, Pro at $58/month and Team at $149/month. Competitors already listed in business analytics include Growthboard and Metricly. Write a task name for the listing (for example, 'Explain startup metrics'), a one-line tagline under 80 characters, a description of about 60 words, and 5 use cases written as short phrases. Also suggest which screenshot to upload and a caption for it. Keep it plain, with no hype words.",
+    "at": "2026-12-19T06:30:00.000Z"
+   },
+   "fix:8a4nnj": {
+    "what": "Give every public page a meta description of 120 to 155 characters that says what the page covers and who it's for.",
+    "why": "Search clicks fell 16.3% this week. Clear descriptions help you win clicks for the rankings you already have while you work to recover position 4.",
+    "steps": [
+     "List every public route, including blog posts and docs",
+     "Write a 120 to 155 character description for each",
+     "Add the descriptions with the Next.js metadata API",
+     "Make sure no two pages share a description",
+     "Run the site scan again to confirm the check passes"
+    ],
+    "time": "2 hours",
+    "runIn": "coding agent",
+    "prompt": "You are working in the Acme repo, the Next.js site for acme.example. A site scan found pages with missing or weak meta descriptions. Add a unique meta description of 120 to 155 characters to every public page, including /, /features, /pricing, /docs, every docs page, every blog post and any /vs pages. Each description should say what the page covers and who it's for, for example founders of small SaaS startups. Use the Next.js metadata API or generateMetadata, not hand-written head tags. For blog posts and docs, read the description from frontmatter, and add the field where it's missing. Write a small test or script that fails when a public route has no description or one outside 120 to 155 characters, and add it to CI. Don't change page titles or URLs. List every page you changed in the PR description.",
+    "at": "2026-12-19T06:30:00.000Z"
+   },
+   "fix:1reukw9": {
+    "what": "Add a /llms.txt file that sums up Acme in one line and links to your key pages, so AI assistants describe Acme correctly.",
+    "why": "More buyers now ask AI assistants which analytics tool to use, and Metricly's AI Insights launch makes the 'AI analyst' space more crowded. A simple file helps those assistants find your best pages.",
+    "steps": [
+     "Write a one-line summary of what Acme does",
+     "Link /features, /pricing and /docs",
+     "Add your best blog posts, starting with Stripe MRR explained",
+     "Serve the file at acme.example/llms.txt",
+     "Run the site scan again to confirm the check passes"
+    ],
+    "time": "30 minutes",
+    "runIn": "coding agent",
+    "prompt": "You are working in the Acme repo, the Next.js site for acme.example. Add a /llms.txt file served at https://acme.example/llms.txt as plain text. Follow the common llms.txt format: an H1 with the product name, a short blockquote summary, then sections of markdown links with one-line notes. Use this summary: 'Acme is an AI analyst that connects Stripe, GA4, Search Console, Amplitude, Cloudflare and Sentry and writes a weekly brief explaining what changed, why, and what to do.' Add a Product section linking /features and /pricing (Free, Pro $58/month, Team $149/month), a Docs section linking /docs and the main setup guides, and a Guides section linking our best blog posts, starting with 'Stripe MRR explained'. Put it in the public folder, or use a route handler if the links should come from existing content. Make sure it returns text/plain and isn't blocked in robots.txt.",
+    "at": "2026-12-19T06:30:00.000Z"
+   },
+   "fix:2i610f": {
+    "what": "Add FAQPage structured data to /pricing that covers the free plan, upgrading, cancelling, and how Acme compares to cheaper tools.",
+    "why": "Buyers are comparing prices now that Metricly charges $29, and trial starts dipped that week. Answering the common pricing questions clearly, in a way search engines can read, helps hold those buyers.",
+    "steps": [
+     "Write 5 short questions and answers about pricing",
+     "Show them as a visible FAQ on /pricing",
+     "Add matching FAQPage JSON-LD",
+     "Check the result with a rich results testing tool",
+     "Run the site scan again to confirm the check passes"
+    ],
+    "time": "1 hour",
+    "runIn": "coding agent",
+    "prompt": "You are working in the Acme repo, the Next.js site for acme.example. Add a visible FAQ section to /pricing and matching FAQPage JSON-LD. The questions in the JSON-LD must exactly match the visible text. Include these questions. What do I get on the Free plan? How do I upgrade from Free to Pro ($58/month) or Team ($149/month)? Can I cancel anytime, and what happens to my data? Why is Acme Pro more than cheaper tools like Metricly's $29 plan? Answer that one by saying Acme writes a weekly brief that combines Stripe, Sentry, Cloudflare, GA4, Search Console and Amplitude to explain why numbers moved and what to do. Last, which data sources does Acme connect? Keep each answer under 50 words and in plain language. Render the JSON-LD in a script tag of type application/ld+json from the page component. If something about the free plan or cancelling isn't clear from the existing code or docs, leave a TODO.",
+    "at": "2026-12-19T06:30:00.000Z"
+   },
+   "rival:u3d594": {
+    "what": "Add a short Acme vs Metricly block to /pricing. Acme writes the weekly brief, combines Stripe with Sentry and Cloudflare, and tells you what to do. Metricly's $29 plan gives you charts.",
+    "why": "Metricly cut Pro from $49 to $29 on 2026-12-03, and your trial starts dipped that same week. Your $58 price is working, with MRR up 2.7% to $18.4k, so explain the difference instead of cutting the price.",
+    "steps": [
+     "Write 3 lines on what Acme does that charts don't",
+     "Use this week's real example: a deploy that caused failed payments",
+     "Place the block next to the Pro plan card",
+     "Link to the full /vs/metricly page",
+     "Watch trial starts over the next two weeks"
+    ],
+    "time": "1 hour",
+    "runIn": "coding agent",
+    "prompt": "You are working in the Acme repo, the Next.js site for acme.example. Metricly (metricly.example) is a bigger dashboard tool. On 2026-12-03 it cut Pro from $49 to $29 and launched AI Insights. Acme Pro is $58/month. Add a short block next to the Pro plan card on /pricing, titled 'What $58 gets you that a $29 dashboard does not'. Write three lines. One: a weekly brief written for you, so you don't have to dig through charts. Two: it combines Stripe with Sentry and Cloudflare, so it can say, for example, that a deploy caused failed payments. Three: every brief ends with what to do next. Under the lines, add one small sentence: 'Metricly's $29 plan gives you charts and answers questions when you ask.' Link to /vs/metricly. Keep it short, neutral and responsive, reuse existing components, and add an Amplitude event for clicks on the link.",
+    "at": "2026-12-19T06:30:00.000Z"
+   },
+   "rival:b0lgp2": {
+    "what": "Try Metricly's AI Insights on a free account and take screenshots of where it stops at answering questions. Then lead your homepage with a sample weekly brief, which Metricly doesn't send.",
+    "why": "Metricly's $29 plan now claims to explain your numbers, and your trial starts dipped the week it cut prices. Showing the difference with real screenshots is more convincing than any claim you can make.",
+    "steps": [
+     "Sign up for a free Metricly account with test data",
+     "Ask AI Insights 'why did signups drop?' and take a screenshot of the answer",
+     "Note what it can't do: send a brief, connect deploys to errors, suggest next steps",
+     "Write a homepage headline built around a sample brief",
+     "Keep the screenshots for your /vs/metricly page"
+    ],
+    "time": "2 hours",
+    "runIn": "chat assistant",
+    "prompt": "You are helping the founder of Acme (acme.example), an AI analyst that connects Stripe, GA4, Search Console, Amplitude, Cloudflare and Sentry and writes a weekly brief saying what changed, why, and what to do. Metricly (metricly.example), a bigger dashboard tool, launched AI Insights on 2026-12-10 and cut Pro to $29. I'm about to try AI Insights on a free account. First, give me 6 test questions that show whether it can do what Acme's brief does. For example: why did signups fall, did a deploy cause failed payments, and what should I do this week. Tell me what to screenshot. Second, write a new homepage hero built around a sample brief: a headline under 10 words, a subhead under 25 words, and a short caption for the sample brief image. Use this week's real story: errors up about 7 times after a deploy, failed payments up from about 1 to 7 a day. Keep it plain, with no hype.",
+    "at": "2026-12-19T06:30:00.000Z"
+   },
+   "rival:1wla12o": {
+    "what": "Ask 20 happy Pro customers for an honest G2 review this month. That should be enough for Acme to appear in the Metricly comparison grid.",
+    "why": "Metricly leads you on reviews, and G2 comparison pages are where buyers check it against alternatives. With Metricly at $29, buyers need proof from real customers that Acme is worth $58.",
+    "steps": [
+     "In Stripe, find Pro customers who have paid for 2 or more months without failed payments",
+     "Pick the 20 who open their briefs most often",
+     "Send a short personal ask with your G2 review link",
+     "Don't offer any reward that breaks G2's review rules",
+     "Thank each reviewer and send one reminder after a week"
+    ],
+    "time": "1 hour",
+    "runIn": "chat assistant",
+    "prompt": "You are helping the founder of Acme (acme.example), an AI analyst that writes startups a weekly brief from Stripe, GA4, Search Console, Amplitude, Cloudflare and Sentry. Acme Pro is $58/month. Our main competitor, Metricly (metricly.example), has far more reviews on G2, and its page at https://www.g2.com/products/metricly-example/reviews shows up when buyers compare tools. I want to ask 20 happy Pro customers for an honest G2 review this month. Help me with three things. First, the criteria for picking them, using data I can pull from Stripe and our app, such as months paid, no failed payments, and briefs opened. Second, a short personal email under 90 words with a placeholder for our G2 review link at https://www.g2.com/products/acme-example/reviews. Ask for honest feedback and offer no reward. Third, a two-line reminder for a week later. Keep the tone founder-to-founder.",
+    "at": "2026-12-19T06:30:00.000Z"
+   },
+   "rival:7jbhyi": {
+    "what": "Refresh the Stripe MRR post with a simple MRR calculator and current screenshots to win back position 4 for 'stripe mrr calculation'.",
+    "why": "That query slipped from position 4 to 9, which caused most of this week's 16.3% drop in search clicks and the 11.7% fall in signups. A working calculator gives readers a reason to choose your page and link to it.",
+    "steps": [
+     "Build a small calculator that turns plan counts and prices into MRR",
+     "Handle annual plans, discounts and trials",
+     "Place it near the top of the post",
+     "Replace outdated screenshots and update the date",
+     "Request reindexing and check the ranking in two weeks"
+    ],
+    "time": "4 hours",
+    "runIn": "coding agent",
+    "prompt": "You are working in the Acme repo, the Next.js site for acme.example. Our post 'Stripe MRR explained' slipped from position 4 to 9 for 'stripe mrr calculation'. Add an interactive MRR calculator to the post and refresh it. Build the calculator as a client component. Users add plan rows with a price, billing interval (monthly or annual), number of customers and an optional discount percent, and can choose whether to count active trials. It shows total MRR with a one-line explanation of the math. Annual plans are divided by 12. Use no external APIs and store nothing. Put it right after the opening paragraph, with an 'Updated 2026-12' line. Add TODO markers where new Stripe dashboard screenshots are needed. Update dateModified in the Article JSON-LD. Under the calculator, add a small call to action: 'Want this calculated from your Stripe data every week? Try Acme free.' Link it to /signup?utm_source=mrr_calculator. Add unit tests for the calculation.",
+    "at": "2026-12-19T06:30:00.000Z"
+   },
+   "rival:hkqoyw": {
+    "what": "Publish your own 'Acme vs Growthboard' page, so searches for 'acme vs growthboard' and your brand name lead to your site.",
+    "why": "Growthboard's comparison page went live on 2026-12-14 and now ranks for searches of your name. Your signups are already down 11.7%, and you can't afford to let a rival explain you to buyers.",
+    "steps": [
+     "Use 'Acme vs Growthboard' in the title, H1 and URL",
+     "Be fair and say where Growthboard fits better",
+     "Show a real sample brief next to a plain list of numbers",
+     "Add internal links from /pricing, /features and the footer",
+     "Check in Search Console which page ranks for your brand name in two weeks"
+    ],
+    "time": "3 hours",
+    "runIn": "coding agent",
+    "prompt": "You are working in the Acme repo, the Next.js site for acme.example. Growthboard (growthboard.example) published a comparison page at growthboard.example/vs/acme that now ranks for searches of 'acme'. Build our own page at /vs/growthboard and set it up to rank for 'acme vs growthboard' and 'growthboard alternative'. Use 'Acme vs Growthboard: an honest comparison' as the title and H1. Include a short summary, a side-by-side block with a sample Acme weekly brief (pull it from existing demo data if there is any) next to a plain list of numbers like a digest, sections on who each tool suits, and a pricing row (Acme Free, Pro $58/month, Team $149/month). Leave a TODO for any Growthboard fact you can't verify. Add a canonical URL, Open Graph tags, a BreadcrumbList JSON-LD and a sitemap entry, and add links from /pricing, /features and the footer.",
+    "at": "2026-12-19T06:30:00.000Z"
+   },
+   "rival:xcmdhf": {
+    "what": "Put a real sample weekly brief on your homepage. Growthboard's digest only lists numbers, while yours says why they moved and what to do.",
+    "why": "Growthboard is your closest rival and has been growing fast since its 2026-11-24 launch. Showing a real brief, like this week's story of a deploy causing failed payments, makes the difference clear in seconds.",
+    "steps": [
+     "Pick a sample brief and remove anything private",
+     "Show it just below the hero",
+     "Highlight the 'why' and 'what to do' parts",
+     "Add a 'Get your own brief free' button",
+     "Track clicks on the button in Amplitude"
+    ],
+    "time": "3 hours",
+    "runIn": "coding agent",
+    "prompt": "You are working in the Acme repo, the Next.js site for acme.example. Add a 'Sample weekly brief' section to the homepage, directly below the hero. Render it as real HTML, not an image, using the same components as in-app briefs. Use a demo company and this story: errors up about 7 times since a v2.14.0 deploy, failed payments up from about 1 to 7 a day; search clicks down 16.3% because one query slipped from position 4 to 9; signups down 11.7% while the signup rate held; MRR up 2.7% to $18.4k. End with three 'What to do' items. Add small labels in the margin pointing to 'why it moved' and 'what to do', since that is what digest tools like Growthboard's don't show. Add a 'Get your own brief free' button linking to /signup?utm_source=home_sample. Make it responsive and fire an Amplitude event on click.",
+    "at": "2026-12-19T06:30:00.000Z"
+   },
+   "rival:17yf787": {
+    "what": "Email the users who signed up from your Product Hunt launch and ask for a review there. Growthboard has 61 reviews, and that count shows up on every comparison.",
+    "why": "Your 2026-11-08 launch finished #4 of the day, but Growthboard now looks more trusted at a glance. A few dozen honest reviews from real users closes that gap at no cost.",
+    "steps": [
+     "Find the signups from Product Hunt in GA4 or your signup data",
+     "Pick the active ones who have received at least two briefs",
+     "Send a short personal email with your Product Hunt reviews link",
+     "Reply to every review that comes in",
+     "Check your review count after two weeks"
+    ],
+    "time": "1 hour",
+    "runIn": "chat assistant",
+    "prompt": "You are helping the founder of Acme (acme.example), an AI analyst that writes startups a weekly brief about their metrics. Acme launched on Product Hunt on 2026-11-08 and finished #4 of the day. Our rival Growthboard (growthboard.example) launched on 2026-11-24 and now has 61 reviews there, and that count shows up whenever people compare us. Help me ask our Product Hunt signups for honest reviews. First, explain how to find users who signed up from Product Hunt using GA4 referral data or UTM tags, and how to narrow the list to active users who have received at least two briefs. Second, write a short personal email under 80 words with a placeholder for our reviews link at https://www.producthunt.com/products/acme-example/reviews. Thank them for being early users, ask for an honest review, and offer no reward. Third, write a short template for replying to reviews.",
+    "at": "2026-12-19T06:30:00.000Z"
+   },
+   "rival:77k9og": {
+    "what": "Post one short finding from your own weekly brief on X each week, like this week's search drop. Growthboard wins attention with daily build posts.",
+    "why": "Growthboard grows through daily posts, and Acme's best marketing is its own brief. This week's real story, one query dropping from position 4 to 9 and taking 16.3% of search clicks with it, is exactly what founders share.",
+    "steps": [
+     "Each week, pick the most surprising line from Acme's own brief",
+     "Write one post with the number, the cause and the fix",
+     "Attach a cropped screenshot of the brief, with private figures hidden",
+     "Link to acme.example in a reply, not the main post",
+     "Post at the same time each week"
+    ],
+    "time": "20 minutes a week",
+    "runIn": "chat assistant",
+    "prompt": "You are helping the founder of Acme (acme.example), an AI analyst that writes startups a weekly brief, write a weekly post for X. We run Acme on our own company. This week our brief found the following. Search clicks fell 16.3%, almost all from one query, 'stripe mrr calculation', which slipped from position 4 to 9. Signups dropped 11.7%, from 214 to 189, but the signup rate held at about 3.1%, so the page was fine and fewer people arrived. Write 3 versions of a single post under 280 characters, each with a clear number, the cause and what we're doing about it. No hashtags and no emoji. Plain founder voice. Also write a reply that links to acme.example. Then give me a reusable 3-line template so I can do this every week in 10 minutes from any brief.",
+    "at": "2026-12-19T06:30:00.000Z"
+   },
+   "move:16jdydu": {
+    "what": "Respond to Growthboard's comparison page at growthboard.example/vs/acme. Check every claim it makes about Acme, then decide what to correct and what to publish on your own site.",
+    "why": "The page went up on 2026-12-14 and now shows up when people search for Acme. Every visitor checking you out may read their version first, while your signups are already down 11.7%.",
+    "steps": [
+     "Read their page and list every claim about Acme",
+     "Mark each claim as true, outdated or wrong",
+     "Politely ask Growthboard to fix any claim that's wrong",
+     "Publish your own /vs/growthboard page",
+     "Check which page ranks for your name in two weeks"
+    ],
+    "time": "1 hour",
+    "runIn": "chat assistant",
+    "prompt": "You are helping the founder of Acme (acme.example), an AI analyst that connects Stripe, GA4, Search Console, Amplitude, Cloudflare and Sentry and writes a weekly brief saying what changed, why, and what to do. Pricing is a Free plan, Pro at $58/month and Team at $149/month. Our closest rival, Growthboard (growthboard.example), published a page at growthboard.example/vs/acme on 2026-12-14, and it now ranks when people search for Acme. I'll paste the text of their page below. Go through it claim by claim and sort each one into true, outdated or wrong. For each wrong one, write the correct fact in one sentence. Then draft a short, polite note to Growthboard asking them to fix the factual errors. Finally, outline our own honest 'Acme vs Growthboard' page in 6 to 8 bullets. Keep everything calm and factual. [Paste their page here]",
+    "at": "2026-12-19T06:30:00.000Z"
+   },
+   "move:dfp4yn": {
+    "what": "Respond to Metricly's AI Insights launch by making clear how Acme is different. AI Insights answers when you ask, while Acme sends you a written brief every week that says what to do.",
+    "why": "Metricly launched AI Insights on Product Hunt on 2026-12-10 and finished #3 of the day, a week after cutting Pro to $29. It makes the same promise as your brief, so buyers will compare you directly.",
+    "steps": [
+     "Write a one-line difference you can use everywhere",
+     "Add it to your homepage and /pricing",
+     "Prepare a short reply for when people ask 'how is this different from Metricly?'",
+     "Share one real brief as proof",
+     "Watch trial starts and comparison page visits for two weeks"
+    ],
+    "time": "1 hour",
+    "runIn": "chat assistant",
+    "prompt": "You are helping the founder of Acme (acme.example) respond to a competitor launch. Metricly (metricly.example), a bigger dashboard tool, launched AI Insights on Product Hunt on 2026-12-10 and finished #3 of the day. It also cut Pro from $49 to $29. AI Insights answers questions you ask about your data. Acme connects Stripe, GA4, Search Console, Amplitude, Cloudflare and Sentry and sends a written weekly brief explaining what changed, why, and what to do, without you having to ask. Acme Pro is $58/month. Write three things. First, 3 options for a one-line difference statement under 15 words. Second, a short reply under 60 words for when someone on X, Reddit or Hacker News asks how Acme is different from Metricly's AI Insights. Be fair and don't attack them. Third, a short paragraph we can add to our changelog or blog. Plain language, no hype.",
+    "at": "2026-12-19T06:30:00.000Z"
+   },
+   "move:pf6csp": {
+    "what": "Metricly cut its Pro plan from $49 to $29 a month on 2026-12-03. Acme Pro is $58, so you now cost twice as much, and the pricing page needs to say why.",
+    "why": "Your trials dipped the same week Metricly cut its price. MRR is still up 2.7% to $18.4k and cancellations are flat, so the new price works. What's missing is a clear reason to pay it.",
+    "steps": [
+     "Keep Pro at $58. Do not match the cut.",
+     "Add a short section to /pricing on what Acme does that a $29 dashboard does not.",
+     "Lead with the weekly written brief and the six connected sources.",
+     "Add a pricing FAQ: 'How is Acme different from Metricly?'",
+     "Watch trial starts for the next two weeks."
+    ],
+    "time": "2 hours",
+    "runIn": "coding agent",
+    "prompt": "You are working in the Acme marketing site, a Next.js app served at acme.example. A competitor, Metricly (metricly.example), just cut its Pro plan from $49 to $29 a month. Acme Pro is $58 a month and we are keeping that price. Our trials dipped the same week as their cut, so the pricing page has to explain the gap. Open the /pricing route and add a compact section under the plan cards titled 'Why Acme costs more than a $29 dashboard'. Use three short points: Acme writes a weekly brief that explains what changed and why, it connects Stripe, GA4, Search Console, Amplitude, Cloudflare and Sentry in one place, and it catches problems like checkout errors before they cost revenue. Add one FAQ entry, 'How is Acme different from Metricly?', with a fair, factual two-sentence answer. Reuse existing components and styles, check that it works on mobile, and do not touch any Stripe price IDs or checkout code. Show me the diff when done.",
+    "at": "2026-12-19T06:30:00.000Z"
+   },
+   "move:1mwhut2": {
+    "what": "Growthboard launched on Product Hunt on 2026-11-24 and finished #2 of the day. Its traffic is up about 60% since, and it has used that attention to publish an 'Acme vs Growthboard' page.",
+    "why": "Your own Product Hunt launch (#4) and Show HN (312 points) were 41 days ago and that boost has faded. Signups are down 11.7%, and Growthboard now ranks for searches of your name.",
+    "steps": [
+     "Read the comments on Growthboard's launch page and note what people praised and asked for.",
+     "Post a short update on your own Product Hunt page and Show HN thread about what shipped since launch.",
+     "Share one launch-update post on X and LinkedIn.",
+     "Publish your own Acme vs Growthboard page.",
+     "Pick one big feature to save for a second Product Hunt launch in 2027."
+    ],
+    "time": "2 hours",
+    "runIn": "chat assistant",
+    "prompt": "You are helping the founder of Acme (acme.example), an AI analyst that connects Stripe, GA4, Search Console, Amplitude, Cloudflare and Sentry and writes a weekly brief about a startup's metrics. Acme launched on Product Hunt 41 days ago (#4 of the day) and did a Show HN the same week (312 points). A competitor, Growthboard (growthboard.example), launched on Product Hunt on 2026-11-24, finished #2, and its traffic is up about 60% since. It also published an 'Acme vs Growthboard' page that ranks for Acme's name. I will paste the comments from Growthboard's launch page. Group them into what people liked and what they asked for that Growthboard does not have yet. Then draft four things: a short update comment for Acme's Product Hunt page listing what shipped since launch, a reply for our Show HN thread, one post for X and one for LinkedIn. Keep it plain and honest, with no hype and no attacks on Growthboard. End with three feature ideas big enough for a second Product Hunt launch.",
+    "at": "2026-12-19T06:30:00.000Z"
+   },
+   "task:55o9fn": {
+    "what": "Write and publish four blog posts that answer metrics questions founders search for, each with a worked example using Stripe data.",
+    "why": "Search clicks fell 16.3% this week, almost all from one post slipping from position 4 to 9 for 'stripe mrr calculation'. More posts that rank means one slip hurts less.",
+    "steps": [
+     "In Search Console, find four metrics questions where acme.example shows on page 2.",
+     "Write one post per question with a worked example and a simple formula.",
+     "Link each new post to the Stripe MRR post and to signup.",
+     "Publish, update the sitemap and request indexing.",
+     "Check positions again in three weeks."
+    ],
+    "time": "2 days",
+    "runIn": "coding agent",
+    "prompt": "You are working in the Acme marketing site, a Next.js app at acme.example with blog posts stored as MDX files. Acme is an AI analyst that connects Stripe, GA4, Search Console and more, and writes a weekly brief. Organic search leans on one post, 'Stripe MRR explained', which just slipped from position 4 to 9 and took search clicks down 16.3%. Add four new posts in the same folder and format as existing posts: 'How to calculate churn rate from Stripe data', 'Net revenue retention: formula and a worked example', 'What is a good trial to paid conversion rate', and 'ARPU vs ARPA for SaaS'. Each post should be 900 to 1,300 words in plain language, with a short worked example using made-up numbers, one formula block, and an FAQ of three questions. Link each post to the Stripe MRR post and to the signup page, and add a link back from the MRR post. Set title, description and canonical metadata. Confirm the sitemap includes all four, then run the build.",
+    "at": "2026-12-19T06:30:00.000Z"
+   },
+   "task:uevn0b": {
+    "what": "Publish an Acme vs Statsy page, plus 'alternatives' pages for Metricly, Growthboard and Statsy, so people comparing tools land on your version.",
+    "why": "Growthboard's comparison page already ranks for your name. Statsy ranks on older search terms, and signups are down 11.7%. Your own pages put you in those searches.",
+    "steps": [
+     "Build one comparison page template with a feature table and an honest 'who each tool is for' section.",
+     "Publish /compare/acme-vs-statsy first.",
+     "Publish /alternatives/metricly, /alternatives/growthboard and /alternatives/statsy.",
+     "Link them from the footer and the pricing page.",
+     "Add them to the sitemap and request indexing."
+    ],
+    "time": "1 day",
+    "runIn": "coding agent",
+    "prompt": "You are working in the Acme marketing site, a Next.js app at acme.example. Acme is an AI analyst that connects Stripe, GA4, Search Console, Amplitude, Cloudflare and Sentry and writes a weekly brief. Plans: Free, Pro $58/month, Team $149/month. Create a reusable comparison page template and use it for four pages: /compare/acme-vs-statsy, /alternatives/metricly, /alternatives/growthboard and /alternatives/statsy. Statsy (statsy.example) is an older, simpler stats tool with a $19 plan. Metricly (metricly.example) is a bigger dashboard tool, Pro now $29. Growthboard (growthboard.example) is a newer fast-growing tool. Each page needs a one-line summary, a feature table, a fair 'who should pick which' section, and a signup call to action. Only state competitor facts I have given you, and leave a TODO comment wherever a fact needs checking. Add title, description and canonical tags, footer links, and sitemap entries. Run the build and show me the new routes.",
+    "at": "2026-12-19T06:30:00.000Z"
+   },
+   "task:52ikz0": {
+    "what": "Ask your happiest customers to leave an honest review on G2, Capterra or AlternativeTo, aiming for 20 across the three.",
+    "why": "Metricly has 140 reviews and Statsy has 38. Acme has none, so you lose buyers who check review sites before trying a tool, even with MRR at $18.4k and growing.",
+    "steps": [
+     "List customers who have opened the brief at least four weeks in a row.",
+     "Send each one a short personal note with one review link.",
+     "Spread people across the three sites so each gets some reviews.",
+     "Follow up once after five days. Do not pay for reviews.",
+     "Thank each reviewer and reply to every review."
+    ],
+    "time": "3 hours",
+    "runIn": "chat assistant",
+    "prompt": "You are helping the founder of Acme (acme.example), an AI analyst that connects a startup's Stripe, GA4, Search Console, Amplitude, Cloudflare and Sentry and writes a weekly brief. Acme has no reviews yet. Competitors Metricly and Statsy have 140 and 38. The goal is 20 honest reviews across G2, Capterra and AlternativeTo. Draft a short personal message the founder can send to customers who read the brief every week. It should thank them, say a review helps a two-person team a lot, give one link (I will fill in which site), and say it takes about five minutes. Write three versions, one per site, and a one-line follow-up for five days later. No incentives, no gift cards, nothing that breaks review site rules. Then give me a simple tracking table with columns for customer, site, sent date, follow-up date and reviewed. Keep the tone warm and plain.",
+    "at": "2026-12-19T06:30:00.000Z"
+   },
+   "task:derz12": {
+    "what": "Add yearly billing for Pro and Team at a discount, for example two months free, with a monthly or yearly toggle on /pricing.",
+    "why": "The new pricing is working: revenue per customer is up and cancellations are flat. Annual plans lock in those customers before Metricly's $29 plan tempts them, and bring cash in upfront.",
+    "steps": [
+     "Fix the v2.14.0 checkout error first. Do not ship billing changes on top of it.",
+     "Create yearly prices in Stripe: Pro $580/year, Team $1,490/year.",
+     "Add a monthly or yearly toggle to /pricing.",
+     "Pass the right price to Stripe Checkout and test both in test mode.",
+     "Email current Pro and Team customers the yearly option."
+    ],
+    "time": "4 hours",
+    "runIn": "coding agent",
+    "prompt": "You are working in the Acme codebase, a Next.js app at acme.example that bills through Stripe Checkout and reports errors to Sentry. Plans today: Free, Pro $58/month, Team $149/month. Add yearly billing: Pro at $580/year and Team at $1,490/year, which is two months free. First confirm the checkout error from the v2.14.0 deploy is fixed. If it is not, stop and tell me. Then add the new yearly prices as config entries, reading price IDs from environment variables, and do not hardcode keys. On /pricing, add a monthly or yearly toggle that updates displayed prices and shows 'Two months free'. Make the checkout route accept the interval and create the session with the matching price. Handle the subscription webhook for yearly plans the same way as monthly. Write a test for both intervals against Stripe test mode. Do not change existing monthly prices or customers. Show me the diff and the test output.",
+    "at": "2026-12-19T06:30:00.000Z"
+   },
+   "gap:o890cm": {
+    "what": "Most organic signups come from a handful of blog posts, led by 'Stripe MRR explained'. When one of them slips, signups fall with it.",
+    "why": "This week one query, 'stripe mrr calculation', went from position 4 to 9. That alone cut search clicks 16.3% and signups 11.7%, while the site's signup rate held steady.",
+    "steps": [
+     "Refresh 'Stripe MRR explained' with a newer date, clearer steps and an FAQ.",
+     "Build a /guides/saas-metrics hub page that links every metrics post.",
+     "Link every post to two or three related posts.",
+     "Add a signup call to action inside each post, not only at the end.",
+     "Track signups per post monthly so you can see the spread."
+    ],
+    "time": "half a day",
+    "runIn": "coding agent",
+    "prompt": "You are working in the Acme marketing site, a Next.js app at acme.example with MDX blog posts. Organic signups depend on a few posts, mainly 'Stripe MRR explained', which slipped from position 4 to 9 for 'stripe mrr calculation' and cut search clicks by 16.3%. Do three things. First, refresh that post: tighten the intro so it answers the question in the first two sentences, add a step-by-step calculation with a worked example, add an FAQ with four questions and FAQ structured data, and update the modified date. Second, create a hub page at /guides/saas-metrics that lists every metrics post with a one-line summary, grouped by topic. Third, add a 'Related posts' block to the blog post layout that shows three posts on the same topic, and an inline signup call to action after the second section of each post. Keep existing URLs unchanged. Run the build and list every file you changed.",
+    "at": "2026-12-19T06:30:00.000Z"
+   },
+   "gap:1q9aruw": {
+    "what": "Acme has no comparison pages, so people searching 'Acme vs Growthboard' or 'Metricly alternative' only find what competitors wrote.",
+    "why": "Growthboard published 'Acme vs Growthboard' 5 days ago and it already ranks for your name. With signups down 11.7%, you can't afford to let them own that search.",
+    "steps": [
+     "Build a /compare page template.",
+     "Publish Acme vs Growthboard first, since theirs already ranks.",
+     "Publish Acme vs Metricly next, covering their new $29 plan.",
+     "Keep claims fair and checkable, with a date on each page.",
+     "Link the pages from /pricing and the footer."
+    ],
+    "time": "4 hours",
+    "runIn": "coding agent",
+    "prompt": "You are working in the Acme marketing site, a Next.js app at acme.example. Acme is an AI analyst that connects Stripe, GA4, Search Console, Amplitude, Cloudflare and Sentry and writes a weekly brief. Plans: Free, Pro $58/month, Team $149/month. A competitor, Growthboard (growthboard.example), published an 'Acme vs Growthboard' page that now ranks for Acme's name. Build a reusable comparison template under /compare/[slug] driven by a data file per competitor. Each page has a two-sentence summary, a feature table, a 'pick Acme if' and 'pick them if' section, a 'last checked' date and a signup button. Create /compare/acme-vs-growthboard and /compare/acme-vs-metricly. Metricly (metricly.example) has Pro at $29 and just launched 'AI Insights'. For any other competitor fact, add a TODO instead of guessing. Set titles like 'Acme vs Growthboard: honest comparison (2026)', add canonical tags and sitemap entries, link from /pricing and the footer, then run the build.",
+    "at": "2026-12-19T06:30:00.000Z"
+   },
+   "gap:oxyxtr": {
+    "what": "The pricing page shows $58 for Pro but never explains why it's worth more than Metricly's $29 plan.",
+    "why": "Metricly cut Pro from $49 to $29 16 days ago and your trials dipped the same week. Revenue per customer is up, so the price works for people who stay. The page has to win the people still comparing.",
+    "steps": [
+     "Under each plan, list what it gets you, not just the features.",
+     "Add one line: Acme explains what changed, while dashboards only show it.",
+     "Add a short three-row comparison against a typical $29 dashboard.",
+     "Add a customer quote about the weekly brief if you have one.",
+     "Keep the Free plan visible so price-sensitive visitors still start."
+    ],
+    "time": "2 hours",
+    "runIn": "coding agent",
+    "prompt": "You are working in the Acme marketing site, a Next.js app at acme.example. Acme Pro is $58/month, Team $149/month, and there is a Free plan. Metricly, a competitor at metricly.example, now sells Pro at $29. The /pricing page lists features but never says why Acme costs more. Update /pricing: under the plan cards, add a short block headed 'What you get for $58' with three outcome-focused lines. First, a weekly brief that explains what changed and what to do. Second, Stripe, GA4, Search Console, Amplitude, Cloudflare and Sentry joined in one place. Third, alerts on problems like checkout errors and ranking drops. Add a small three-row table comparing 'Acme Pro' and 'a typical $29 dashboard' on explaining changes, connected sources and suggested actions. Do not name Metricly in the table. Leave a placeholder for one customer quote. Keep the Free plan card prominent. Reuse existing components, check mobile layout, and do not change Stripe price IDs.",
+    "at": "2026-12-19T06:30:00.000Z"
+   },
+   "gap:trdsvb": {
+    "what": "The weekly brief is only seen by the person who signed up. There's no easy way to share it, so it never brings in new users on its own.",
+    "why": "Signups are down 11.7% because search traffic fell. A brief that founders forward to cofounders and investors would bring in signups that don't depend on rankings.",
+    "steps": [
+     "Add a 'Share this brief' button that makes a read-only link.",
+     "Let users hide dollar amounts before sharing.",
+     "Add a small 'Written by Acme' footer with a signup link on shared briefs.",
+     "Add a 'Send to a teammate' option that invites them.",
+     "Track signups that come from shared links."
+    ],
+    "time": "1 day",
+    "runIn": "coding agent",
+    "prompt": "You are working in the Acme app, a Next.js codebase at acme.example. Acme writes a weekly brief from a customer's Stripe, GA4, Search Console, Amplitude, Cloudflare and Sentry data. Right now briefs are private, so there is no sharing loop. Add one. On the brief page, add a 'Share this brief' button that creates a read-only public link with an unguessable token. Sharing is off until the user clicks, and they can revoke the link at any time. Add a 'Hide dollar amounts' option that replaces revenue figures with percentages on the shared view. The shared page shows a small footer, 'Written by Acme, the AI analyst for your metrics', with a link to signup tagged ref=shared_brief. Also add 'Send to a teammate', which sends an invite to the workspace. Store share events and attribute signups with ref=shared_brief. Write tests for token access and revocation. Show me the diff.",
+    "at": "2026-12-19T06:30:00.000Z"
+   },
+   "gap:11qxw6t": {
+    "what": "With two people shipping and doing support, a bad release can sit in production for days. The v2.14.0 deploy broke checkout and nothing stopped it.",
+    "why": "Errors went up 7x after v2.14.0 three days ago, and failed payments rose from about 1 to 7 a day. The billing run on the 1st will hit every renewal if this happens again.",
+    "steps": [
+     "Add an automated checkout test that runs before every deploy.",
+     "Tag each deploy as a Sentry release and alert on an error spike.",
+     "Write a one-command rollback and test it once.",
+     "Avoid deploying payment changes right before the billing run.",
+     "Set up a shared support inbox rotation so nothing waits more than a day."
+    ],
+    "time": "4 hours",
+    "runIn": "coding agent",
+    "prompt": "You are working in the Acme codebase, a Next.js app at acme.example that uses Stripe Checkout and Sentry. Acme is run by two people, and the v2.14.0 deploy three days ago broke checkout: errors rose 7x and failed payments went from about 1 to 7 a day. Add guardrails so this cannot ship silently again. First, add a Playwright test that signs up, picks Pro, completes Stripe Checkout in test mode with a test card, and confirms the subscription is active. Run it in CI on every pull request and block merges if it fails. Second, tag each deploy as a Sentry release using the version and commit SHA, and add an alert rule for when the error rate is 3x the previous release within an hour. Third, add a documented rollback script that redeploys the previous release. Read Stripe and Sentry keys only from environment variables. Show me the files you added and how to run each piece.",
+    "at": "2026-12-19T06:30:00.000Z"
+   },
+   "win:1qj": {
+    "what": "Create a free G2 profile for Acme so buyers who check G2 can find you next to Metricly and Statsy.",
+    "why": "Metricly has 140 reviews on G2 and Statsy has 38. Acme has no profile, so you're invisible to buyers who start there, and your 11.7% signup dip makes every new source count.",
+    "steps": [
+     "Open https://sell.g2.com/create-a-profile and create the free profile.",
+     "Add a clear description, screenshots of the brief, and pricing.",
+     "Pick categories close to startup and SaaS analytics.",
+     "Once 10 happy customers are lined up, send them the review link.",
+     "Reply to every review within a week."
+    ],
+    "time": "1 hour",
+    "runIn": "chat assistant",
+    "prompt": "You are helping the founder of Acme (acme.example) set up a free G2 profile at https://sell.g2.com/create-a-profile. Acme is an AI analyst that explains a startup's metrics. It connects Stripe, GA4, Search Console, Amplitude, Cloudflare and Sentry and writes a weekly brief on what changed and what to do. Plans: Free, Pro $58/month, Team $149/month. It launched on Product Hunt 41 days ago (#4 of the day). Competitors Metricly and Statsy already have 140 and 38 G2 reviews. Write the profile content: a one-line tagline under 80 characters, a 150-word description, five key features, three target users (for example, two to ten person SaaS teams), and suggested G2 categories. Then write a short, plain message to send to 10 happy customers asking for an honest G2 review, without any incentive. Keep everything factual, with no superlatives we cannot back up.",
+    "at": "2026-12-19T06:30:00.000Z"
+   },
+   "win:b42bkz": {
+    "what": "Record and upload a short demo video of Acme to YouTube, showing a real-looking weekly brief from start to finish.",
+    "why": "No Acme video exists, while Growthboard has two walkthroughs with a few thousand views each. A video helps people searching for tools and gives you something to embed on /pricing and comparison pages.",
+    "steps": [
+     "Write a three-minute script: problem, connecting sources, reading the brief, acting on it.",
+     "Record the screen using a demo workspace with fake data.",
+     "Upload at https://www.youtube.com/upload with a clear title and description.",
+     "Add chapters and a link to acme.example.",
+     "Embed the video on the homepage and /pricing."
+    ],
+    "time": "3 hours",
+    "runIn": "chat assistant",
+    "prompt": "You are helping the founder of Acme (acme.example) make a three-minute YouTube demo video. Acme is an AI analyst that connects Stripe, GA4, Search Console, Amplitude, Cloudflare and Sentry and writes a weekly brief explaining what changed and what to do. A competitor, Growthboard, has two walkthroughs with a few thousand views each, and Acme has none. Write a screen-recording script with timestamps. Open with a founder's problem: numbers changed and you do not know why. Then show connecting Stripe and GA4, open a sample brief that flags an error spike after a deploy and a search ranking drop, and show the suggested actions. End by mentioning the Free plan. Use a demo workspace with made-up data, never real customer data. Also write the YouTube title (under 60 characters), a 120-word description with chapters, and 10 tags. Keep the spoken lines short and natural, as if a founder is talking.",
+    "at": "2026-12-19T06:30:00.000Z"
+   },
+   "win:444n52": {
+    "what": "Submit Acme to The Metrics Memo, a weekly newsletter for SaaS founders that features tools.",
+    "why": "It featured Growthboard 3 weeks ago, around the same time Growthboard's traffic rose about 60%. Its readers are your buyers, and you need sources that don't depend on search, which fell 16.3%.",
+    "steps": [
+     "Open https://metricsmemo.example/submit-a-tool.",
+     "Write a two-sentence pitch that leads with the weekly brief.",
+     "Include the Free plan and the Product Hunt result (#4 of the day).",
+     "Add one screenshot of a sample brief.",
+     "Submit, then check back in two weeks."
+    ],
+    "time": "30 minutes",
+    "runIn": "chat assistant",
+    "prompt": "You are helping the founder of Acme (acme.example) submit the product to The Metrics Memo, a weekly newsletter for SaaS founders, using the form at https://metricsmemo.example/submit-a-tool. The newsletter featured a competitor, Growthboard, three weeks ago. Acme is an AI analyst that connects Stripe, GA4, Search Console, Amplitude, Cloudflare and Sentry and writes a weekly brief explaining what changed in a startup's metrics and what to do. Plans: Free, Pro $58/month, Team $149/month. It launched on Product Hunt 41 days ago (#4 of the day) and had a Show HN with 312 points. Write the submission: a one-line description under 100 characters, a 60-word blurb written for the newsletter's readers, one concrete example of what the brief catches (like an error spike after a deploy), and a short note to the editor. Be plain and specific. Do not compare Acme to Growthboard by name.",
+    "at": "2026-12-19T06:30:00.000Z"
+   },
+   "win:hzuwac": {
+    "what": "Add Acme to AlternativeTo and suggest it as an alternative on Metricly's page, which already lists Metricly, Growthboard and Statsy.",
+    "why": "https://alternativeto.net/software/metricly-example/ lists all three competitors but not you. With Metricly's price cut pulling attention, people looking for other options should see Acme there.",
+    "steps": [
+     "Sign in to AlternativeTo and add Acme as a new app if it isn't listed.",
+     "Fill in the description, platforms, pricing (Free plus paid) and screenshots.",
+     "On Metricly's page, suggest Acme as an alternative.",
+     "Also suggest it on the Growthboard and Statsy pages.",
+     "Ask a few users to like and review the listing."
+    ],
+    "time": "45 minutes",
+    "runIn": "chat assistant",
+    "prompt": "You are helping the founder of Acme (acme.example) get listed on AlternativeTo. This page lists competitors Metricly, Growthboard and Statsy but not Acme: https://alternativeto.net/software/metricly-example/. Acme is an AI analyst that connects Stripe, GA4, Search Console, Amplitude, Cloudflare and Sentry and writes a weekly brief explaining what changed and what to do. Plans: Free, Pro $58/month, Team $149/month. Web app. Write the content for a new AlternativeTo listing: a one-line summary under 100 characters, a 120-word description, eight tags, the license type (freemium, proprietary), and short captions for four screenshots. Then write a one-sentence reason why Acme is a good alternative to Metricly, one for Growthboard and one for Statsy, to use when suggesting Acme on those pages. Keep it factual and fair, with no claims about competitors I have not given you.",
+    "at": "2026-12-19T06:30:00.000Z"
+   },
+   "win:1038z72": {
+    "what": "Get Acme added to G2's startup analytics category, where Metricly and Statsy already appear.",
+    "why": "https://www.g2.com/categories/startup-analytics lists Metricly (140 reviews) and Statsy (38) but not Acme. Buyers browsing that category never see you.",
+    "steps": [
+     "Create or claim the free G2 profile first.",
+     "In the profile, request the Startup Analytics category.",
+     "Write a short category justification that matches G2's definition.",
+     "Get at least a few reviews so the listing shows up in the grid.",
+     "Check the category page in two weeks."
+    ],
+    "time": "45 minutes",
+    "runIn": "chat assistant",
+    "prompt": "You are helping the founder of Acme (acme.example) get added to G2's startup analytics category at https://www.g2.com/categories/startup-analytics. The page lists competitors Metricly and Statsy but not Acme. Acme is an AI analyst for startups. It connects Stripe, GA4, Search Console, Amplitude, Cloudflare and Sentry and writes a weekly brief explaining what changed in the metrics and what to do. Plans: Free, Pro $58/month, Team $149/month. Write a short category request for G2 that explains, in G2's own terms, why Acme fits this category: it tracks revenue, traffic, product usage and errors for early-stage companies. Also list the G2 features Acme covers, a 50-word product summary for the category page, and two other G2 categories that might fit. Then give me a checklist of what G2 usually needs before a listing shows in the category grid. Keep it plain and accurate.",
+    "at": "2026-12-19T06:30:00.000Z"
+   },
+   "win:7h5q6j": {
+    "what": "Submit Acme to There's An AI For That so it appears on the business analytics page next to Growthboard and Metricly.",
+    "why": "https://theresanaiforthat.com/task/business-analytics/ lists Growthboard and Metricly but not you. Metricly is promoting its new AI Insights, and Acme was built around AI explanation from day one.",
+    "steps": [
+     "Find the submit-a-tool option on There's An AI For That.",
+     "Choose the business analytics task.",
+     "Write a one-line description that says what the AI does.",
+     "Add pricing (Free plus paid) and a screenshot of the brief.",
+     "Submit and check the task page in a week or two."
+    ],
+    "time": "30 minutes",
+    "runIn": "chat assistant",
+    "prompt": "You are helping the founder of Acme (acme.example) submit the product to There's An AI For That, so it appears on https://theresanaiforthat.com/task/business-analytics/ next to competitors Growthboard and Metricly. Acme is an AI analyst that connects a startup's Stripe, GA4, Search Console, Amplitude, Cloudflare and Sentry and writes a weekly brief explaining what changed and what to do about it. Plans: Free, Pro $58/month, Team $149/month. Write the submission: a tool name, a task label (business analytics), a one-line description under 90 characters that says what the AI does, a 100-word description, three example use cases (for example, spotting a checkout error spike after a deploy, explaining a search traffic drop, tracking the effect of a price change), and pricing in their format. Keep it concrete and avoid vague AI buzzwords.",
+    "at": "2026-12-19T06:30:00.000Z"
+   },
+   "win:1na48cv": {
+    "what": "Create a free Capterra listing for Acme so it can appear in the business intelligence category with Metricly and Statsy.",
+    "why": "https://www.capterra.com/business-intelligence-software/ lists Metricly and Statsy but not you. Statsy leads you on reviews, and Capterra is where many small teams compare tools.",
+    "steps": [
+     "Create a free vendor account and basic listing on Capterra.",
+     "Pick the business intelligence category and any close fit.",
+     "Add description, pricing, screenshots and key features.",
+     "Ask happy customers for Capterra reviews.",
+     "Leave paid placement off for now."
+    ],
+    "time": "1 hour",
+    "runIn": "chat assistant",
+    "prompt": "You are helping the founder of Acme (acme.example) create a free Capterra listing so Acme can appear on https://www.capterra.com/business-intelligence-software/, which lists competitors Metricly and Statsy. Acme is an AI analyst that connects a startup's Stripe, GA4, Search Console, Amplitude, Cloudflare and Sentry and writes a weekly brief explaining what changed and what to do. Plans: Free, Pro $58/month, Team $149/month. Web app, made for small SaaS teams. Write the listing content: a product summary under 150 characters, a 200-word description, a feature list mapped to typical business intelligence features (dashboards, alerts, data connectors, reporting), the target company size, pricing details in Capterra's format, and captions for four screenshots. Also tell me which fields are needed for a free basic listing so I don't sign up for paid placement by mistake. Keep the claims accurate and modest.",
+    "at": "2026-12-19T06:30:00.000Z"
+   },
+   "win:jzz3uf": {
+    "what": "Ask the editor of SaaS Tools Weekly to add Acme to their 'best Stripe analytics tools' list.",
+    "why": "https://saastoolsweekly.example/best-stripe-analytics-tools lists Metricly and Growthboard but not you. People reading it are searching for the same thing as 'stripe mrr calculation', where you just slipped from position 4 to 9.",
+    "steps": [
+     "Read the article and note how each tool is described.",
+     "Find the editor's contact form or submission link on the site.",
+     "Send a short note with a ready-to-paste entry for Acme.",
+     "Offer a free Pro account so they can test it.",
+     "Follow up once after a week."
+    ],
+    "time": "30 minutes",
+    "runIn": "chat assistant",
+    "prompt": "You are helping the founder of Acme (acme.example) ask SaaS Tools Weekly to add Acme to its article https://saastoolsweekly.example/best-stripe-analytics-tools, which lists competitors Metricly and Growthboard. Acme is an AI analyst that connects to Stripe along with GA4, Search Console, Amplitude, Cloudflare and Sentry, and writes a weekly brief explaining what changed in MRR, churn, signups and errors, and what to do. Plans: Free, Pro $58/month, Team $149/month. It launched on Product Hunt 41 days ago (#4 of the day). Write a short message to the editor, under 120 words, for their contact form. Say why readers of that article would want Acme and offer a free Pro account to test it. Then write a ready-to-paste entry in the same style as the article's other entries: a heading, a 70-word description, best for, and pricing. Also write a one-line follow-up for a week later. Be polite and plain, with no pushy sales language.",
+    "at": "2026-12-19T06:30:00.000Z"
+   },
+   "rival:1rb5pco": {
+    "what": "Publish a page for teams of 2 to 10 people that says Acme is built for them, with a Free plan and a weekly brief instead of a sales call.",
+    "why": "Statsy raised a $3M seed on 2026-11-18 and is hiring 4 salespeople, a sign it's moving upmarket. Its loyal small-site users may soon feel left behind, and your signups are down 11.7%, so this is a good moment to reach them.",
+    "steps": [
+     "Create /for/small-teams with a headline for 2 to 10 person startups.",
+     "Show the Free plan, self-serve setup and the weekly brief up front.",
+     "Add a short 'No sales call, no contract' section.",
+     "Link it from the homepage and the Statsy comparison page.",
+     "Track signups from the page for a month."
+    ],
+    "time": "3 hours",
+    "runIn": "coding agent",
+    "prompt": "You are working in the Acme marketing site, a Next.js app at acme.example. Acme is an AI analyst that connects Stripe, GA4, Search Console, Amplitude, Cloudflare and Sentry and writes a weekly brief. Plans: Free, Pro $58/month, Team $149/month. Competitor Statsy (statsy.example) just raised a seed round and is hiring salespeople, which suggests it is moving toward bigger customers. Create a new page at /for/small-teams aimed at startups with 2 to 10 people. Sections: a headline like 'Built for small startup teams', a short paragraph on getting a weekly brief that explains your numbers without hiring an analyst, three benefits (free plan, set up in minutes, no sales call or contract), a sample brief excerpt with made-up numbers, a plan summary, and a signup button tagged ref=small_teams. Do not mention Statsy by name. Add metadata, a sitemap entry, and links from the homepage and footer. Run the build.",
+    "at": "2026-12-19T06:30:00.000Z"
+   },
+   "rival:1m9wcfb": {
+    "what": "Publish a 'Switching from Statsy' guide that shows Statsy users how to move to Acme in a few minutes and what they get.",
+    "why": "Statsy is hiring 4 salespeople after its $3M seed, so its small-site users may soon get less attention. It ranks ahead of you on older searches, and your search clicks just fell 16.3%. A switching guide targets people already looking.",
+    "steps": [
+     "Create /switch/from-statsy with a short, step-by-step setup.",
+     "Show what stays the same and what Acme adds, like the weekly brief.",
+     "Start on the Free plan, with no card needed.",
+     "Link it from the Acme vs Statsy page and the help docs.",
+     "Add it to the sitemap and request indexing."
+    ],
+    "time": "3 hours",
+    "runIn": "coding agent",
+    "prompt": "You are working in the Acme marketing site, a Next.js app at acme.example. Acme is an AI analyst that connects Stripe, GA4, Search Console, Amplitude, Cloudflare and Sentry and writes a weekly brief explaining what changed and what to do. Plans: Free, Pro $58/month, Team $149/month. Competitor Statsy (statsy.example) is an older, simpler stats tool with a $19 plan. It just raised a seed round and is hiring salespeople, so its small customers may feel less looked after. Create a page at /switch/from-statsy titled 'Switching from Statsy to Acme'. Include a two-sentence intro, a numbered setup guide (sign up free, connect Stripe and GA4, add the others, get your first brief), a 'what you keep, what you gain' table, an FAQ on data history and cost, and a signup button tagged ref=from_statsy. Stay respectful about Statsy and add TODOs for any Statsy fact you are unsure of. Add metadata and a sitemap entry, link from /compare/acme-vs-statsy if it exists, then run the build.",
+    "at": "2026-12-19T06:30:00.000Z"
+   },
+   "rival:188niqa": {
+    "what": "Read recent Statsy complaints on Capterra, write help docs that show how Acme handles those same needs, then ask new Acme users to review you on Capterra.",
+    "why": "Statsy is ahead of you on reviews and older search rankings. Its unhappy reviewers are exactly the people who might switch, and every Capterra review you earn closes that gap.",
+    "steps": [
+     "Collect the last 20 Statsy reviews on Capterra with 3 stars or fewer.",
+     "Group the complaints into three or four themes.",
+     "Write one help doc per theme showing how Acme solves it.",
+     "Add a review request to the day-14 onboarding email for active users.",
+     "Do not reply on Statsy's reviews or name Statsy in the docs."
+    ],
+    "time": "3 hours",
+    "runIn": "chat assistant",
+    "prompt": "You are helping the founder of Acme (acme.example), an AI analyst that connects Stripe, GA4, Search Console, Amplitude, Cloudflare and Sentry and writes a weekly brief. Competitor Statsy (statsy.example) is an older, simpler stats tool with many Capterra reviews at https://www.capterra.com/business-intelligence-software/. I will paste recent low-rated Statsy reviews. Group the complaints into three or four themes and count how often each appears. For each theme, draft a short help doc for Acme (250 to 400 words) titled as a question a user would search, explaining how to do that task in Acme, step by step. Do not mention Statsy in the docs. Then draft a short review request for Acme's day-14 onboarding email, sent only to users who have opened at least two briefs, asking for an honest Capterra review with no incentive. Keep the language plain and the steps concrete.",
+    "at": "2026-12-19T06:30:00.000Z"
+   },
+   "rival:1v8ab1m": {
+    "what": "Make the Free plan easy to see on /pricing and the homepage, so price-sensitive visitors can start without a card.",
+    "why": "Statsy's users pay $19 a month and care about price. Next to Pro at $58 and Metricly at $29, a visible Free plan is how they try Acme. Signups are down 11.7%, so each lost visitor counts.",
+    "steps": [
+     "Show the Free plan as a full card on /pricing, not a small link.",
+     "Say clearly what Free includes and that no card is needed.",
+     "Add a 'Start free' button to the homepage hero.",
+     "Make the upgrade path to Pro clear from inside the app.",
+     "Compare Free plan signups before and after for two weeks."
+    ],
+    "time": "2 hours",
+    "runIn": "coding agent",
+    "prompt": "You are working in the Acme marketing site, a Next.js app at acme.example. Plans: Free, Pro $58/month, Team $149/month. Right now the Free plan is hard to find on /pricing. Competitor Statsy (statsy.example) has many users on a $19 plan who are price-sensitive and will try a free option first. Update /pricing so Free is a full plan card alongside Pro and Team, with what it includes, the line 'No card needed', and a 'Start free' button linking to signup with plan=free. Keep Pro visually marked as the most popular plan. On the homepage hero, add a secondary 'Start free' button next to the main call to action. Make sure the signup flow with plan=free skips Stripe Checkout entirely. Add an analytics event for clicks on each Start free button. Check mobile layout, do not change Stripe prices, and show me the diff.",
+    "at": "2026-12-19T06:30:00.000Z"
+   },
+   "task:1erz5sw": {
+    "what": "Let one Acme account manage several company workspaces, then test it with a few agencies and fractional growth leads who work with many startups.",
+    "why": "MRR is $18.4k and the Team plan at $149 is the biggest lever for growth. One agency user with five clients is worth more than five single signups, and it helps offset the 11.7% signup dip.",
+    "steps": [
+     "Build a workspace switcher behind a feature flag.",
+     "Keep data fully separate per workspace.",
+     "Invite five agencies or fractional growth leads to try it free for a month.",
+     "Ask each one what they'd pay and how they'd use the brief with clients.",
+     "Decide on pricing for multi-workspace after the test."
+    ],
+    "time": "3 days",
+    "runIn": "coding agent",
+    "prompt": "You are working in the Acme app, a Next.js codebase at acme.example that uses Stripe for billing and Sentry for errors. Acme connects Stripe, GA4, Search Console, Amplitude, Cloudflare and Sentry for one company and writes a weekly brief. We want to test multi-workspace support for agencies and fractional growth leads who manage several startups. First, read the current data model and tell me how accounts, workspaces and connections relate. Then propose the smallest change that lets one user belong to several workspaces and switch between them. Implement it behind a feature flag called multi_workspace, off by default. Add a workspace switcher in the app header, make sure every query is scoped to the active workspace, and send each workspace its own brief. Do not change billing yet. Write tests that prove one workspace cannot read another's data. Show me the plan before coding, then the diff.",
+    "at": "2026-12-19T06:30:00.000Z"
+   },
+   "task:1p8olt4": {
+    "what": "Publish a monthly report on how small SaaS companies are doing, using anonymized, combined numbers from Acme customers who opt in.",
+    "why": "Search clicks fell 16.3% because organic traffic leans on one post. A monthly report gives people something to link to and share, and brings in founders who'd want the same view of their own numbers.",
+    "steps": [
+     "Add an opt-in for including anonymized data in the report.",
+     "Only publish combined numbers from groups of 20 or more companies.",
+     "Pick five metrics: MRR growth, churn, trial conversion, signup sources, failed payments.",
+     "Write it up with charts and three plain takeaways.",
+     "Share it on X, LinkedIn, Indie Hackers and Hacker News."
+    ],
+    "time": "1 day",
+    "runIn": "chat assistant",
+    "prompt": "You are helping the founder of Acme (acme.example) write the first monthly small-SaaS metrics report. Acme is an AI analyst that connects startups' Stripe, GA4, Search Console, Amplitude, Cloudflare and Sentry and writes a weekly brief. The report uses only anonymized, combined data from customers who opted in, and any number must come from a group of at least 20 companies. I will paste the combined figures. Draft the report: a title, a 100-word summary, sections on MRR growth, churn, trial to paid conversion, signup sources and failed payments, three plain takeaways for founders, and a methods note explaining how the data was collected and anonymized. Suggest one chart per section. Then write a short post for X, one for LinkedIn and an Indie Hackers post sharing it. Do not invent numbers. Leave clear placeholders wherever data is missing.",
+    "at": "2026-12-19T06:30:00.000Z"
+   },
+   "task:hdis1s": {
+    "what": "Look back at the last 90 days of marketing, compare signups and revenue by channel, and choose the two channels to focus on next quarter.",
+    "why": "Search drove most signups until one ranking slip cut clicks 16.3% and signups 11.7%. With a two-person team, you can only do two channels well, so pick the ones with proof.",
+    "steps": [
+     "List every channel tried: SEO, comparison pages, review sites, Product Hunt, Hacker News, newsletters, YouTube.",
+     "For each, pull signups, trials and paying customers from Acme's own data.",
+     "Note the hours each one took.",
+     "Rank them by paying customers per hour.",
+     "Pick two and write down what you'll stop doing."
+    ],
+    "time": "2 hours",
+    "runIn": "chat assistant",
+    "prompt": "You are helping the founder of Acme (acme.example) review 90 days of go-to-market work and pick two channels for next quarter. Acme is an AI analyst that connects Stripe, GA4, Search Console, Amplitude, Cloudflare and Sentry and writes a weekly brief. MRR is $18.4k, up 2.7% this week. Acme launched on Product Hunt (#4 of the day) and Show HN (312 points) 41 days ago. Organic search drove most signups until 'stripe mrr calculation' slipped from position 4 to 9, cutting clicks 16.3% and signups 11.7%. The team is two people. I will paste a table of channels with signups, trials, paying customers and hours spent. Rank the channels by paying customers per hour and by how long the effect lasts. Recommend two to focus on, with reasons tied to the numbers, and list what to stop or pause. End with a simple weekly plan for the first month of next quarter.",
+    "at": "2026-12-19T06:30:00.000Z"
+   },
+   "fix:ctgni8": {
+    "what": "Make sitemap.xml update automatically every time a post or page is published, then resubmit it in Search Console.",
+    "why": "Search clicks fell 16.3% this week. A stale sitemap means new and refreshed posts get found more slowly, which matters while you're trying to win back 'stripe mrr calculation'.",
+    "steps": [
+     "Replace the static sitemap with one generated from the content at build time.",
+     "Include lastModified dates from each post.",
+     "Include blog, compare, alternatives and guides pages.",
+     "Deploy and check /sitemap.xml lists every page.",
+     "Resubmit the sitemap in Search Console."
+    ],
+    "time": "1 hour",
+    "runIn": "coding agent",
+    "prompt": "You are working in the Acme marketing site, a Next.js app at acme.example. The site scan found that sitemap.xml is out of date and does not include recently published pages. Replace the static sitemap with a generated one using the Next.js app router sitemap file convention. Build the list from the actual content: every MDX blog post, plus routes under /compare, /alternatives, /guides and /for, plus the main pages like /, /pricing and /signup. Use each post's updated or published date as lastModified. Exclude drafts, app routes behind login, and any page marked noindex. Remove the old static sitemap file if there is one, and make sure robots.txt points to https://acme.example/sitemap.xml. Add a small test that fails if a published post is missing from the sitemap. Run the build, print the generated URL count, and tell me the exact steps to resubmit it in Search Console.",
+    "at": "2026-12-19T06:30:00.000Z"
+   },
+   "fix:2ajd": {
+    "what": "The comparison image is a large picture that loads slowly and can't be read by search engines. Replace it with an HTML table, or at least serve it as a sized, preloaded WebP.",
+    "why": "The image is the slowest part of the page to load, and search engines can't read text inside it. With search clicks down 16.3%, a faster page that search engines can read helps win rankings back.",
+    "steps": [
+     "Find the comparison image and the page it's on.",
+     "Rebuild it as a semantic HTML table with the same rows.",
+     "Make the table scroll sideways on mobile.",
+     "If you keep an image anywhere, use next/image with WebP, width, height and priority.",
+     "Re-run the page speed check."
+    ],
+    "time": "1 hour",
+    "runIn": "coding agent",
+    "prompt": "You are working in the Acme marketing site, a Next.js app at acme.example. The site scan flagged a large comparison image as the slowest element on the page and noted that its text is not readable by search engines. Find where it is used. Replace the image with a semantic HTML table that has the same columns and rows: use thead, th with scope attributes, and a caption. Style it with the existing design tokens, make it scroll horizontally on small screens, and keep check and cross marks accessible with visible text or aria labels. If the image is still needed somewhere else, such as an Open Graph card, convert it to WebP, render it with next/image with explicit width and height, and add priority only if it sits above the fold. Delete unused image files. Run the build and a Lighthouse check on the page, and report the largest contentful paint before and after.",
+    "at": "2026-12-19T06:30:00.000Z"
+   },
+   "fix:1khkwfr": {
+    "what": "Add short alt text to every image on the site that says what it shows, for example 'Acme weekly brief showing MRR up 2.7% and a checkout error alert'.",
+    "why": "Images without alt text can't be read by screen readers or search engines. Search clicks fell 16.3% this week, and descriptive alt text is a cheap way to give search engines more context.",
+    "steps": [
+     "List every image missing alt text across the site.",
+     "Write alt text that says what the image shows in under 125 characters.",
+     "Use empty alt for purely decorative images.",
+     "Add a lint rule so new images can't ship without alt.",
+     "Run the build and an accessibility check."
+    ],
+    "time": "45 minutes",
+    "runIn": "coding agent",
+    "prompt": "You are working in the Acme marketing site, a Next.js app at acme.example. Acme is an AI analyst that connects Stripe, GA4, Search Console, Amplitude, Cloudflare and Sentry and writes a weekly brief. The site scan found images with missing or useless alt text. Search the codebase, including MDX blog posts, for img tags and next/image components with no alt, an empty alt on meaningful images, or alt values like 'image' or a file name. For each one, write alt text under 125 characters that says what the image shows, for example 'Acme weekly brief showing MRR up 2.7% and a checkout error alert'. Use alt='' only for purely decorative images such as background shapes. Enable the jsx-a11y alt-text lint rule so new images without alt fail the lint. Then run the build and lint, and give me a table of each file, the old alt and the new alt.",
+    "at": "2026-12-19T06:30:00.000Z"
+   }
+  },
+  "done:{pid}": [
+   "task:1m8gbuq",
+   "fix:8a4nnj"
+  ],
+  "ignored:{pid}": [
+   "gap:o890cm"
+  ]
+ },
+ "ask": [
+  {
+   "q": "Why did signups drop this week?",
+   "a": "**Signups are down 11.7%** because fewer people are reaching the site. The site itself is working fine.\n\n- **Search clicks fell 16.3%.** Almost all of the loss is one query, \"stripe mrr calculation\", which slipped from **position 4 to 9**.\n- **Your signup rate held steady.** Visitors who reach acme.example still sign up at the same rate. There are just fewer of them.\n- **Growthboard's \"Acme vs Growthboard\" page** now ranks for searches of your name, so some people searching for you may land there first.\n\nThe checkout errors from the v2.14.0 deploy affect payments, not the signup form, so they are not behind this drop.\n\n**What to do:** refresh the \"Stripe MRR explained\" post so it can win back its ranking, and publish your own \"Acme vs Growthboard\" page."
+  },
+  {
+   "q": "What did my competitors change this month?",
+   "a": "Three changes worth knowing about:\n\n- **Metricly** cut its Pro plan from **$49 to $29** on 2026-12-03 and launched \"AI Insights\", which sounds a lot like what Acme does. Your trials dipped the same week.\n- **Growthboard** launched on Product Hunt on 2026-11-24, then published an **\"Acme vs Growthboard\"** page on 2026-12-14. That page already ranks for searches of your name.\n- **Statsy** raised a **$3M seed** and is hiring **4 sales roles**, which suggests it is going after bigger customers. It overlaps with you less for now.\n\n**Biggest risk:** Growthboard's comparison page. People read it before they ever reach acme.example. Publish your own version this week.\n\nSources: metricly.example/pricing, growthboard.example/compare/acme, statsy.example/careers"
+  },
+  {
+   "q": "Is anything broken right now?",
+   "a": "**Yes. Checkout is throwing errors.**\n\n- **Errors are up 7×** since the **v2.14.0** deploy on 2026-12-16.\n- **Failed payments rose from about 1 to 7 a day** starting at the same time.\n- Sentry and Stripe both show it, so this is a real problem, not a tracking glitch.\n\nThe timing matters. The billing run on the 1st will put every renewal through payments at once. If the bug is still live then, you could lose renewals you would normally keep.\n\n**Do now:**\n1. Fix it, or roll back v2.14.0 if you can't find the cause today.\n2. Email the customers whose payments failed and send them a link to update their card.\n\nNothing else looks broken. The signup rate is steady and **MRR is up 2.7% to $18.4k**, so the rest of the funnel is fine."
+  },
+  {
+   "q": "Where should my next $500 of ads go?",
+   "a": "**Wait until checkout is fixed.** Paying for traffic while payments are failing wastes money.\n\nOnce the v2.14.0 bug is fixed or rolled back:\n\n- **Most of it: search ads on your own name.** Growthboard's comparison page now ranks for \"Acme\". An ad on your name keeps those people on acme.example, and ads on your own name are usually cheap.\n- **The rest: \"stripe mrr calculation\".** You slipped from position 4 to 9 for it, and that query caused almost all of the 16.3% search drop. A small ad there buys back some traffic while the refreshed post climbs back.\n\n**Skip** broad keywords like \"analytics tool\". There you would go up against Metricly's $29 plan on price.\n\nYour signup rate held steady, so the site already turns visitors into signups. What you're short on is visitors, and these ads bring some back."
+  },
+  {
+   "q": "Am I more visible online than last month?",
+   "a": "**No. You're less visible than last month, mostly in search.**\n\n| Signal | Change |\n|---|---|\n| Search clicks | Down 16.3% this week |\n| \"stripe mrr calculation\" | Slipped from position 4 to 9 |\n| Searches for \"Acme\" | Growthboard now ranks with a comparison page |\n| Launch attention | Fading since Product Hunt and Show HN, 41 days ago |\n\nLast month the Product Hunt launch (#4 of the day) and a Show HN with 312 points were sending people your way. That attention has faded, as it always does, and search now brings in most new people. That is why a single ranking drop shows up so clearly in signups.\n\n**To get it back:**\n- Refresh the \"Stripe MRR explained\" post.\n- Publish your own \"Acme vs Growthboard\" page.\n- Ask happy customers to review you on G2 or Capterra, so more of the results for your name are pages you control or that praise you."
+  },
+  {
+   "q": "Which page should I rewrite first?",
+   "a": "**Rewrite \"Stripe MRR explained\" first.** It is behind the biggest drop this week.\n\n- It ranks for \"stripe mrr calculation\", which slipped from **position 4 to 9**.\n- That one query caused almost all of the **16.3%** fall in search clicks, and that fall pulled signups down **11.7%**.\n\nWhat to change:\n- Answer the question in the first paragraph: how MRR is calculated from Stripe data.\n- Cover the tricky cases: annual plans, discounts, refunds and failed payments.\n- Update the examples and screenshots so the page looks current.\n- Add a clear link to try Acme on your own Stripe account.\n\n**Next in line:**\n1. A new \"Acme vs Growthboard\" page, since theirs ranks for your name.\n2. **/pricing**, to say clearly what Pro at $58 does that Metricly's $29 plan doesn't."
+  },
+  {
+   "q": "Which channel brings paying customers?",
+   "a": "**Search brings the most reliable paying customers right now.**\n\n- **Search:** people searching things like \"stripe mrr calculation\" already have the problem Acme solves, and they upgrade to paid most often. That is why the 16.3% drop in search clicks matters more than it looks.\n- **Product Hunt and Hacker News:** the launch 41 days ago brought your biggest burst of signups, but many were curious founders trying it once. A smaller share of them went on to pay.\n- **Direct visits and word of mouth:** fewer people, but they often choose Pro or Team right away.\n\nYour site's signup rate is steady, so protecting search traffic is the best use of your time. Refresh the \"Stripe MRR explained\" post and publish your own \"Acme vs Growthboard\" page.\n\nNote: each Stripe customer is matched to the source of their first GA4 visit. Customers who came back through other channels are only counted under that first source."
+  },
+  {
+   "q": "Metricly price cut: should I react?",
+   "a": "**Don't match their price. Make the difference obvious.**\n\n| | Acme Pro | Metricly Pro |\n|---|---|---|\n| Price now | $58/month | $29/month |\n| Last change | 20 days ago, up from $49 | 16 days ago, down from $49 |\n\nYour new price is working. **MRR is up 2.7% to $18.4k**, revenue per customer is up, and cancellations are flat. Existing customers are not leaving for the cheaper plan.\n\nOne warning sign: your trials dipped the same week Metricly cut its price, so some new buyers are comparing on price. Metricly also launched \"AI Insights\", so just saying \"AI\" won't set you apart.\n\n**What to do:**\n- On /pricing, say plainly what Metricly's $29 plan doesn't do: Acme explains *why* your numbers moved, across Stripe, GA4, Search Console, Amplitude, Cloudflare and Sentry, and writes the weekly brief for you.\n- Keep the Free plan visible so price-sensitive visitors still start with you.\n- Look again in a few weeks if trials stay low."
+  },
+  {
+   "q": "Launch week recap",
+   "a": "**Launch week: 41 days ago, week of 2026-11-08**\n\n- **Product Hunt:** #4 of the day. [producthunt.com/products/acme-example](https://www.producthunt.com/products/acme-example)\n- **Show HN:** 312 points the same week. [news.ycombinator.com/show](https://news.ycombinator.com/show)\n\n**What it did:** brought your biggest week of signups so far and your first wave of paying customers. The traffic faded over the following weeks, which is normal after a launch.\n\n**What people asked most:** how Acme calculates MRR from Stripe, and how it compares with dashboard tools like Metricly. Both questions still matter. The first one is behind your top search page, and the second now comes up as a question about price.\n\n**Where things stand now:** the launch traffic is gone, and search brings in most new signups. Growthboard launched on Product Hunt 25 days ago and now has a comparison page aimed at you.\n\n**Worth reusing:** turn the best questions from the HN thread into FAQ entries on /pricing."
+  }
+ ]
+}

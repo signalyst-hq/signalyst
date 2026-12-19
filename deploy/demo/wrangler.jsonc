@@ -1,0 +1,9 @@
+{
+  // The read-only public demo: a recorded copy of Signalyst in demo mode.
+  // Build it with deploy/demo/build.sh, then: npx wrangler deploy -c deploy/demo/wrangler.jsonc
+  "name": "signalyst-demo",
+  "main": "worker.js",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "./site", "binding": "ASSETS", "run_worker_first": true },
+  "workers_dev": true
+}
