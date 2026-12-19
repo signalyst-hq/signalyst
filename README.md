@@ -22,9 +22,10 @@ It runs on your own computer or server. Your data stays in one SQLite file next 
 - **Today.** Your key numbers with trend lines, and the top three things to do.
 - **Insights.** Charts on the left, short suggestions on the right. Each one links to the number behind it, and you tick it off when it's done.
 - **Ask AI.** Ask about your own numbers in plain words: "Why did signups drop on Tuesday?"
-- **Strategy.** A profile of your product, who buys it, and a 90-day go-to-market plan with this week's tasks.
+- **Actions.** Every suggestion from every page in one list, ranked. Open any item for a plain explanation and a ready-made prompt to paste into your coding agent. Mark it done or ignore it.
+- **GTM.** A profile of your product, who buys it, and a 90-day go-to-market plan with this week's tasks.
 - **Discovery.** Visitors, Google searches you show up for, where you're listed (Product Hunt, Hacker News, directories) and pages that link to your competitors but not to you.
-- **Competitors.** Signalyst finds them for you, then watches their sites and pricing for changes.
+- **Competitors.** Signalyst finds them, pulls the same facts for each one as for you (pricing, App Store ratings, open jobs, social accounts, listings, search) and shows where you're ahead or behind. It checks them again every week and lists what changed, with links.
 - **Site scan.** Speed, SEO basics and a screenshot of your homepage, run when you add a project.
 
 The visibility checks don't take the AI's word for anything. Hacker News posts come from HN's own search, Google positions come from Search Console, and every page the AI claims to have found is opened to confirm it mentions you.
