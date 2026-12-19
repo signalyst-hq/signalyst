@@ -14,15 +14,15 @@
 </p>
 
 <p align="center">
-  <a href="https://signalyst-demo.ashwinsingh632.workers.dev"><b>Try the live demo</b></a> (no sign-up, made-up data) · <a href="#run-it">Self-host it</a>
+  <a href="https://signalyst.dataotto.com"><b>Try the live demo</b></a> (no sign-up, made-up data) · <a href="#run-it">Self-host it</a>
 </p>
 
 Signalyst connects to the tools a small product already uses and has an AI read them together. When you open it you see which numbers moved, the likely reason, and the next three things to do about it.
 
-It runs on your own computer or server. Your data stays in one SQLite file next to the app. If you've looked at Databox, Geckoboard or Klipfolio, Signalyst covers similar ground. It's free and open source, you host it yourself, and an AI reads the charts for you.
+It runs on your own computer or server. Your data stays in one SQLite file next to the app. If you've looked at Databox, Geckoboard, Klipfolio, Baremetrics or ChartMogul, Signalyst covers similar ground, and its search and competitor pages overlap with parts of Semrush and Similarweb. It's free and open source, you host it yourself, and an AI reads the charts for you.
 
 <p align="center">
-  <a href="https://signalyst-demo.ashwinsingh632.workers.dev"><img src=".github/assets/screens/overview.png" alt="Signalyst overview: key numbers, the three things to do first, visibility and competitors"></a>
+  <a href="https://signalyst.dataotto.com"><img src=".github/assets/screens/overview.png" alt="Signalyst overview: key numbers, the three things to do first, visibility and competitors"></a>
 </p>
 
 ## What you get
@@ -96,8 +96,11 @@ Settings live in `.env` (see `.env.example`). By default Signalyst only listens 
 ## How it compares
 
 - **Databox, Geckoboard, Klipfolio.** Hosted dashboard tools with monthly plans. You build the charts and read them yourself. Signalyst is free, runs on your machine, and has an AI tell you what changed and what to do.
+- **Semrush, Similarweb, Ahrefs.** Paid tools for search rankings, traffic estimates and competitor research. Signalyst uses your own Search Console data and public sources (pricing pages, job boards, app stores, Hacker News) to track a handful of direct competitors for free.
 - **Metabase, Superset.** Open-source BI that queries your own database with SQL. Signalyst reads the SaaS tools you already pay for (GA4, Search Console, Stripe and others) and needs no SQL.
 - **PostHog, Amplitude, Plausible.** These collect events on your site. Signalyst collects nothing itself. It reads from tools like these and puts their numbers next to revenue, search and competitors.
+
+If you were searching for Databox open source, an open-source Geckoboard or Klipfolio, or a free self-hosted take on Baremetrics, ChartMogul or the competitor side of Semrush, Signalyst is meant for you.
 
 ## How it's built
 

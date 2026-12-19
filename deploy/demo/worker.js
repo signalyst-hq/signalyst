@@ -51,7 +51,7 @@ function stream(text) {
 
 const LLMS = `# Signalyst
 
-> Signalyst is an open-source (AGPL-3.0), self-hosted, AI-first analytics app for startups and small products. It connects to Google Analytics 4, Google Search Console, Stripe, Amplitude, PostHog, Cloudflare, Sentry and Hacker News, has an AI read the numbers together, and explains what changed and what to do this week. It also tracks competitors (pricing, reviews, hiring, listings, search) and writes a 90-day go-to-market plan. It is a free, open-source alternative to Databox, Geckoboard and Klipfolio.
+> Signalyst is an open-source (AGPL-3.0), self-hosted, AI-first analytics app for startups and small products. It connects to Google Analytics 4, Google Search Console, Stripe, Amplitude, PostHog, Cloudflare, Sentry and Hacker News, has an AI read the numbers together, and explains what changed and what to do this week. It also tracks competitors (pricing, reviews, hiring, listings, search) and writes a 90-day go-to-market plan. It is a free, open-source alternative to Databox, Geckoboard, Klipfolio, Baremetrics and ChartMogul, and its search and competitor tracking overlap with parts of Semrush and Similarweb.
 
 This site is a read-only live demo with a made-up company (Acme). Every number is generated.
 
