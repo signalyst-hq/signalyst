@@ -1,9 +1,11 @@
 import { Boxes, Bug, Eye, MousePointerClick, RefreshCw, Target } from "lucide-react";
 import Link from "next/link";
 import { refreshGrowthPlanAction } from "@/app/actions";
+import { openActionCount, SectionActions } from "@/components/action-list";
 import { ActionOpen } from "@/components/action-open";
 import { AutoRefresh } from "@/components/auto-refresh";
 import { DoneToggle, IconTile, keyOf } from "@/components/bits";
+import { pickTab, Tabs } from "@/components/tabs";
 import { PageHeader } from "@/components/ui";
 import { Chip, Spark, TONE_COLOR, type Tone } from "@/components/viz";
 import { aiStatus } from "@/lib/ai/engine";
@@ -64,9 +66,49 @@ function Stat({
   );
 }
 
-export default async function FeaturesPage({ params }: { params: Promise<{ id: string }> }) {
+const TABS = [
+  { id: "features", label: "Features" },
+  { id: "actions", label: "Actions" },
+] as const;
+
+export default async function FeaturesPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ tab?: string }>;
+}) {
   const { id } = await params;
   const project = await projectOr404(id);
+  const tab = pickTab(TABS, (await searchParams).tab);
+  const openN = await openActionCount(project.id, ["features"]);
+  const header = (
+    <>
+      <PageHeader
+        title="Features"
+        description="How each part of your product is doing: usage, visits, errors and the loose ends behind them, from your analytics, Sentry and Google Analytics."
+      />
+      <Tabs
+        base={`/p/${project.id}/features`}
+        active={tab}
+        tabs={TABS.map((t) => ({
+          ...t,
+          badge: t.id === "actions" && openN ? String(openN) : undefined,
+        }))}
+      />
+    </>
+  );
+  if (tab === "actions")
+    return (
+      <div className="flex flex-col gap-5">
+        {header}
+        <SectionActions
+          projectId={project.id}
+          sources={["features"]}
+          goal="the health of your product: loose ends in each feature and the next step for each"
+        />
+      </div>
+    );
   const [ai, state] = await Promise.all([aiStatus(project.workspaceId), featuresState(project)]);
   const features = state?.items ?? [];
   const stats = await featureStats(project.id, features);
@@ -78,10 +120,7 @@ export default async function FeaturesPage({ params }: { params: Promise<{ id: s
   return (
     <div className="flex flex-col gap-5">
       {runningNow && <AutoRefresh every={6000} />}
-      <PageHeader
-        title="Features"
-        description="How each part of your product is doing: usage, visits, errors and the loose ends behind them, from your analytics, Sentry and Google Analytics."
-      />
+      {header}
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-sm text-text-2">

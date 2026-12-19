@@ -1,6 +1,7 @@
 import { listCompetitors } from "@signalyst/db";
 import { Plus } from "lucide-react";
 import Link from "next/link";
+import { openActionCount, SectionActions } from "@/components/action-list";
 import { AddCompetitorForm } from "@/components/competitor-form";
 import { FoundCompetitors } from "@/components/found-competitors";
 import { MonitoringFeed, RivalBoard } from "@/components/rivals";
@@ -26,6 +27,7 @@ const TABS = [
   { id: "compare", label: "Compare" },
   { id: "competitors", label: "Competitors" },
   { id: "changes", label: "Monitoring" },
+  { id: "actions", label: "Actions" },
 ] as const;
 
 export default async function CompetitorsPage({
@@ -125,7 +127,10 @@ export default async function CompetitorsPage({
     );
   }
 
-  const data = await loadCompetitors(project.id);
+  const [data, openN] = await Promise.all([
+    loadCompetitors(project.id),
+    openActionCount(project.id, ["competitors"]),
+  ]);
   const found = <FoundCompetitors project={project} />;
   if (data.rivals.length === 0)
     return (
@@ -149,8 +154,16 @@ export default async function CompetitorsPage({
             label: "Monitoring",
             badge: data.feed.length ? String(data.feed.length) : undefined,
           },
+          { id: "actions", label: "Actions", badge: openN ? String(openN) : undefined },
         ]}
       />
+      {tab === "actions" && (
+        <SectionActions
+          projectId={project.id}
+          sources={["competitors"]}
+          goal="your position against each competitor: answers to their moves and the gaps they expose"
+        />
+      )}
       {tab === "compare" && <RivalBoard p={project} />}
       {tab === "competitors" && (
         <>

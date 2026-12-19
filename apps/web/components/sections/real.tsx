@@ -1,3 +1,4 @@
+import { openActionCount, SectionActions } from "@/components/action-list";
 import { Funnel } from "@/components/growth";
 import { MentionsPanel } from "@/components/mentions-panel";
 import { MetricPage, type MetricPageDef } from "@/components/metric-page";
@@ -13,7 +14,9 @@ const DISCOVERY_TABS = [
   { id: "visibility", label: "Visibility" },
   { id: "mentions", label: "Mentions" },
   { id: "scan", label: "Site scan" },
+  { id: "actions", label: "Actions" },
 ] as const;
+const DISCOVERY_SOURCES = ["website", "mentions"] as const;
 
 const DISCOVERY_DEFS: Record<"visitors" | "search", RealDef> = {
   visitors: {
@@ -140,15 +143,30 @@ export async function SectionRoute({
             ? "search"
             : "visibility";
         const tab = pickTab(DISCOVERY_TABS, ctx.sp.tab ?? fallback);
+        const n = await openActionCount(project.id, DISCOVERY_SOURCES);
         const tabs = (
-          <Tabs base={`/p/${project.id}/discovery`} active={tab} tabs={[...DISCOVERY_TABS]} />
+          <Tabs
+            base={`/p/${project.id}/discovery`}
+            active={tab}
+            tabs={DISCOVERY_TABS.map((t) => ({
+              ...t,
+              badge: t.id === "actions" && n ? String(n) : undefined,
+            }))}
+          />
         );
-        if (tab === "scan" || tab === "visibility" || tab === "mentions")
+        if (tab === "scan" || tab === "visibility" || tab === "mentions" || tab === "actions")
           return (
             <div className="flex flex-col gap-5">
               <PageHeader title={def.label} description={def.purpose} />
               {tabs}
-              {tab === "scan" ? (
+              {tab === "actions" ? (
+                <SectionActions
+                  projectId={project.id}
+                  sources={DISCOVERY_SOURCES}
+                  goal="your site score and how people talk about you: fixes from the site scan and replies to mentions"
+                  score={await siteScore(project)}
+                />
+              ) : tab === "scan" ? (
                 <SiteScanPanel project={project} />
               ) : tab === "mentions" ? (
                 <MentionsPanel p={project} />
@@ -213,4 +231,10 @@ export async function SectionRoute({
       Sample={Sample}
     />
   );
+}
+
+async function siteScore(p: { id: string; workspaceId: string }) {
+  const { siteScan } = await import("@/lib/site-scan");
+  const s = (await siteScan(p.workspaceId, p.id))?.scan;
+  return s ? { label: "site score", value: s.score } : null;
 }

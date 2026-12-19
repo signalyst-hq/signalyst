@@ -1,6 +1,7 @@
 import "server-only";
-import { competitorFeed, listCompetitors } from "@signalyst/db";
+import { competitorFeed, getProject, listCompetitors } from "@signalyst/db";
 import { addDays, todayIso } from "@signalyst/shared";
+import { cache } from "react";
 import { keyOf } from "@/components/bits";
 import { gapTodo, listingTodo } from "@/components/opportunities";
 import { communityState, postTodo, threadTodo } from "@/lib/ai/community";
@@ -254,3 +255,13 @@ export async function collectActions(p: P): Promise<ActionItem[]> {
   }
   return [...rows.values()];
 }
+
+/** All of a project's actions, read once per request however many places show them. */
+export const projectActions = cache(async (projectId: string) => {
+  const p = await getProject(db(), projectId);
+  return p ? collectActions(p) : [];
+});
+
+/** True when an action belongs to one of these sources (its own or a copy's). */
+export const inSources = (a: ActionItem, sources?: readonly ActionSource[]) =>
+  !sources?.length || sources.includes(a.source) || a.also.some((x) => sources.includes(x.source));

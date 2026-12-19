@@ -1,93 +1,16 @@
-import {
-  Ban,
-  Boxes,
-  CheckCircle2,
-  Lightbulb,
-  type LucideIcon,
-  Megaphone,
-  Package,
-  Rocket,
-  ScanSearch,
-  Sparkles,
-  Swords,
-} from "lucide-react";
+import { Ban, CheckCircle2 } from "lucide-react";
 import Link from "next/link";
-import { ActionOpen } from "@/components/action-open";
-import { DoneToggle, Favicon, Meter } from "@/components/bits";
+import { ActionRow, GroupedActions, SOURCES } from "@/components/action-list";
+import { Meter } from "@/components/bits";
 import { PageHeader } from "@/components/ui";
-import { type ActionItem, type ActionSource, collectActions } from "@/lib/actions";
+import { type ActionSource, inSources, projectActions } from "@/lib/actions";
 import { projectOr404 } from "@/lib/server";
 
-const SOURCES: { id: ActionSource; label: string; icon: LucideIcon }[] = [
-  { id: "insights", label: "Insights", icon: Sparkles },
-  { id: "gtm", label: "GTM", icon: Rocket },
-  { id: "website", label: "Website", icon: ScanSearch },
-  { id: "competitors", label: "Competitors", icon: Swords },
-  { id: "product", label: "My product", icon: Package },
-  { id: "features", label: "Features", icon: Boxes },
-  { id: "mentions", label: "Mentions", icon: Megaphone },
-  { id: "opportunities", label: "Opportunities", icon: Lightbulb },
-];
-const ICON = Object.fromEntries(SOURCES.map((s) => [s.id, s.icon])) as Record<
-  ActionSource,
-  LucideIcon
->;
-const GROUPS = [
-  { id: "high", label: "Do first" },
-  { id: "medium", label: "Next" },
-  { id: "low", label: "When you have time" },
-] as const;
 const STATUS = [
   { id: "open", label: "To do" },
   { id: "done", label: "Done" },
   { id: "ignored", label: "Ignored" },
 ] as const;
-
-function Row({ a, projectId }: { a: ActionItem; projectId: string }) {
-  const Icon = ICON[a.source];
-  return (
-    <li className="flex items-center gap-3 px-4 py-3">
-      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-border bg-surface text-text-2">
-        {a.domain ? <Favicon domain={a.domain} size={16} /> : <Icon size={15} />}
-      </span>
-      <div className="min-w-0 flex-1">
-        <ActionOpen
-          projectId={projectId}
-          k={a.k}
-          title={a.title}
-          hint={a.hint}
-          className={`text-sm font-medium ${a.status !== "open" ? "text-text-2 line-through" : ""}`}
-        >
-          {a.title}
-        </ActionOpen>
-        <div className="mt-0.5 flex items-center gap-2 text-xs text-text-2">
-          <Link href={a.href} className="inline-flex items-center gap-1 hover:text-text">
-            <Icon size={11} /> {a.from}
-          </Link>
-          {a.also.map((x) => {
-            const I = ICON[x.source];
-            return (
-              <Link
-                key={x.href + x.from}
-                href={x.href}
-                title="Also suggested here. Ticking it here ticks it there too."
-                className="inline-flex items-center gap-1 rounded bg-muted px-1.5 hover:text-text"
-              >
-                <I size={10} /> {x.from}
-              </Link>
-            );
-          })}
-          {a.priority === "high" && a.status === "open" && (
-            <span className="rounded bg-bad/10 px-1.5 text-[10px] font-medium text-bad">
-              High impact
-            </span>
-          )}
-        </div>
-      </div>
-      <DoneToggle projectId={projectId} k={a.k} />
-    </li>
-  );
-}
 
 export default async function ActionsPage({
   params,
@@ -99,11 +22,10 @@ export default async function ActionsPage({
   const { id } = await params;
   const sp = await searchParams;
   const project = await projectOr404(id);
-  const all = project.demo ? [] : await collectActions(project);
+  const all = project.demo ? [] : await projectActions(project.id);
   const src = SOURCES.find((s) => s.id === sp.src)?.id;
   const status = STATUS.find((s) => s.id === sp.status)?.id ?? "open";
-  const has = (a: ActionItem, s?: ActionSource) =>
-    !s || a.source === s || a.also.some((x) => x.source === s);
+  const has = (a: (typeof all)[number], s?: ActionSource) => inSources(a, s ? [s] : undefined);
   const inSrc = all.filter((a) => has(a, src));
   const shown = inSrc.filter((a) => a.status === status);
   const live = all.filter((a) => a.status !== "ignored");
@@ -185,27 +107,12 @@ export default async function ActionsPage({
               : `Nothing ${status} yet.`}
         </p>
       ) : status === "open" ? (
-        GROUPS.map((g) => {
-          const rows = shown.filter((a) => a.priority === g.id);
-          if (!rows.length) return null;
-          return (
-            <section key={g.id} className="card overflow-hidden">
-              <div className="border-b border-border px-4 py-2.5 text-xs font-medium tracking-wide text-text-2 uppercase">
-                {g.label} · {rows.length}
-              </div>
-              <ul className="divide-y divide-border">
-                {rows.map((a) => (
-                  <Row key={a.k} a={a} projectId={project.id} />
-                ))}
-              </ul>
-            </section>
-          );
-        })
+        <GroupedActions items={shown} projectId={project.id} />
       ) : (
         <section className="card overflow-hidden">
           <ul className="divide-y divide-border">
             {shown.map((a) => (
-              <Row key={a.k} a={a} projectId={project.id} />
+              <ActionRow key={a.k} a={a} projectId={project.id} />
             ))}
           </ul>
         </section>

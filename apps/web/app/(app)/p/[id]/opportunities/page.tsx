@@ -1,6 +1,7 @@
 import { ListPlus, type LucideIcon, MessagesSquare, PenLine, RefreshCw, Store } from "lucide-react";
 import Link from "next/link";
 import { refreshGrowthPlanAction } from "@/app/actions";
+import { SectionActions } from "@/components/action-list";
 import { AutoRefresh } from "@/components/auto-refresh";
 import { IconTile, keyOf } from "@/components/bits";
 import {
@@ -47,7 +48,7 @@ export default async function OpportunitiesPage({
 }) {
   const { id } = await params;
   const p = await projectOr404(id);
-  const tab = pickTab(TABS, (await searchParams).tab);
+  const tab = pickTab([...TABS, { id: "actions" as const }], (await searchParams).tab);
   const [ai, comm, vis, status] = await Promise.all([
     aiStatus(p.workspaceId),
     communityState(p),
@@ -112,10 +113,19 @@ export default async function OpportunitiesPage({
       <Tabs
         base={base}
         active={tab}
-        tabs={TABS.map((t) => ({ id: t.id, label: t.label, badge: String(counts[t.id]) }))}
+        tabs={[
+          ...TABS.map((t) => ({ id: t.id, label: t.label, badge: String(counts[t.id]) })),
+          { id: "actions", label: "Actions" },
+        ]}
       />
 
-      {!ai.ready || !ai.web ? (
+      {tab === "actions" ? (
+        <SectionActions
+          projectId={p.id}
+          sources={["opportunities"]}
+          goal="how often you show up where buyers look: every thread, post, listing and list above, in one checklist"
+        />
+      ) : !ai.ready || !ai.web ? (
         <section className="card flex flex-col items-center px-6 py-12 text-center">
           <IconTile icon={MessagesSquare} size={44} />
           <h2 className="mt-3 text-lg font-semibold">
