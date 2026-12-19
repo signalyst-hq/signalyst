@@ -33,7 +33,7 @@ export interface JobState<T> {
 
 const running = new Set<string>();
 
-async function runJob<T>(p: P, kind: string, work: () => Promise<T[]>) {
+export async function runJob<T>(p: P, kind: string, work: () => Promise<T[]>) {
   const k = `${kind}:${p.id}`;
   if (running.has(k)) return;
   running.add(k);

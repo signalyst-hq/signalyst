@@ -2,6 +2,7 @@ import "server-only";
 import { competitorFeed, listCompetitors } from "@signalyst/db";
 import { addDays, todayIso } from "@signalyst/shared";
 import { keyOf } from "@/components/bits";
+import { featuresState } from "@/lib/ai/features";
 import {
   type ActionStatus,
   actionStatuses,
@@ -11,6 +12,7 @@ import {
   type ProductProfile,
   visibility,
 } from "@/lib/ai/jobs";
+import { mentionsState } from "@/lib/ai/mentions";
 import { rivalState } from "@/lib/ai/rivals";
 import { db } from "@/lib/server";
 import { siteScan } from "@/lib/site-scan";
@@ -20,7 +22,14 @@ import { siteScan } from "@/lib/site-scan";
  * the same ones each page uses, so ticking it in one place ticks it everywhere.
  */
 export type ActionSource =
-  "insights" | "gtm" | "product" | "visibility" | "website" | "competitors";
+  | "insights"
+  | "gtm"
+  | "product"
+  | "features"
+  | "visibility"
+  | "mentions"
+  | "website"
+  | "competitors";
 
 export interface ActionItem {
   k: string;
@@ -39,7 +48,7 @@ type P = { id: string; workspaceId: string; name: string; url: string | null; cu
 
 export async function collectActions(p: P): Promise<ActionItem[]> {
   const base = `/p/${p.id}`;
-  const [ins, gtm, prof, vis, scan, status, rivals, feed] = await Promise.all([
+  const [ins, gtm, prof, vis, scan, status, rivals, feed, feats, ments] = await Promise.all([
     jobState<Insight>(p, "ai_insights"),
     jobState<GtmPlan>(p, "gtm_plan"),
     jobState<ProductProfile>(p, "product_profile"),
@@ -48,6 +57,8 @@ export async function collectActions(p: P): Promise<ActionItem[]> {
     actionStatuses(p),
     listCompetitors(db(), p.id),
     competitorFeed(db(), p.id, addDays(todayIso(), -30), 40),
+    featuresState(p),
+    mentionsState(p),
   ]);
   const out: Omit<ActionItem, "status">[] = [];
 
@@ -148,6 +159,33 @@ export async function collectActions(p: P): Promise<ActionItem[]> {
       href: `${base}/competitors?tab=changes`,
       priority: "high",
       domain: rivals.find((r) => r.id === m.competitorId)?.domain,
+    });
+
+  for (const f of feats?.items ?? [])
+    for (const [i, t] of [...f.looseEnds, ...(f.action ? [f.action] : [])].entries())
+      out.push({
+        k: keyOf("feat", `${f.name}: ${t}`),
+        title: `${f.name}: ${t}`,
+        hint: `${f.summary} Loose ends: ${f.looseEnds.join("; ")}`,
+        source: "features",
+        from: f.name,
+        href: `${base}/features`,
+        priority:
+          f.status === "broken"
+            ? "high"
+            : f.status === "watch" || i === f.looseEnds.length
+              ? "medium"
+              : "low",
+      });
+  for (const a of ments?.items?.[0]?.actions ?? [])
+    out.push({
+      k: keyOf("sig", a.text),
+      title: a.text,
+      hint: a.why,
+      source: "mentions",
+      from: "Mentions",
+      href: `${base}/discovery?tab=mentions`,
+      priority: "medium",
     });
 
   const seen = new Set<string>();

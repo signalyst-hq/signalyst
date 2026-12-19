@@ -35,6 +35,30 @@ export async function breakdownTotals(
   return rows.map((r) => ({ label: r.value, value: Number(r.total) }));
 }
 
+/** Daily values of one breakdown, every value, over a date range. */
+export async function breakdownDaily(
+  db: Db,
+  q: { projectId: string; metric: string; dimensionType: string; from: string; to: string },
+) {
+  const rows = await db
+    .select({
+      date: metricsBreakdown.date,
+      label: metricsBreakdown.dimensionValue,
+      value: metricsBreakdown.value,
+    })
+    .from(metricsBreakdown)
+    .where(
+      and(
+        eq(metricsBreakdown.projectId, q.projectId),
+        eq(metricsBreakdown.metric, q.metric),
+        eq(metricsBreakdown.dimensionType, q.dimensionType),
+        gte(metricsBreakdown.date, q.from),
+        lte(metricsBreakdown.date, q.to),
+      ),
+    );
+  return rows.map((r) => ({ date: r.date, label: r.label, value: Number(r.value) }));
+}
+
 export async function listInsights(db: Db, projectId: string, limit = 50) {
   return db
     .select()

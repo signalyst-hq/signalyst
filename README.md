@@ -17,8 +17,8 @@
 </p>
 
 - **Competitors, around the clock.** Signalyst watches your competitors' pricing, launches, hiring, reviews and search, scores you against each one, and turns every move into an action that helps you win the deal.
-- **Your product, end to end.** Analytics, errors and payments lined up, so you see what's working, what's quietly breaking, and what each loose end costs.
-- **Signals from the web.** Where you're listed and where you're missing, whether AI assistants mention you, and what people praise and complain about in your competitors' reviews.
+- **Your product, end to end.** Analytics, errors and payments lined up per feature, so you see what's working, what's quietly breaking, and what each loose end costs.
+- **Signals from the web.** Mentions of you on Hacker News, Reddit, X and Bluesky, your review ratings, where you're listed and missing, and whether AI assistants name you.
 
 Signalyst connects to the tools a small product already uses and has an AI read them together. When you open it you see which numbers moved, the likely reason, and the next three things to do about it.
 
@@ -45,6 +45,8 @@ It runs on your own computer or server. Your data stays in one SQLite file next 
 - **GTM.** A profile of your product, who buys it, and a 90-day go-to-market plan with this week's tasks.
 - **Discovery.** Visitors, Google searches you show up for, where you're listed (Product Hunt, Hacker News, directories) and pages that link to your competitors but not to you.
 - **Competitors.** Signalyst finds them, pulls the same facts for each one as for you (pricing, App Store ratings, open jobs, social accounts, listings, search) and shows where you're ahead or behind. It checks them again every week and lists what changed, with links.
+- **Features.** Your events, pages and errors grouped into the features you'd name (Sign up, Checkout, Search), each with usage, visits, errors, a status and its loose ends.
+- **Mentions.** What people say about you on Hacker News, Reddit, X, Bluesky, blogs and YouTube, your ratings on the App Store, Product Hunt and G2, and the praise, complaints and requests in them.
 - **Site scan.** Speed, SEO basics and a screenshot of your homepage, run when you add a project.
 
 | Actions | Competitors |

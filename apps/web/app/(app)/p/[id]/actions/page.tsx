@@ -1,8 +1,10 @@
 import {
   Ban,
+  Boxes,
   CheckCircle2,
   Globe,
   type LucideIcon,
+  Megaphone,
   Package,
   Rocket,
   ScanSearch,
@@ -23,6 +25,8 @@ const SOURCES: { id: ActionSource; label: string; icon: LucideIcon }[] = [
   { id: "website", label: "Website", icon: ScanSearch },
   { id: "competitors", label: "Competitors", icon: Swords },
   { id: "product", label: "My product", icon: Package },
+  { id: "features", label: "Features", icon: Boxes },
+  { id: "mentions", label: "Mentions", icon: Megaphone },
 ];
 const ICON = Object.fromEntries(SOURCES.map((s) => [s.id, s.icon])) as Record<
   ActionSource,

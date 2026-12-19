@@ -3,6 +3,7 @@
 import type { LucideIcon } from "lucide-react";
 import {
   Bell,
+  Boxes,
   Check,
   ChevronsUpDown,
   DollarSign,
@@ -90,6 +91,12 @@ const GROW: NavItem[] = [
   },
 ];
 const KEEP: NavItem[] = [
+  {
+    path: "/features",
+    label: "Features",
+    icon: Boxes,
+    needs: ["amplitude", "posthog", "sentry", "ga4"],
+  },
   { path: "/revenue", label: "Revenue", icon: DollarSign, needs: ["stripe"], dataPage: true },
   {
     path: "/health",

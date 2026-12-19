@@ -1,4 +1,5 @@
 import { Funnel } from "@/components/growth";
+import { MentionsPanel } from "@/components/mentions-panel";
 import { MetricPage, type MetricPageDef } from "@/components/metric-page";
 import { SectionPage } from "@/components/sections/page";
 import { SiteScanPanel } from "@/components/site-scan";
@@ -10,6 +11,7 @@ const DISCOVERY_TABS = [
   { id: "visitors", label: "Visitors" },
   { id: "search", label: "Search" },
   { id: "visibility", label: "Visibility" },
+  { id: "mentions", label: "Mentions" },
   { id: "scan", label: "Site scan" },
 ] as const;
 
@@ -141,13 +143,15 @@ export async function SectionRoute({
         const tabs = (
           <Tabs base={`/p/${project.id}/discovery`} active={tab} tabs={[...DISCOVERY_TABS]} />
         );
-        if (tab === "scan" || tab === "visibility")
+        if (tab === "scan" || tab === "visibility" || tab === "mentions")
           return (
             <div className="flex flex-col gap-5">
               <PageHeader title={def.label} description={def.purpose} />
               {tabs}
               {tab === "scan" ? (
                 <SiteScanPanel project={project} />
+              ) : tab === "mentions" ? (
+                <MentionsPanel p={project} />
               ) : (
                 <VisibilityPanel p={project} />
               )}

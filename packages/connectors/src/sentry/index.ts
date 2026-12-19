@@ -16,6 +16,12 @@ const configSchema = z.object({
 });
 type SentryConfig = z.infer<typeof configSchema>;
 
+interface Issue {
+  title: string;
+  culprit?: string | null;
+  stats?: Record<string, [number, number][]>;
+}
+
 interface StatsResponse {
   intervals: string[];
   groups: { series: Record<string, number[]> }[];
@@ -31,7 +37,7 @@ async function api<T>(config: SentryConfig, path: string, params: [string, strin
 export const sentryConnector: Connector<SentryConfig> = {
   id: "sentry",
   name: "Sentry",
-  description: "Error counts per day. Counts only, no stack traces.",
+  description: "Error counts per day, and per issue (title and where it happens). No stack traces.",
   fields: [
     {
       key: "host",
@@ -92,6 +98,7 @@ export const sentryConnector: Connector<SentryConfig> = {
       if (!match) throw new Error(`Project “${config.project}” not found in ${config.org}`);
       params.push(["project", match.id]);
     }
+    const projectId = params.find(([k]) => k === "project")?.[1];
     const stats = await api<StatsResponse>(
       config,
       `/organizations/${config.org}/stats_v2/`,
@@ -109,6 +116,35 @@ export const sentryConnector: Connector<SentryConfig> = {
       if (date >= range.from && date <= range.to) {
         yield { type: "metric", metric: "quality.errors", date, value };
       }
+    }
+
+    // Errors per issue for the last 14 days, so they can be tied to a feature.
+    // Sentry only keeps daily issue stats for 14 days; older days have totals only.
+    try {
+      const issues = await api<Issue[]>(config, `/organizations/${config.org}/issues/`, [
+        ["statsPeriod", "14d"],
+        ["groupStatsPeriod", "14d"],
+        ["sort", "freq"],
+        ["limit", "40"],
+        ...(projectId ? ([["project", projectId]] as [string, string][]) : []),
+      ]);
+      for (const issue of issues) {
+        const label = [issue.title, issue.culprit].filter(Boolean).join(" · ").slice(0, 180);
+        for (const [ts, count] of issue.stats?.["14d"] ?? []) {
+          const date = new Date(ts * 1000).toISOString().slice(0, 10);
+          if (count > 0 && date >= range.from && date <= range.to)
+            yield {
+              type: "breakdown",
+              metric: "quality.errors",
+              date,
+              dimensionType: "issue",
+              dimensionValue: label,
+              value: count,
+            };
+        }
+      }
+    } catch {
+      // Issue stats need the event:read scope; totals above still count.
     }
   },
 };

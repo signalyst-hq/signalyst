@@ -569,6 +569,8 @@ export async function refreshGrowthPlanAction(form: FormData): Promise<void> {
   if (what === "profile") await startProductProfile(project);
   if (what === "gtm") await startGtmPlan(project);
   if (what === "visibility") await startVisibility(project);
+  if (what === "features") await (await import("@/lib/ai/features")).startFeatures(project);
+  if (what === "mentions") await (await import("@/lib/ai/mentions")).startMentions(project);
   revalidatePath("/", "layout");
 }
 

@@ -216,7 +216,7 @@ function toApp(a: ItunesApp): AppListing {
 }
 
 /** Apple's public iTunes Search API: rating, rating count, price, last update. */
-async function appStore(ids: string[], name: string, domain: string): Promise<AppListing[]> {
+export async function appStore(ids: string[], name: string, domain: string): Promise<AppListing[]> {
   if (ids.length) {
     const r = await json<{ results: ItunesApp[] }>(
       `https://itunes.apple.com/lookup?id=${ids.slice(0, 4).join(",")}&country=us`,

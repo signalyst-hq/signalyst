@@ -19,12 +19,24 @@ export async function monitorTick() {
     for (const p of all) {
       if (!(await aiStatus(p.workspaceId)).ready) continue;
       await refreshStale(p, 7, 2);
+      await refreshWeekly(p);
     }
   } catch (err) {
     console.error("[signalyst] competitor monitor", err);
   } finally {
     ticking = false;
   }
+}
+
+/** Mentions and features are re-checked once a week, like competitors. */
+async function refreshWeekly(p: typeof schema.projects.$inferSelect) {
+  const week = 7 * 24 * 3600_000;
+  const old = (s: { finishedAt?: string; status: string } | null) =>
+    !s || (s.status !== "running" && Date.now() - Date.parse(s.finishedAt ?? "1970") > week);
+  const { mentionsState, startMentions } = await import("@/lib/ai/mentions");
+  const { featuresState, startFeatures } = await import("@/lib/ai/features");
+  if (p.url && old(await mentionsState(p))) await startMentions(p);
+  if (old(await featuresState(p))) await startFeatures(p);
 }
 
 export function startMonitor() {

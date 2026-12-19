@@ -146,7 +146,13 @@ export function generateDemoMetrics(today = todayIso()) {
   }
 
   // Breakdowns for the last 90 days
-  const breakdowns: Record<string, BreakdownInput[]> = { ga4: [], gsc: [], cloudflare: [] };
+  const breakdowns: Record<string, BreakdownInput[]> = {
+    ga4: [],
+    gsc: [],
+    cloudflare: [],
+    amplitude: [],
+    sentry: [],
+  };
   const visitsByDate = new Map(
     (out.ga4 ?? []).filter((m) => m.metric === "traffic.visits").map((m) => [m.date, m.value]),
   );
@@ -218,6 +224,35 @@ export function generateDemoMetrics(today = todayIso()) {
       ["open source analytics dashboard", 0.05],
       ["how to calculate churn", 0.04],
       ["search console api", 0.03],
+    ]);
+    // Product events per feature, and Sentry errors per issue (for the Features page).
+    const broken = d.ago < DEMO_EVENTS.badDeploy;
+    const signups = visits * 0.027;
+    const active = 880 * (d.weekend ? 0.72 : 1);
+    split("amplitude", "product.events", "event", d.date, 1, [
+      ["signup_started", signups * 1.9],
+      ["signup_completed", signups],
+      ["source_connected", signups * 0.62],
+      ["first_insight_viewed", signups * 0.41],
+      ["brief_opened", active * 0.21],
+      ["insight_opened", active * 0.55],
+      ["action_prompt_copied", active * 0.09],
+      ["ask_ai_sent", active * 0.18],
+      ["competitor_added", active * 0.03],
+      ["checkout_started", signups * 0.06],
+      ["checkout_completed", signups * (broken ? 0.012 : 0.031)],
+      ["report_shared", active * 0.015],
+    ]);
+    split("sentry", "quality.errors", "issue", d.date, 1, [
+      [
+        "TypeError: Cannot read properties of undefined (reading 'priceId') · app/checkout/page",
+        broken ? 610 : 0,
+      ],
+      ["StripeWebhookTimeout: webhook took over 10s · api/stripe/webhook", broken ? 180 : 6],
+      ["ChunkLoadError: Loading chunk 812 failed · app/dashboard", 18],
+      ["ResizeObserver loop completed with undelivered notifications · app/dashboard", 55],
+      ["SyncError: GA4 quota exceeded · jobs/sync-ga4", d.ago % 7 === 0 ? 40 : 4],
+      ["AbortError: Ask AI stream aborted · api/ai/ask", 12],
     ]);
     split("cloudflare", "traffic.visits", "referrer", d.date, visits * 0.93, [
       ["google.com", drop ? 0.27 : 0.33],

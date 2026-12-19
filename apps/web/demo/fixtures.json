@@ -3233,6 +3233,361 @@
     "runIn": "coding agent",
     "prompt": "You are working in the Acme marketing site, a Next.js app at acme.example. Acme is an AI analyst that connects Stripe, GA4, Search Console, Amplitude, Cloudflare and Sentry and writes a weekly brief. The site scan found images with missing or useless alt text. Search the codebase, including MDX blog posts, for img tags and next/image components with no alt, an empty alt on meaningful images, or alt values like 'image' or a file name. For each one, write alt text under 125 characters that says what the image shows, for example 'Acme weekly brief showing MRR up 2.7% and a checkout error alert'. Use alt='' only for purely decorative images such as background shapes. Enable the jsx-a11y alt-text lint rule so new images without alt fail the lint. Then run the build and lint, and give me a table of each file, the old alt and the new alt.",
     "at": "2026-12-19T06:30:00.000Z"
+   },
+   "feat:ahrwor": {
+    "what": "Signups fell because fewer people reach the site. The signup page did not get worse. Most of the lost traffic comes from /blog/stripe-mrr-explained slipping from position 4 to 9 for 'stripe mrr calculation'.",
+    "why": "Search clicks are down 16.3% and signups are down 11.7% to about 190 a week, while the signup rate held steady. Winning back that one ranking is the fastest way to recover signups.",
+    "steps": [
+     "Open Search Console and confirm which query and page lost clicks over the last 28 days.",
+     "Read the top 3 results for 'stripe mrr calculation' and note what they cover that your post does not.",
+     "Rewrite the post with a clear formula, a worked example and current Stripe screenshots.",
+     "Add an updated date and a short FAQ, and link to the post from /pricing and the docs.",
+     "Request reindexing in Search Console and check the position weekly."
+    ],
+    "time": "2 hours",
+    "runIn": "coding agent",
+    "prompt": "You are working on acme.example, a Next.js site for Acme, an AI analyst that explains startup metrics. Our post at /blog/stripe-mrr-explained dropped from position 4 to 9 in Google for 'stripe mrr calculation'. That one slip explains most of our 16.3% fall in search clicks and 11.7% fall in signups. Refresh the post so it can win the ranking back. Find the post source in the repo. Rewrite the intro so the first two sentences answer the question. Then give the exact MRR formula, a worked example with monthly, annual and discounted Stripe subscriptions, and common mistakes such as counting one-off charges or trials. Add a short FAQ with FAQPage structured data and set dateModified to 2026-12-19. Make sure the title and meta description include 'Stripe MRR calculation'. Add internal links to the post from /pricing and the docs home. Keep the URL unchanged. End with a call to action to connect Stripe and get MRR explained by Acme. Show me the diff before committing.",
+    "at": "2026-12-19T06:30:00.000Z"
+   },
+   "feat:3qoejn": {
+    "what": "62% of new users connect a source, but only 41% ever see a first insight. That 21 point drop happens in a step that should be automatic, and right now you cannot see where it happens.",
+    "why": "Connecting a source is the hard part for users, and most of them do it. Signups are already down 11.7%, so losing users after they did that work costs you twice.",
+    "steps": [
+     "Add events for sync started, sync finished, sync failed and first insight shown, each with the source and how long it took.",
+     "Build an Amplitude funnel from source connected to first insight, split by source.",
+     "Compare sync times for users who drop off with those who finish.",
+     "Fix the biggest drop point first."
+    ],
+    "time": "1 hour",
+    "runIn": "coding agent",
+    "prompt": "You are working on Acme (acme.example), a Next.js app that connects Stripe, GA4, Search Console, Amplitude, Cloudflare and Sentry and turns the data into insights. 62% of new users connect a source but only 41% reach a first insight, and we cannot see where the 21 points go. Add Amplitude tracking for that gap. Find where a source connection is saved and where the first insight is rendered. Use the Amplitude SDK already in the codebase to send these events: source_sync_started, source_sync_completed, source_sync_failed (with error_code) and first_insight_viewed. Give every event source_type and user_id, and add duration_ms to completed and failed syncs. Also fire onboarding_waiting_screen_left if the user leaves the page while a sync is still running. Send only event names and these properties, never metric values or customer data. Keep event names in snake_case and add them to our tracking plan file if one exists. Finally, write a short note describing the Amplitude funnel I should build to compare drop-off by source.",
+    "at": "2026-12-19T06:30:00.000Z"
+   },
+   "feat:uovv8x": {
+    "what": "GA4 limits how many API requests each property can make. When Acme hits that limit during a first sync, new GA4 users may sit on an empty screen and never see an insight.",
+    "why": "Only 41% of users reach a first insight, compared with 62% who connect a source. GA4 is a common first connection, so quota errors could explain a large part of that 21 point gap.",
+    "steps": [
+     "Count GA4 quota errors in Sentry over the last 14 days and how many users they hit.",
+     "Limit the first sync to the few reports needed for a first insight.",
+     "Add retries with backoff and spread the remaining requests over time.",
+     "Show a partial insight from the data that arrived instead of an empty screen.",
+     "Track quota errors in Amplitude so you can see whether the fix works."
+    ],
+    "time": "3 hours",
+    "runIn": "coding agent",
+    "prompt": "You are working on Acme (acme.example), a Next.js app that syncs GA4 data through the Google Analytics Data API and writes insights from it. Sentry shows GA4 quota errors during first syncs, and we think they stop new GA4 users from reaching a first insight. Only 41% of users reach one, compared with 62% who connect a source. Find the GA4 sync code and fix quota handling. First, limit the initial sync to the minimum reports needed for a first insight, such as sessions, users and top pages for the last 28 days, and move the rest to a background job. Second, catch RESOURCE_EXHAUSTED and other quota errors, retry with exponential backoff and jitter, and request returnPropertyQuota so we can log the remaining tokens. Third, if the first sync cannot finish, generate a first insight from the data that did arrive and show a clear message that more is loading. Send an Amplitude event ga4_quota_hit with source_type and step. Add tests for the retry logic.",
+    "at": "2026-12-19T06:30:00.000Z"
+   },
+   "feat:8cw00s": {
+    "what": "Find out why users who connected a source never reach a first insight, starting with the GA4 sync errors already in Sentry. Then fix the biggest cause.",
+    "why": "62% of new users connect a source, but only 41% see a first insight. With signups down 11.7%, moving more of your existing users to a first insight is the cheapest win you have.",
+    "steps": [
+     "List Sentry errors from the sync jobs over the last 14 days, grouped by source.",
+     "Match the affected users to the Amplitude group that connected but never saw an insight.",
+     "Fix the top GA4 error, or show a first insight from Stripe alone when GA4 fails.",
+     "Email stalled users once the fix ships so they come back.",
+     "Check the funnel again after one week."
+    ],
+    "time": "half a day",
+    "runIn": "coding agent",
+    "prompt": "You are working on Acme (acme.example), a Next.js app with Stripe, GA4 and other connectors, Sentry for errors and Amplitude for product events. 62% of new users connect a source, but only 41% reach a first insight. Investigate and fix the biggest cause, starting with GA4 sync errors. Use the Sentry issues for the sync jobs from the last 14 days and group them by source and error type. Read the GA4 sync code and explain the top 3 errors in plain words, for example quota limits, missing permissions or empty properties. Then fix the most common one. Also make onboarding more resilient. If one source fails, still generate a first insight from any source that succeeded, such as Stripe MRR, and show the failed source with a clear retry button instead of a spinner. Do not swallow errors silently. Keep reporting them to Sentry with source_type as a tag. Summarize what you found, what you changed and what I should watch in Amplitude next week.",
+    "at": "2026-12-19T06:30:00.000Z"
+   },
+   "feat:1257j3v": {
+    "what": "Stripe webhook calls to Acme are timing out about 180 times a day, up from about 6 before v2.14.0. When a webhook times out, a paid upgrade may never reach the user's account.",
+    "why": "Completed checkouts fell from about 5 to 2 a day after the 2026-12-16 deploy, while checkout starts held. Some of those buyers may have paid and still see the Free plan.",
+    "steps": [
+     "Check failed webhook deliveries since 2026-12-16 in the Stripe dashboard.",
+     "Make the webhook reply to Stripe right away and do the slow work in the background.",
+     "Make handlers safe to run twice by keying them on the Stripe event ID.",
+     "Resend the failed events from Stripe and confirm every paying customer has the right plan.",
+     "Email anyone whose upgrade was delayed."
+    ],
+    "time": "3 hours",
+    "runIn": "coding agent",
+    "prompt": "You are working on Acme (acme.example), a Next.js app that bills through Stripe. Since v2.14.0 shipped on 2026-12-16, Stripe webhook timeouts jumped from about 6 to 180 a day, and completed checkouts fell from about 5 to 2 a day. Find the Stripe webhook route and fix it. The route should verify the signature, store the event and return 200 within a second or two. Move the slow work, such as plan updates, calls to other services and emails, into a background job or queue. Make every handler idempotent by recording the Stripe event ID and skipping events already processed. Check what v2.14.0 changed in this path, including new database calls or a lookup by priceId, since priceId errors are now about 610 a day. Then write a script that lists checkout.session.completed and invoice.paid events since 2026-12-16 and flags customers whose plan in our database does not match Stripe. Do not change any customer data until you have shown me that list.",
+    "at": "2026-12-19T06:30:00.000Z"
+   },
+   "feat:7sg7rp": {
+    "what": "Failed payments jumped from about 1 to 7 a day on the day v2.14.0 shipped. That timing points to the deploy, not to customers' cards.",
+    "why": "Each failure is a Pro customer at $58 a month who may not get billed. MRR is up only 2.7% to $18.4k, and unresolved failures can turn into cancellations.",
+    "steps": [
+     "Pull failed payments since 2026-12-16 from Stripe with their decline codes.",
+     "Check whether they fail inside Stripe or in your code before reaching Stripe, for example because of a bad price ID.",
+     "Fix the cause together with the v2.14.0 checkout fix.",
+     "Retry the failed invoices once the fix is live.",
+     "Send affected customers a short apology and a link to update their payment method if needed."
+    ],
+    "time": "1 hour",
+    "runIn": "coding agent",
+    "prompt": "You are working on Acme (acme.example), a Next.js app that bills through Stripe and reports errors to Sentry. Failed payments rose from about 1 to 7 a day starting 2026-12-16, the day v2.14.0 shipped. Over the same period Sentry shows about 610 priceId errors a day. Find out whether these are the same problem. Write a read-only script using the Stripe API that lists failed payment intents and invoices since 2026-12-16 with customer ID, amount, price ID, decline code and failure message. Compare them with the 15 days before. Separate real card declines from failures caused by our code, such as an archived or wrong price ID, a missing customer or a bad API parameter. Cross-check against the Sentry priceId errors by customer and timestamp. Report the breakdown in a short table. If our code is the cause, propose the fix and a safe plan to retry the affected invoices. Do not retry or change anything in Stripe until I approve.",
+    "at": "2026-12-19T06:30:00.000Z"
+   },
+   "feat:1ak7deu": {
+    "what": "The renewals on 2027-01-01 go through the same Stripe webhook that is now timing out. If it is not fixed by then, renewals for every paying customer could fail or not be recorded.",
+    "why": "Webhook timeouts are at about 180 a day, compared with 6 before v2.14.0. The billing run covers all $18.4k of your MRR at once, so it has the biggest downside of anything this week.",
+    "steps": [
+     "Ship the webhook fix or roll back v2.14.0 by 2026-12-29.",
+     "Use a Stripe test clock to run a renewal for a test customer from start to finish.",
+     "Confirm that invoice.paid and invoice.payment_failed are handled and stay under the timeout.",
+     "Set an alert for webhook failures on 2027-01-01.",
+     "Check Stripe and your database on the morning of the 1st."
+    ],
+    "time": "2 hours",
+    "runIn": "coding agent",
+    "prompt": "You are working on Acme (acme.example), a Next.js app that bills through Stripe. Since v2.14.0 shipped on 2026-12-16, Stripe webhook timeouts went from about 6 to 180 a day. Our monthly billing run on 2027-01-01 sends renewal events for every paying customer, about $18.4k in MRR, through the same webhook. Make sure renewals work before then. Find the webhook handler and list every event type it handles. In Stripe test mode, use a test clock to create test customers on Pro ($58/month) and Team ($149/month) and advance the clock past a renewal. Confirm that invoice.paid, invoice.payment_failed and customer.subscription.updated are each processed once, update our database correctly and respond to Stripe in under 2 seconds. Add an automated test or script that repeats this check. Set up a Sentry alert that fires if webhook errors go above 10 in an hour. Report what passed, what failed and anything that must ship before 2027-01-01.",
+    "at": "2026-12-19T06:30:00.000Z"
+   },
+   "feat:1hj6azw": {
+    "what": "v2.14.0 broke part of checkout. Since it shipped there are about 610 priceId errors a day, webhook timeouts went from 6 to 180 a day, and completed checkouts fell from 5 to 2 a day. Fix it, or roll back the checkout part, well before the billing run on 2027-01-01.",
+    "why": "Checkout starts held, so people still want to buy and the problem is in the code. Errors are up 7 times and failed payments went from 1 to 7 a day, both confirmed by Sentry and Stripe.",
+    "steps": [
+     "Compare v2.14.0 with the previous release for checkout, pricing and webhook code.",
+     "Check that every price ID in the code and environment variables matches an active price in Stripe live mode.",
+     "If the fix is not clear within an hour, roll back the checkout changes.",
+     "Run a real $58 Pro checkout in live mode, then refund it.",
+     "Watch Sentry and Stripe for 24 hours to confirm errors are back to normal."
+    ],
+    "time": "2 hours",
+    "runIn": "coding agent",
+    "prompt": "You are working on Acme (acme.example), a Next.js app that sells Free, Pro ($58/month) and Team ($149/month) plans through Stripe Checkout. Since v2.14.0 shipped on 2026-12-16, Sentry shows about 610 priceId errors a day and Stripe webhook timeouts rose from about 6 to 180 a day. Failed payments rose from about 1 to 7 a day, and completed checkouts fell from about 5 to 2 a day while starts held. Our billing run is on 2027-01-01. Diff v2.14.0 against the previous release for anything touching checkout, pricing config, price IDs, environment variables and the Stripe webhook. Check that every price ID the code uses is active in Stripe live mode. Pro moved from $49 to $58 on 2026-11-29, so the old price may be archived. Propose the smallest fix. If you cannot find a clear root cause in about an hour of work, prepare a revert of only the checkout and webhook changes from v2.14.0. Add a test that creates a checkout session for each paid plan. Do not deploy. Show me the diff and a rollback plan.",
+    "at": "2026-12-19T06:30:00.000Z"
+   },
+   "feat:114nc7p": {
+    "what": "Users who still have the old version open after a deploy can request code files that no longer exist. Next.js then throws a ChunkLoadError and the dashboard may not render.",
+    "why": "Insights are your most used feature, at about 480 opens a day. Even a small share of failures after each deploy adds up, and v2.14.0 shipped only 3 days ago.",
+    "steps": [
+     "Count ChunkLoadError events in Sentry and check whether they spike after each deploy.",
+     "Note which routes and browsers are affected.",
+     "Keep the previous build's files available for a few days after each deploy.",
+     "Add a one-time reload when a chunk fails to load.",
+     "Check Sentry after the next deploy."
+    ],
+    "time": "1 hour",
+    "runIn": "coding agent",
+    "prompt": "You are working on Acme (acme.example), a Next.js app. Sentry shows ChunkLoadError events. We suspect that users who keep a tab open across a deploy request JavaScript chunks from the old build, which no longer exist. The insights dashboard gets about 480 opens a day, so this matters. First, check Sentry for ChunkLoadError and 'Loading chunk failed' events over the last 30 days. Tell me whether they cluster right after deploys such as v2.14.0 on 2026-12-16, which routes they hit and how many users are affected. Then look at how we build and host the app, including Cloudflare caching rules. Recommend how to keep old build assets available for at least 7 days after a deploy, for example by not purging /_next/static or by enabling skew protection if our host supports it. Make the change if it is small and safe. Explain what you did and how to verify it after the next deploy.",
+    "at": "2026-12-19T06:30:00.000Z"
+   },
+   "feat:pnc2sw": {
+    "what": "'ResizeObserver loop' warnings come from the browser, not from a bug in Acme. They fill Sentry and make real problems, like this week's checkout errors, harder to spot.",
+    "why": "Errors are up 7 times since v2.14.0. When harmless noise sits next to real issues, it is easy to miss the one that costs you revenue.",
+    "steps": [
+     "Confirm in Sentry that the ResizeObserver events have no effect on users.",
+     "Add them to the ignore list in the app's Sentry config.",
+     "Leave real errors untouched.",
+     "Check that the issue count drops after the deploy."
+    ],
+    "time": "15 minutes",
+    "runIn": "coding agent",
+    "prompt": "You are working on Acme (acme.example), a Next.js app that reports errors with the Sentry Next.js SDK. Sentry is full of 'ResizeObserver loop completed with undelivered notifications' and 'ResizeObserver loop limit exceeded' events. These are harmless browser warnings, but they crowd out real issues such as the priceId and webhook errors since v2.14.0. Find the client-side Sentry init, likely sentry.client.config.ts or instrumentation-client.ts. Add both messages to ignoreErrors using exact strings or narrow regexes so nothing else gets hidden. Do not change the server or edge configs unless the same events appear there. Also check whether any chart component in the insights dashboard triggers these warnings in a loop, for example by setting state inside a ResizeObserver callback. Tell me if one does, but do not refactor it now. Keep the change small and show me the diff.",
+    "at": "2026-12-19T06:30:00.000Z"
+   },
+   "feat:yqsfeo": {
+    "what": "When a code chunk fails to load after a deploy, reload the page once automatically so the user gets the new version. Insights then load instead of showing a broken screen.",
+    "why": "Insights are opened about 480 times a day and lead to about 80 copied action prompts. A blank dashboard after a deploy breaks the part of Acme people use most.",
+    "steps": [
+     "Add an error boundary around the dashboard that catches ChunkLoadError.",
+     "Reload the page once, using a flag in sessionStorage to stop reload loops.",
+     "If it still fails, show a short message with a reload button.",
+     "Record each reload in Sentry as a breadcrumb, not as an error.",
+     "Test it by deploying a new build while an old tab is open."
+    ],
+    "time": "1 hour",
+    "runIn": "coding agent",
+    "prompt": "You are working on Acme (acme.example), a Next.js app whose insights dashboard gets about 480 opens a day. After deploys, some users hit ChunkLoadError because their open tab requests JavaScript chunks from the previous build. Add a reload fallback. Use the app's error boundaries, such as app/error.tsx and app/global-error.tsx if we use the App Router. Also handle unhandled promise rejections from dynamic imports. When the error is a ChunkLoadError or has a message like 'Loading chunk' or 'Failed to fetch dynamically imported module', reload the page once. Store a timestamp in sessionStorage so we never reload more than once in 60 seconds. If it fails again, show a simple message, 'Acme was just updated. Reload to continue.', with a button. Add a Sentry breadcrumb for each automatic reload, and still capture the error if the reload does not fix it. Add a test for the reload guard logic.",
+    "at": "2026-12-19T06:30:00.000Z"
+   },
+   "feat:jf89y0": {
+    "what": "About 12 Ask AI answers stop mid-stream each day. You cannot tell yet whether users are closing the tab or the server is cutting off long answers.",
+    "why": "That is about 7% of 160 questions a day. If these are timeouts, users get broken answers to their hardest questions. If they are users leaving, it may be fine.",
+    "steps": [
+     "Export aborted requests on api/ai/ask from your logs or Sentry, with duration and answer length.",
+     "Compare the durations with your hosting function timeout.",
+     "Check whether aborts bunch up near one duration, which would point to a timeout.",
+     "Check whether the same users ask again right after an abort.",
+     "Decide whether to add abort logging or raise the timeout."
+    ],
+    "time": "30 minutes",
+    "runIn": "chat assistant",
+    "prompt": "You are helping me analyze Ask AI in Acme, an AI analyst that explains startup metrics. Users ask about 160 questions a day through our api/ai/ask streaming endpoint. About 12 answers a day abort mid-stream, roughly 7%. I do not know whether these are users leaving or server timeouts on long answers. I will paste an export of aborted and completed requests from the last 14 days. Each row has a timestamp, a hashed user ID, duration in seconds, tokens streamed and whether the user asked another question within 2 minutes. I will also tell you our function timeout on the hosting platform. Compare the duration distribution of aborted and completed requests, check whether aborts cluster near the timeout, and estimate what share look like timeouts and what share look like user exits. Explain the answer in plain words with one short table. Then tell me which fix to try first and what to log so the next check is certain.",
+    "at": "2026-12-19T06:30:00.000Z"
+   },
+   "feat:1yukmm5": {
+    "what": "Nothing in Amplitude tells you whether an Ask AI answer helped. Add a simple thumbs up or down and track what users do right after an answer.",
+    "why": "About 160 questions a day go through Ask AI. You know the answers were delivered, but not whether they were useful, so you cannot tell whether changes make it better.",
+    "steps": [
+     "Add thumbs up and down buttons under each finished answer.",
+     "Send an Amplitude event with the rating.",
+     "Also track copies, follow-up questions and clicks on linked charts.",
+     "Build a weekly chart of the share of answers rated helpful.",
+     "Read thumbs down answers each week to find weak spots."
+    ],
+    "time": "2 hours",
+    "runIn": "coding agent",
+    "prompt": "You are working on Acme (acme.example), a Next.js app with an Ask AI feature backed by api/ai/ask. It gets about 160 questions a day, but no event shows whether an answer helped. Add lightweight feedback and outcome tracking with the Amplitude SDK already in the codebase. Under each completed answer, add small thumbs up and thumbs down buttons. On thumbs down, show an optional one-line text box. Send ask_ai_answer_rated with answer_id, rating, answer_length_tokens and question_category if we have one. Also send ask_ai_answer_copied, ask_ai_followup_asked when a follow-up comes within 5 minutes of an answer, and ask_ai_link_opened when a user clicks a chart or insight link in an answer. Never send question or answer text to Amplitude. Store ratings and optional comments in our own database, linked to answer_id, so we can review them. Keep the UI quiet and accessible, with aria labels. Show me the diff.",
+    "at": "2026-12-19T06:30:00.000Z"
+   },
+   "feat:krrel7": {
+    "what": "Log why each api/ai/ask stream ends early: the user cancelled, the server hit a timeout, or the model call failed. Then the 7% abort rate is no longer a guess.",
+    "why": "About 12 of 160 answers a day abort mid-stream. Each cause needs a different fix, so you need to separate them before changing anything.",
+    "steps": [
+     "Listen for the request abort signal to catch user cancels.",
+     "Track elapsed time to record when the server gets close to its time limit.",
+     "Catch model and network errors separately.",
+     "Log one event per aborted answer with the reason and duration.",
+     "Check the split after a week."
+    ],
+    "time": "1 hour",
+    "runIn": "coding agent",
+    "prompt": "You are working on Acme (acme.example), a Next.js app whose Ask AI feature streams answers from the api/ai/ask route. About 12 of roughly 160 answers a day abort mid-stream, and we cannot tell user cancels from timeouts. Instrument the route. Use request.signal to detect when the client disconnects, and mark the reason as user_cancel. Track elapsed time against the route's maxDuration, and mark the reason as server_timeout if we get cut off or stop near the limit. Catch errors from the model provider and from the stream separately, as model_error and stream_error. For every stream that does not complete, log one structured line and send a Sentry breadcrumb or message with abort_reason, elapsed_ms, tokens_streamed and answer_id. When possible, also send an Amplitude event ask_ai_answer_aborted from the client with the same fields. Do not log question or answer text. Add a unit test for the reason classification and show me the diff.",
+    "at": "2026-12-19T06:30:00.000Z"
+   },
+   "feat:uktd56": {
+    "what": "Competitor tracking does not appear in signup or on the main dashboard, so most users never find it. Only about 25 competitors are added a day, against about 480 insights opened.",
+    "why": "This week's brief shows what it can do: it caught both Metricly's price cut and Growthboard's compare page. Users who never add a competitor miss news like that about their own market.",
+    "steps": [
+     "Add a Competitors card to the dashboard, with an empty state that explains what it watches.",
+     "Invite users with no competitors to add one in their first weekly brief.",
+     "Add a link in the main navigation if there is room.",
+     "Track which entry point each new competitor comes from."
+    ],
+    "time": "2 hours",
+    "runIn": "coding agent",
+    "prompt": "You are working on Acme (acme.example), a Next.js app with a competitor tracking feature. Only about 25 competitors are added a day, against about 480 insights opened, because the feature does not appear in onboarding or on the main dashboard. Make it easier to find. Add a Competitors card to the main dashboard. When the user has no competitors, show an empty state that says what Acme watches, such as pricing changes, launches, comparison pages and hiring, with a button to add one. In the first weekly brief for users with no competitors, add a short section inviting them to add one. Add a link in the main navigation if there is room. Send an Amplitude event competitor_added with a source property set to dashboard_card, brief, nav or settings, so we can see which entry point works. Reuse existing components and styles. Show me the diff and screenshots of the empty state.",
+    "at": "2026-12-19T06:30:00.000Z"
+   },
+   "feat:vin8y2": {
+    "what": "Use this week's real examples to show users why competitor tracking matters. Metricly cut its Pro plan from $49 to $29 and Growthboard published an 'Acme vs Growthboard' page, and Acme caught both.",
+    "why": "Only about 25 competitors are added a day. Concrete stories from your own brief explain the feature better than a feature list.",
+    "steps": [
+     "Write a short email and changelog post built around both examples.",
+     "Explain in one line what each change would mean for a user's business.",
+     "Add a button that opens competitor setup.",
+     "Send it to active users who have not added a competitor."
+    ],
+    "time": "45 minutes",
+    "runIn": "chat assistant",
+    "prompt": "You are helping me write a short email and changelog post for Acme (acme.example), an AI analyst that explains a startup's metrics and writes a weekly brief. Our competitor tracking feature is underused: about 25 competitors are added a day, against about 480 insights opened. This week it caught two useful things about our own market. Metricly (metricly.example) cut its Pro plan from $49 to $29 on 2026-12-03, and our trials dipped the same week. Growthboard (growthboard.example) published an 'Acme vs Growthboard' page on 2026-12-14 that now ranks for searches of our name. Write an email of under 150 words to active users who have not added a competitor, with a clear subject line and one button to add a competitor. Then write a changelog post of about 200 words that tells the same story. Use plain, friendly language with no hype, no emoji and no em dashes. Do not disparage Metricly or Growthboard. Just state what happened.",
+    "at": "2026-12-19T06:30:00.000Z"
+   },
+   "feat:1mthjpp": {
+    "what": "Ask users to add one competitor right after they see their first insight. That is when they trust Acme most and are most likely to say yes.",
+    "why": "Only about 25 competitors are added a day, against about 480 insights opened. This week's Metricly and Growthboard news shows what users miss when they skip it.",
+    "steps": [
+     "Show a small prompt under the first insight asking for one competitor's website.",
+     "Let users skip it in one click.",
+     "Track when the prompt is shown, used or skipped in Amplitude.",
+     "After two weeks, compare competitor adoption for new users with the weeks before."
+    ],
+    "time": "2 hours",
+    "runIn": "coding agent",
+    "prompt": "You are working on Acme (acme.example), a Next.js app that writes insights from a user's Stripe, GA4 and other data. Only about 25 competitors are added a day, against about 480 insights opened. Add a prompt that asks new users to add one competitor right after they see their first insight. Find where first_insight_viewed fires or where the first insight renders. Below it, show a small inline card that says 'Want to know when a competitor changes prices or launches something? Add one website.' Include a URL input, an Add button and a Skip link. Show the card once per user and never again after they add or skip. Validate the URL, then call our existing function for adding a competitor. Send the Amplitude events competitor_prompt_shown, competitor_prompt_added and competitor_prompt_skipped. Do not block access to the dashboard. Match existing styles, keep it accessible and show me the diff.",
+    "at": "2026-12-19T06:30:00.000Z"
+   },
+   "feat:2s160i": {
+    "what": "The Team plan at $149 a month is sold on sharing, but only about 13 reports are shared a day. If people do not share, they have little reason to move up from Pro.",
+    "why": "About 480 insights are opened a day and only 13 shares follow. Team upgrades currently depend on a feature most users have never tried.",
+    "steps": [
+     "List what Team includes beyond Pro and how many Team customers you have.",
+     "Ask 3 to 5 Pro customers with teammates how they pass insights around today.",
+     "Decide whether sharing or something else, like Slack delivery, is the real reason to upgrade.",
+     "Rewrite the Team section on /pricing around that reason.",
+     "Check again after the share button ships."
+    ],
+    "time": "1 hour",
+    "runIn": "chat assistant",
+    "prompt": "You are helping me rethink the Team plan for Acme (acme.example), an AI analyst that connects Stripe, GA4, Search Console, Amplitude, Cloudflare and Sentry and writes a weekly brief. Our plans are Free, Pro at $58/month and Team at $149/month. Team is pitched mostly on sharing reports with teammates, but only about 13 reports are shared a day, against about 480 insights opened. I want to know whether sharing can carry the Team plan. Help me with three things. First, write 5 short interview questions for Pro customers who have teammates, to learn how they pass insights around today. Second, list other reasons a team might pay $149, such as Slack delivery of the brief, which users have asked for 5 times, and rank them by likely value. Third, draft a new Team section for /pricing of under 80 words based on the strongest reason. Write plainly, with no hype, no emoji and no em dashes.",
+    "at": "2026-12-19T06:30:00.000Z"
+   },
+   "feat:w2d2ph": {
+    "what": "Shared reports may be bringing new people to Acme, but nothing tracks it. Add a source tag to share links and record the views and signups they bring.",
+    "why": "Only about 13 reports are shared a day, so you need to know whether a share is worth encouraging. If shared reports bring signups, they could help make up for the 11.7% signup drop.",
+    "steps": [
+     "Add a ref parameter and an anonymous share ID to every share link.",
+     "Log a view event when someone opens a shared report.",
+     "Carry the share ID through to signup and save it on the new account.",
+     "Build an Amplitude funnel from shared report viewed to signup.",
+     "Check it after two weeks."
+    ],
+    "time": "2 hours",
+    "runIn": "coding agent",
+    "prompt": "You are working on Acme (acme.example), a Next.js app where users can share reports by link. About 13 reports are shared a day, and we do not know whether shared reports bring new signups. Add attribution. Find where share links are created and add ref=share plus a short opaque share_id to the URL. Never put an email or user name in the link. When a shared report page loads, send an Amplitude event shared_report_viewed with share_id, report_type and whether the viewer is logged in. Save share_id in a first-party cookie for 30 days. At signup, read that cookie, store referred_by_share_id on the new account, and send signup_completed with acquisition_source set to shared_report. At the bottom of shared reports, add a small 'Made with Acme. Try it free' link that keeps the ref parameter. Make sure existing UTM parameters are not lost. Show me the diff and the Amplitude funnel I should build.",
+    "at": "2026-12-19T06:30:00.000Z"
+   },
+   "feat:3zit67": {
+    "what": "Put a share button on the weekly brief, which users already read every week, and track how often shared briefs are viewed. Today only about 13 reports are shared a day.",
+    "why": "About 480 insights are opened a day but only 13 reports are shared, and the Team plan at $149/month leans on sharing. The weekly brief is the easiest thing to forward to a cofounder or investor.",
+    "steps": [
+     "Add a Share button on the brief page and in the brief email.",
+     "Create a read-only link that shows percentage changes instead of exact revenue unless the user chooses otherwise.",
+     "Track share created and shared brief viewed in Amplitude.",
+     "Show the sharer how many times the brief was viewed.",
+     "Check share counts after two briefs."
+    ],
+    "time": "half a day",
+    "runIn": "coding agent",
+    "prompt": "You are working on Acme (acme.example), a Next.js app that writes a weekly brief for each user from their Stripe, GA4 and other data. Only about 13 reports are shared a day, against about 480 insights opened, and the Team plan at $149/month depends on sharing. Add a Share button to the weekly brief, both on the brief page and in the brief email. It should create a read-only public link with an unguessable token. Before creating the link, let the user choose whether to include exact revenue figures or show only percentage changes, defaulting to percentages. Let users revoke a link. Send the Amplitude event brief_share_created with include_revenue, and send shared_brief_viewed with share_id on each view, deduplicated per visitor per day. Show the sharer a simple view count on the brief. Reuse existing report sharing code if there is any. Add tests for token access and revocation, and show me the diff.",
+    "at": "2026-12-19T06:30:00.000Z"
+   },
+   "sig:1cxghfg": {
+    "what": "Three people on r/SaaS say their Acme upgrade failed this week. Once the checkout fix is live, reply in the thread with what broke, that it is fixed and how to get help.",
+    "why": "The complaints match the v2.14.0 checkout errors, when completed checkouts fell from about 5 to 2 a day. A public complaint left unanswered gives future buyers a reason to distrust your billing.",
+    "steps": [
+     "Wait until the checkout fix is live and confirmed in Stripe.",
+     "Check whether each person's upgrade went through, and fix their account if it did not.",
+     "Post one reply that names the problem, the fix and the date.",
+     "Offer anyone affected a free month or a direct way to reach you.",
+     "Check the thread again in two days."
+    ],
+    "time": "20 minutes",
+    "runIn": "chat assistant",
+    "prompt": "You are helping me write a public reply in a Reddit thread on r/SaaS for Acme (acme.example), an AI analyst that explains a startup's metrics. Three people in the thread said their upgrade failed this week. The cause was v2.14.0, a release we shipped on 2026-12-16 that broke part of checkout and delayed some Stripe webhooks, so some upgrades did not apply. We have now fixed it and checked every affected account. Write a reply of under 120 words from me as one of the two founders. Own the mistake plainly, explain what broke in non-technical words, confirm it is fixed and say that anyone affected already has their plan active. Offer one free month and a way to reach us through acme.example/support. No marketing, no emoji, no em dashes and nothing defensive. Also give me a shorter two-sentence version I can send to each person directly.",
+    "at": "2026-12-19T06:30:00.000Z"
+   },
+   "sig:ohwljg": {
+    "what": "Ask your happiest Pro customers to leave a G2 review until you reach 20. You have 9 reviews at 4.5 stars today.",
+    "why": "Buyers comparing Acme with Metricly and Growthboard check G2, and Metricly's Pro plan now costs $29 against your $58. More reviews help justify the higher price, and 20 makes a listing look established.",
+    "steps": [
+     "Pick Pro customers who have been active for at least 3 weeks and open the weekly brief most weeks.",
+     "Send a short personal email to about 5 people a day rather than a mass email.",
+     "Link straight to the G2 review page.",
+     "Thank each reviewer and reply to every review on G2.",
+     "Track the count each week until you reach 20."
+    ],
+    "time": "1 hour",
+    "runIn": "chat assistant",
+    "prompt": "You are helping me get more G2 reviews for Acme (acme.example), an AI analyst that connects Stripe, GA4 and other tools and writes a weekly brief. We have 9 G2 reviews at 4.5 stars and want 20. Buyers comparing us with Metricly and Growthboard look at G2. Metricly just cut its Pro plan to $29 while ours is $58, so reviews need to show why Acme is worth it. Write a short personal email of under 100 words that I can send to happy Pro customers as a founder. It should ask for an honest review and link to https://www.g2.com/products/acme-example/reviews. Suggest two things they could mention, such as a specific insight that helped them. Then write one gentle follow-up to send 5 days later. Give me simple rules for picking who to ask, such as being active for at least 3 weeks and opening the brief most weeks. Do not offer payment or gifts for reviews. No emoji and no em dashes.",
+    "at": "2026-12-19T06:30:00.000Z"
+   },
+   "sig:3fwv7u": {
+    "what": "Send the weekly brief to a Slack channel as well as by email. It is your most requested feature, asked for 5 times since launch, including on X this week.",
+    "why": "On many teams only one person reads the email. A Slack digest puts the brief where the whole team sees it, which also supports the Team plan at $149/month.",
+    "steps": [
+     "Add Slack as a delivery option using Slack OAuth.",
+     "Let the user pick a channel when they connect.",
+     "Post a short version of the brief with a link to the full one.",
+     "Send a test message when Slack is connected.",
+     "Track Slack connections and brief posts in Amplitude."
+    ],
+    "time": "1 day",
+    "runIn": "coding agent",
+    "prompt": "You are working on Acme (acme.example), a Next.js app that writes a weekly brief from a user's Stripe, GA4, Search Console, Amplitude, Cloudflare and Sentry data and emails it. Users have asked for the brief in Slack 5 times since launch. Build a Slack digest. Use Slack OAuth with the incoming-webhook scope so users pick a channel during install, and store the token encrypted. Add a Slack section in settings with Connect, the channel name, a Send test button and Disconnect. When the weekly brief is generated, post a short Block Kit message with the headline, the What changed bullets, the top item from What to do, and a View full brief button that links to the brief on acme.example. Handle revoked tokens and Slack errors without breaking email delivery, and report failures to Sentry. Send the Amplitude events slack_connected and slack_brief_posted. If plan checks exist, limit the feature to Pro and Team. Add tests and show me the diff.",
+    "at": "2026-12-19T06:30:00.000Z"
+   },
+   "sig:1d1o6r7": {
+    "what": "Write one docs page that explains whether Acme can be self-hosted, where data is stored and what options EU customers have. Link to it whenever the question comes up.",
+    "why": "The question came up on Hacker News at launch and again, with GDPR, on r/startups. A clear page saves you writing the same reply each time and helps EU buyers decide without a call.",
+    "steps": [
+     "List the facts: hosting provider, regions, what data you store and for how long.",
+     "Say plainly whether self-hosting is offered, planned or not planned.",
+     "Cover the GDPR basics: the DPA, subprocessors and how to delete data.",
+     "Publish the page in the docs and link to it from /pricing and the footer.",
+     "Reply to the r/startups thread with the link."
+    ],
+    "time": "2 hours",
+    "runIn": "coding agent",
+    "prompt": "You are working on the docs for Acme (acme.example), a Next.js app that connects Stripe, GA4, Search Console, Amplitude, Cloudflare and Sentry and writes insights. Users asked about self-hosting on Hacker News at launch and asked again, along with GDPR questions, on r/startups. Add a docs page at /docs/hosting-and-data titled 'Hosting, data storage and self-hosting'. Find where the docs pages live and follow the same format. Cover whether Acme can be self-hosted, where the app and database run, which data we store from each connector and for how long, and whether we keep raw data or only aggregates. Also cover how to delete data, encryption, our subprocessors and how EU customers can get a DPA. Check the codebase and config for facts you can confirm, such as the database region and retention jobs. Where you cannot confirm something, write a clear [CONFIRM: ...] placeholder instead of guessing. Keep the page plain and short. Link it from /pricing and the footer, and show me the diff.",
+    "at": "2026-12-19T06:30:00.000Z"
    }
   },
   "done:{pid}": [
@@ -3241,7 +3596,361 @@
   ],
   "ignored:{pid}": [
    "gap:o890cm"
-  ]
+  ],
+  "features:{pid}": {
+   "status": "done",
+   "startedAt": "2026-12-19T06:00:00.000Z",
+   "finishedAt": "2026-12-19T06:02:00.000Z",
+   "items": [
+    {
+     "name": "Sign up and onboarding",
+     "what": "Create an account, connect a source, see a first insight.",
+     "events": [
+      "signup_started",
+      "signup_completed",
+      "source_connected",
+      "first_insight_viewed"
+     ],
+     "pages": [
+      "/",
+      "/docs/getting-started",
+      "/integrations/*",
+      "/blog/*"
+     ],
+     "errors": [
+      "SyncError: GA4 quota exceeded · jobs/sync-ga4"
+     ],
+     "goal": "Get every new user to a first insight on day one",
+     "status": "watch",
+     "summary": "About 190 signups a week, down 11.7%. 52% finish signup, 62% connect a source, only 41% reach a first insight.",
+     "looseEnds": [
+      "Fewer visitors since /blog/stripe-mrr-explained dropped from position 4 to 9.",
+      "21 points lost between connecting a source and seeing a first insight.",
+      "GA4 quota errors may stop new GA4 users from getting a first insight."
+     ],
+     "action": "Find why connected users stall before a first insight, starting with GA4 sync errors."
+    },
+    {
+     "name": "Checkout",
+     "what": "Upgrade from Free to Pro or Team through Stripe.",
+     "events": [
+      "checkout_started",
+      "checkout_completed"
+     ],
+     "pages": [
+      "/pricing"
+     ],
+     "errors": [
+      "TypeError: Cannot read properties of undefined (reading 'priceId') · app/checkout/page",
+      "StripeWebhookTimeout: webhook took over 10s · api/stripe/webhook"
+     ],
+     "goal": "Turn checkout starts into paid plans",
+     "status": "broken",
+     "summary": "Completed checkouts fell from about 5 to 2 a day since v2.14.0 shipped 3 days ago. Starts held. priceId error: 610 a day.",
+     "looseEnds": [
+      "Webhook timeouts jumped from about 6 to 180 a day, so some upgrades may not apply.",
+      "Failed payments rose from about 1 to 7 a day at the same time.",
+      "The billing run on the 1st goes through the same webhook."
+     ],
+     "action": "Fix or roll back the v2.14.0 checkout change before the billing run on the 1st."
+    },
+    {
+     "name": "Insights and weekly brief",
+     "what": "Explains what changed in your metrics and sends a weekly brief.",
+     "events": [
+      "insight_opened",
+      "brief_opened",
+      "action_prompt_copied"
+     ],
+     "pages": [
+      "/",
+      "/changelog"
+     ],
+     "errors": [
+      "ChunkLoadError: Loading chunk 812 failed · app/dashboard",
+      "ResizeObserver loop completed with undelivered notifications · app/dashboard"
+     ],
+     "goal": "Users open insights and act on them every week",
+     "status": "healthy",
+     "summary": "Most used feature: about 480 insights opened a day. About 80 action prompts copied a day, so 1 in 6 leads to action.",
+     "looseEnds": [
+      "ChunkLoadError may hide the dashboard for some users right after a deploy.",
+      "ResizeObserver warnings are harmless but crowd out real errors in Sentry."
+     ],
+     "action": "Add a reload fallback for ChunkLoadError so insights always load after deploys."
+    },
+    {
+     "name": "Ask AI",
+     "what": "Ask questions about your metrics in plain English.",
+     "events": [
+      "ask_ai_sent"
+     ],
+     "pages": [
+      "/",
+      "/docs/getting-started"
+     ],
+     "errors": [
+      "AbortError: Ask AI stream aborted · api/ai/ask"
+     ],
+     "goal": "Answer metric questions without users leaving Acme",
+     "status": "healthy",
+     "summary": "About 160 questions a day. About 12 answers abort mid-stream daily, roughly 7%, so most arrive in full.",
+     "looseEnds": [
+      "Unclear if aborts are users leaving or timeouts on long answers.",
+      "No event shows whether an answer actually helped."
+     ],
+     "action": "Log the abort reason on api/ai/ask to split user cancels from timeouts."
+    },
+    {
+     "name": "Competitor tracking",
+     "what": "Watch competitor pricing, launches and pages in your brief.",
+     "events": [
+      "competitor_added"
+     ],
+     "pages": [
+      "/compare/*",
+      "/pricing"
+     ],
+     "errors": [],
+     "goal": "Every active account tracks at least one competitor",
+     "status": "watch",
+     "summary": "Only about 25 competitors added a day versus 480 insights opened. Low adoption, though this week's brief shows its value.",
+     "looseEnds": [
+      "Not part of onboarding, so most users never find it.",
+      "Metricly's $29 Pro and Growthboard's compare page show why it matters now."
+     ],
+     "action": "Prompt users to add one competitor right after their first insight."
+    },
+    {
+     "name": "Sharing",
+     "what": "Share a brief or report with teammates or investors.",
+     "events": [
+      "report_shared"
+     ],
+     "pages": [
+      "/pricing"
+     ],
+     "errors": [],
+     "goal": "Shared briefs bring in teammates and new signups",
+     "status": "unused",
+     "summary": "About 13 reports shared a day against 480 insights opened. Almost nobody uses it.",
+     "looseEnds": [
+      "The Team plan at $149/month leans on sharing, so low use may hold back upgrades.",
+      "No tracking yet on whether shared reports bring signups."
+     ],
+     "action": "Add a share button to the weekly brief and track views of shared reports."
+    }
+   ]
+  },
+  "mentions:{pid}": {
+   "status": "done",
+   "startedAt": "2026-12-19T06:00:00.000Z",
+   "finishedAt": "2026-12-19T06:02:00.000Z",
+   "items": [
+    {
+     "checkedAt": "2026-12-18T09:00:00.000Z",
+     "summary": "Most people talking about Acme like the weekly brief and the plain-English explanations, and launch feedback on Hacker News and Product Hunt was strong. The new negatives are checkout errors this week and the Pro price rising from $49 to $58, which some now compare with Metricly's $29 plan.",
+     "mood": {
+      "positive": 7,
+      "neutral": 4,
+      "negative": 3
+     },
+     "mentions": [
+      {
+       "source": "Reddit r/SaaS",
+       "url": "https://www.reddit.com/r/SaaS/",
+       "title": "Anyone else getting card errors upgrading to Acme Pro?",
+       "snippet": "Tried to upgrade to Pro twice yesterday and the checkout failed both times with a generic error. My card works everywhere else. Two others in the thread said the same thing happened to them this week.",
+       "date": "2026-12-18T07:40:00Z",
+       "sentiment": "negative",
+       "kind": "complaint",
+       "proof": "search"
+      },
+      {
+       "source": "Bluesky",
+       "url": "https://bsky.app/",
+       "title": "Monday brief caught my search drop",
+       "snippet": "Acme's Monday brief told me signups fell because one blog post dropped off page one, and named the exact search term. It took me two minutes to read. My old dashboard would have shown a red line and nothing else.",
+       "date": "2026-12-17T15:12:00Z",
+       "sentiment": "positive",
+       "kind": "praise",
+       "proof": "api"
+      },
+      {
+       "source": "X",
+       "url": "https://x.com/",
+       "title": "Please send the Acme brief to Slack",
+       "snippet": "Really like the Acme weekly brief, but my cofounder never opens email. If it posted to a Slack channel on Monday morning we would both actually read it.",
+       "date": "2026-12-15T18:05:00Z",
+       "sentiment": "neutral",
+       "kind": "request",
+       "proof": "search"
+      },
+      {
+       "source": "Reddit r/startups",
+       "url": "https://www.reddit.com/r/startups/",
+       "title": "Is Acme GDPR friendly? Where is the data stored?",
+       "snippet": "Looking at Acme for our EU customers. Does it store raw GA4 and Stripe data or just summaries? Is there a DPA, and can we pick an EU region? Could not find this on their site.",
+       "date": "2026-12-12T10:30:00Z",
+       "sentiment": "neutral",
+       "kind": "question",
+       "proof": "search"
+      },
+      {
+       "source": "Founder Notes newsletter",
+       "url": "https://foundernotes.example/issues/48-tools-we-actually-use",
+       "title": "Tools we actually use: Acme",
+       "snippet": "Acme replaced our Friday metrics meeting. It reads Stripe, GA4 and Search Console and writes a short note in plain English about what changed and why. The suggested next steps are specific enough to act on the same day.",
+       "date": "2026-12-08T13:00:00Z",
+       "sentiment": "positive",
+       "kind": "praise",
+       "proof": "verified"
+      },
+      {
+       "source": "Reddit r/SaaS",
+       "url": "https://www.reddit.com/r/SaaS/",
+       "title": "Acme raised Pro from $49 to $58",
+       "snippet": "Got the email that Acme Pro is now $58. I still like the product, but Metricly just dropped to $29 and now has AI insights too. Hard to justify almost double without a clearer reason.",
+       "date": "2026-12-03T21:15:00Z",
+       "sentiment": "negative",
+       "kind": "complaint",
+       "proof": "search"
+      },
+      {
+       "source": "Bluesky",
+       "url": "https://bsky.app/",
+       "title": "Acme plus Mixpanel would be perfect",
+       "snippet": "Been using Acme for three weeks and the briefs are great. Only thing missing for us is a Mixpanel connector, since all our product events live there.",
+       "date": "2026-11-30T16:45:00Z",
+       "sentiment": "positive",
+       "kind": "request",
+       "proof": "api"
+      },
+      {
+       "source": "YouTube",
+       "url": "https://www.youtube.com/",
+       "title": "I let an AI analyst run my startup metrics for a week",
+       "snippet": "Walkthrough of connecting Stripe, GA4 and Sentry to Acme. The best part was the fix prompt: it found a slow checkout page and gave me a prompt I pasted straight into my coding agent.",
+       "date": "2026-11-26T17:00:00Z",
+       "sentiment": "positive",
+       "kind": "praise",
+       "proof": "search"
+      },
+      {
+       "source": "Acme Review Blog",
+       "url": "https://acme-review-blog.example/acme-review",
+       "title": "Acme review: a weekly analyst for small SaaS teams",
+       "snippet": "Setup took ten minutes and the first brief arrived the next morning. The writing is plain and short, and every claim links back to the source chart. Worth it for teams without a data person.",
+       "date": "2026-11-21T09:00:00Z",
+       "sentiment": "positive",
+       "kind": "praise",
+       "proof": "verified"
+      },
+      {
+       "source": "X",
+       "url": "https://x.com/",
+       "title": "Acme's fix prompts save me an hour a week",
+       "snippet": "Acme flagged a spike in Sentry errors on our signup form and wrote a prompt for my coding agent with the file, the error and the likely cause. Fixed before lunch.",
+       "date": "2026-11-18T20:20:00Z",
+       "sentiment": "positive",
+       "kind": "praise",
+       "proof": "search"
+      },
+      {
+       "source": "Hacker News",
+       "url": "https://news.ycombinator.com/show",
+       "title": "Comment on Show HN: Acme",
+       "snippet": "We would pay for Pro today if two of us could share one workspace. Right now it looks like a single login per account. Are team seats coming below the Team plan?",
+       "date": "2026-11-10T08:10:00Z",
+       "sentiment": "neutral",
+       "kind": "request",
+       "proof": "api"
+      },
+      {
+       "source": "Hacker News",
+       "url": "https://news.ycombinator.com/show",
+       "title": "Comment on Show HN: Acme",
+       "snippet": "Tried it and the briefs are good, but we use PostHog for session data and there is no way to bring it in. Without that it can tell me signups fell but not where people got stuck.",
+       "date": "2026-11-09T19:02:00Z",
+       "sentiment": "negative",
+       "kind": "complaint",
+       "proof": "api"
+      },
+      {
+       "source": "Hacker News",
+       "url": "https://news.ycombinator.com/show",
+       "title": "Comment on Show HN: Acme",
+       "snippet": "Looks useful. Is there a self-hosted version, or at least a way to run the analysis without sending Stripe data to your servers?",
+       "date": "2026-11-09T16:48:00Z",
+       "sentiment": "neutral",
+       "kind": "question",
+       "proof": "api"
+      },
+      {
+       "source": "Hacker News",
+       "url": "https://news.ycombinator.com/show",
+       "title": "Show HN: Acme, an AI analyst that explains your startup's metrics",
+       "snippet": "We built Acme because we kept staring at dashboards without knowing what changed. It connects Stripe, GA4, Search Console, Amplitude, Cloudflare and Sentry and writes one short brief a week. 312 points, with most comments asking for more connectors.",
+       "date": "2026-11-09T15:00:00Z",
+       "sentiment": "positive",
+       "kind": "mention",
+       "proof": "api"
+      }
+     ],
+     "reviews": [
+      {
+       "site": "Product Hunt",
+       "rating": 4.8,
+       "count": 61,
+       "url": "https://www.producthunt.com/products/acme-example",
+       "proof": "search"
+      },
+      {
+       "site": "G2",
+       "rating": 4.5,
+       "count": 9,
+       "url": "https://www.g2.com/products/acme-example",
+       "proof": "search"
+      }
+     ],
+     "praise": [
+      "The weekly brief is short and worth reading",
+      "Plain-English explanations instead of more charts",
+      "Fix prompts you can paste into a coding agent",
+      "Quick setup with Stripe and GA4"
+     ],
+     "complaints": [
+      "Checkout errors when upgrading this week",
+      "Pro went up from $49 to $58 while Metricly dropped to $29",
+      "No PostHog session data"
+     ],
+     "requests": [
+      "Send the weekly brief to Slack",
+      "Mixpanel connector",
+      "Team seats on Pro",
+      "Clear answers on self-hosting and GDPR"
+     ],
+     "actions": [
+      {
+       "text": "Reply to the checkout complaints on r/SaaS once the fix ships",
+       "why": "Three people there say their upgrade failed this week. A short public reply with the fix shows you respond fast and stops the thread from turning into a reason not to buy."
+      },
+      {
+       "text": "Ask happy Pro customers for G2 reviews until you reach 20",
+       "why": "You have 9 G2 reviews at 4.5. Buyers comparing you with Metricly and Growthboard check G2, and 20 reviews makes a listing look established."
+      },
+      {
+       "text": "Ship a Slack digest of the weekly brief",
+       "why": "It has been asked for 5 times since launch, including on X this week. It is your most requested feature and helps teams where only one person reads email."
+      },
+      {
+       "text": "Answer the self-host question in the docs",
+       "why": "It came up on Hacker News at launch and again with GDPR on r/startups. One clear docs page on hosting, data storage and EU options saves a reply each time and helps EU buyers decide."
+      }
+     ]
+    }
+   ]
+  }
  },
  "ask": [
   {

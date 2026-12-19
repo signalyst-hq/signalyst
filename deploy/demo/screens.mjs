@@ -26,6 +26,8 @@ const SHOTS = [
   ["gtm", `/p/${pid}/strategy`],
   ["ask", `/p/${pid}/ask`],
   ["signals", `/p/${pid}/discovery?tab=visibility`],
+  ["features", `/p/${pid}/features`],
+  ["mentions", `/p/${pid}/discovery?tab=mentions`],
 ];
 
 const browser = await puppeteer.launch({
