@@ -5,6 +5,7 @@ import {
   Globe,
   type LucideIcon,
   Megaphone,
+  MessagesSquare,
   Package,
   Rocket,
   ScanSearch,
@@ -27,6 +28,7 @@ const SOURCES: { id: ActionSource; label: string; icon: LucideIcon }[] = [
   { id: "product", label: "My product", icon: Package },
   { id: "features", label: "Features", icon: Boxes },
   { id: "mentions", label: "Mentions", icon: Megaphone },
+  { id: "community", label: "Where to help", icon: MessagesSquare },
 ];
 const ICON = Object.fromEntries(SOURCES.map((s) => [s.id, s.icon])) as Record<
   ActionSource,
@@ -64,6 +66,19 @@ function Row({ a, projectId }: { a: ActionItem; projectId: string }) {
           <Link href={a.href} className="inline-flex items-center gap-1 hover:text-text">
             <Icon size={11} /> {a.from}
           </Link>
+          {a.also.map((x) => {
+            const I = ICON[x.source];
+            return (
+              <Link
+                key={x.href + x.from}
+                href={x.href}
+                title="Also suggested here. Ticking it here ticks it there too."
+                className="inline-flex items-center gap-1 rounded bg-muted px-1.5 hover:text-text"
+              >
+                <I size={10} /> {x.from}
+              </Link>
+            );
+          })}
           {a.priority === "high" && a.status === "open" && (
             <span className="rounded bg-bad/10 px-1.5 text-[10px] font-medium text-bad">
               High impact
@@ -89,7 +104,9 @@ export default async function ActionsPage({
   const all = project.demo ? [] : await collectActions(project);
   const src = SOURCES.find((s) => s.id === sp.src)?.id;
   const status = STATUS.find((s) => s.id === sp.status)?.id ?? "open";
-  const inSrc = all.filter((a) => !src || a.source === src);
+  const has = (a: ActionItem, s?: ActionSource) =>
+    !s || a.source === s || a.also.some((x) => x.source === s);
+  const inSrc = all.filter((a) => has(a, src));
   const shown = inSrc.filter((a) => a.status === status);
   const live = all.filter((a) => a.status !== "ignored");
   const done = live.filter((a) => a.status === "done").length;
@@ -103,14 +120,13 @@ export default async function ActionsPage({
     const qs = u.toString();
     return qs ? `${base}?${qs}` : base;
   };
-  const count = (s?: ActionSource) =>
-    all.filter((a) => a.status === "open" && (!s || a.source === s)).length;
+  const count = (s?: ActionSource) => all.filter((a) => a.status === "open" && has(a, s)).length;
 
   return (
     <div className="flex flex-col gap-5">
       <PageHeader
         title="Actions"
-        description="Everything Signalyst suggests, from every page, in one list. Open one to see how to do it and get a prompt for your AI."
+        description="Everything Signalyst suggests, from every page, in one list. The same job suggested on two pages shows once, and ticking it anywhere ticks it everywhere."
       />
 
       <section className="card flex flex-wrap items-center gap-5 px-5 py-4">

@@ -2,6 +2,7 @@ import "server-only";
 import { competitorFeed, listCompetitors } from "@signalyst/db";
 import { addDays, todayIso } from "@signalyst/shared";
 import { keyOf } from "@/components/bits";
+import { communityState, postTodo, threadTodo } from "@/lib/ai/community";
 import { featuresState } from "@/lib/ai/features";
 import {
   type ActionStatus,
@@ -16,10 +17,12 @@ import { mentionsState } from "@/lib/ai/mentions";
 import { rivalState } from "@/lib/ai/rivals";
 import { db } from "@/lib/server";
 import { siteScan } from "@/lib/site-scan";
+import { syncTodos, todoList } from "@/lib/todos";
 
 /**
  * Every to-do Signalyst has for a project, from every page, in one list. Keys are
- * the same ones each page uses, so ticking it in one place ticks it everywhere.
+ * the same ones each page uses, and copies of the same job (grouped in
+ * lib/todos.ts) are shown once, so ticking it in one place ticks it everywhere.
  */
 export type ActionSource =
   | "insights"
@@ -28,6 +31,7 @@ export type ActionSource =
   | "features"
   | "visibility"
   | "mentions"
+  | "community"
   | "website"
   | "competitors";
 
@@ -42,25 +46,30 @@ export interface ActionItem {
   priority: "high" | "medium" | "low";
   domain?: string;
   status: ActionStatus;
+  /** Other pages that suggest the same job. */
+  also: { from: string; href: string; source: ActionSource }[];
 }
 
 type P = { id: string; workspaceId: string; name: string; url: string | null; currency: string };
 
 export async function collectActions(p: P): Promise<ActionItem[]> {
   const base = `/p/${p.id}`;
-  const [ins, gtm, prof, vis, scan, status, rivals, feed, feats, ments] = await Promise.all([
-    jobState<Insight>(p, "ai_insights"),
-    jobState<GtmPlan>(p, "gtm_plan"),
-    jobState<ProductProfile>(p, "product_profile"),
-    visibility(p),
-    siteScan(p.workspaceId, p.id),
-    actionStatuses(p),
-    listCompetitors(db(), p.id),
-    competitorFeed(db(), p.id, addDays(todayIso(), -30), 40),
-    featuresState(p),
-    mentionsState(p),
-  ]);
-  const out: Omit<ActionItem, "status">[] = [];
+  const [ins, gtm, prof, vis, scan, status, rivals, feed, feats, ments, groups, comm] =
+    await Promise.all([
+      jobState<Insight>(p, "ai_insights"),
+      jobState<GtmPlan>(p, "gtm_plan"),
+      jobState<ProductProfile>(p, "product_profile"),
+      visibility(p),
+      siteScan(p.workspaceId, p.id),
+      actionStatuses(p),
+      listCompetitors(db(), p.id),
+      competitorFeed(db(), p.id, addDays(todayIso(), -30), 40),
+      featuresState(p),
+      mentionsState(p),
+      todoList(p),
+      communityState(p),
+    ]);
+  const out: Omit<ActionItem, "status" | "also">[] = [];
 
   for (const i of ins?.items ?? [])
     out.push({
@@ -188,10 +197,63 @@ export async function collectActions(p: P): Promise<ActionItem[]> {
       priority: "medium",
     });
 
+  const c = comm?.items?.[0];
+  for (const t of c?.threads ?? [])
+    out.push({
+      k: keyOf("help", t.url),
+      ...threadTodo(t),
+      source: "community",
+      from: t.site,
+      href: `${base}/discovery?tab=community`,
+      priority: t.date && Date.now() - Date.parse(t.date) < 30 * 86400_000 ? "high" : "medium",
+      domain: (() => {
+        try {
+          return new URL(t.url).hostname.replace(/^www\./, "");
+        } catch {
+          return undefined;
+        }
+      })(),
+    });
+  for (const x of c?.posts ?? [])
+    out.push({
+      k: keyOf("post", x.title),
+      ...postTodo(x),
+      source: "community",
+      from: "Posts to write",
+      href: `${base}/discovery?tab=community`,
+      priority: "medium",
+    });
+
   const seen = new Set<string>();
+  const items = out.filter((a) => !seen.has(a.k) && seen.add(a.k));
+  void syncTodos(p, items);
+
+  // One row per job: the highest-priority copy leads, the rest show as "also in".
   const rank = { high: 0, medium: 1, low: 2 } as const;
-  return out
-    .filter((a) => !seen.has(a.k) && seen.add(a.k))
-    .map((a) => ({ ...a, status: status.get(a.k) ?? ("open" as const) }))
-    .sort((a, b) => rank[a.priority] - rank[b.priority]);
+  const groupOf = new Map(groups.flatMap((g) => g.keys.map((k) => [k, g] as const)));
+  const rows = new Map<string, ActionItem>();
+  for (const a of [...items].sort((x, y) => rank[x.priority] - rank[y.priority])) {
+    const g = groupOf.get(a.k);
+    const lead = rows.get(g?.id ?? a.k);
+    if (lead) {
+      if (!lead.also.some((x) => x.href === a.href && x.from === a.from))
+        lead.also.push({ from: a.from, href: a.href, source: a.source });
+      lead.domain ??= a.domain;
+      continue;
+    }
+    const merged = g && g.keys.filter((k) => seen.has(k)).length > 1;
+    rows.set(g?.id ?? a.k, {
+      ...a,
+      title: merged ? g.title : a.title,
+      hint: merged
+        ? `${a.hint} Also suggested as: ${items
+            .filter((x) => x.k !== a.k && g.keys.includes(x.k))
+            .map((x) => `"${x.title}" (${x.from})`)
+            .join("; ")}`
+        : a.hint,
+      status: status.get(a.k) ?? "open",
+      also: [],
+    });
+  }
+  return [...rows.values()];
 }

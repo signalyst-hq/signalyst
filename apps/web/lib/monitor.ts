@@ -20,6 +20,8 @@ export async function monitorTick() {
       if (!(await aiStatus(p.workspaceId)).ready) continue;
       await refreshStale(p, 7, 2);
       await refreshWeekly(p);
+      // Group copies of the same to-do so ticking one ticks the rest.
+      await (await import("@/lib/actions")).collectActions(p);
     }
   } catch (err) {
     console.error("[signalyst] competitor monitor", err);
@@ -28,7 +30,7 @@ export async function monitorTick() {
   }
 }
 
-/** Mentions and features are re-checked once a week, like competitors. */
+/** Mentions, features and places to help are re-checked once a week, like competitors. */
 async function refreshWeekly(p: typeof schema.projects.$inferSelect) {
   const week = 7 * 24 * 3600_000;
   const old = (s: { finishedAt?: string; status: string } | null) =>
@@ -37,6 +39,8 @@ async function refreshWeekly(p: typeof schema.projects.$inferSelect) {
   const { featuresState, startFeatures } = await import("@/lib/ai/features");
   if (p.url && old(await mentionsState(p))) await startMentions(p);
   if (old(await featuresState(p))) await startFeatures(p);
+  const { communityState, startCommunity } = await import("@/lib/ai/community");
+  if (p.url && old(await communityState(p))) await startCommunity(p);
 }
 
 export function startMonitor() {

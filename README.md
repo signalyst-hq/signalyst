@@ -18,7 +18,7 @@
 
 - **Competitors, around the clock.** Signalyst watches your competitors' pricing, launches, hiring, reviews and search, scores you against each one, and turns every move into an action that helps you win the deal.
 - **Your product, end to end.** Analytics, errors and payments lined up per feature, so you see what's working, what's quietly breaking, and what each loose end costs.
-- **Signals from the web.** Mentions of you on Hacker News, Reddit, X and Bluesky, your review ratings, where you're listed and missing, and whether AI assistants name you.
+- **Signals from the web.** Mentions of you on Hacker News, Reddit, X and Bluesky, your review ratings, threads where someone is asking for what you make, where you're listed and missing, and whether AI assistants name you.
 
 Signalyst connects to the tools a small product already uses and has an AI read them together. When you open it you see which numbers moved, the likely reason, and the next three things to do about it.
 
@@ -41,12 +41,13 @@ It runs on your own computer or server. Your data stays in one SQLite file next 
 - **Today.** Your key numbers with trend lines, and the top three things to do.
 - **Insights.** Charts on the left, short suggestions on the right. Each one links to the number behind it, and you tick it off when it's done.
 - **Ask AI.** Ask about your own numbers in plain words: "Why did signups drop on Tuesday?"
-- **Actions.** Every suggestion from every page in one list, ranked. Open any item for a plain explanation and a ready-made prompt to paste into your coding agent. Mark it done or ignore it.
+- **Actions.** Every suggestion from every page in one list, ranked. When two pages suggest the same job in different words ("list on AlternativeTo" from the GTM plan and from Visibility), it shows once with both sources, and ticking it on any page ticks it everywhere. Open any item for a plain explanation and a ready-made prompt to paste into your coding agent.
 - **GTM.** A profile of your product, who buys it, and a 90-day go-to-market plan with this week's tasks.
 - **Discovery.** Visitors, Google searches you show up for, where you're listed (Product Hunt, Hacker News, directories) and pages that link to your competitors but not to you.
 - **Competitors.** Signalyst finds them, pulls the same facts for each one as for you (pricing, App Store ratings, open jobs, social accounts, listings, search) and shows where you're ahead or behind. It checks them again every week and lists what changed, with links.
 - **Features.** Your events, pages and errors grouped into the features you'd name (Sign up, Checkout, Search), each with usage, visits, errors, a status and its loose ends.
 - **Mentions.** What people say about you on Hacker News, Reddit, X, Bluesky, blogs and YouTube, your ratings on the App Store, Product Hunt and G2, and the praise, complaints and requests in them.
+- **Where to help.** Open threads on Reddit, Hacker News, Stack Exchange, Quora, forums and blog comments where someone asks for what your product does, with what they want and how to answer helpfully. Also posts worth writing because people keep asking the same thing. Each one opens a prompt that drafts the reply or the post. Signalyst never posts anything for you.
 - **Site scan.** Speed, SEO basics and a screenshot of your homepage, run when you add a project.
 
 | Actions | Competitors |
@@ -112,7 +113,8 @@ Used for competitors and for checking where you're visible:
 | App Store | Apps, ratings, review counts, last update |
 | Greenhouse, Lever, Ashby | Open jobs and job titles |
 | Blog and RSS feeds | New posts and how often they publish |
-| Hacker News search | Launches, Show HNs, points and comments |
+| Hacker News search | Launches, Show HNs, points and comments, open threads on your topic |
+| Stack Exchange | Open "what tool should I use" questions on your topic |
 | GitHub, Bluesky, Discord | Followers, stars and community size |
 | RDAP, Wayback Machine | Domain age and first time the site was seen |
 | Tranco | Traffic rank among the top sites on the web |

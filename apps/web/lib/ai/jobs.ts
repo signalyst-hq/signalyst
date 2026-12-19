@@ -597,25 +597,49 @@ export async function visibility(p: { id: string; workspaceId: string }) {
 
 // ---------- done marks (checklists across the app) ----------
 
+/**
+ * One to-do can show up on several pages, written a little differently each time
+ * (the GTM plan, Visibility, Insights and Mentions can all say "list on
+ * AlternativeTo"). The to-do list (lib/todos.ts) groups those copies; a status set
+ * on any copy applies to the whole group, so it reads the same everywhere.
+ */
+export interface TodoGroup {
+  id: string;
+  title: string;
+  keys: string[];
+}
+
+export async function todoGroups(p: { id: string; workspaceId: string }) {
+  const s = await getSetting<JobState<TodoGroup> | null>(db(), p.workspaceId, `todos:${p.id}`);
+  return s?.items ?? [];
+}
+
 /** Actions the founder closed: done or ignored. Lists sort them last. */
 export async function doneSet(p: { id: string; workspaceId: string }) {
-  const [done, ignored] = await Promise.all([
-    getSetting<string[] | null>(db(), p.workspaceId, `done:${p.id}`),
-    getSetting<string[] | null>(db(), p.workspaceId, `ignored:${p.id}`),
-  ]);
-  return new Set([...(done ?? []), ...(ignored ?? [])]);
+  const s = await actionStatuses(p);
+  return new Set([...s.keys()].filter((k) => s.get(k) !== "open"));
 }
 
 export type ActionStatus = "open" | "done" | "ignored";
 
 export async function actionStatuses(p: { id: string; workspaceId: string }) {
-  const [done, ignored] = await Promise.all([
+  const [done, ignored, groups] = await Promise.all([
     getSetting<string[] | null>(db(), p.workspaceId, `done:${p.id}`),
     getSetting<string[] | null>(db(), p.workspaceId, `ignored:${p.id}`),
+    todoGroups(p),
   ]);
   const m = new Map<string, ActionStatus>();
   for (const k of done ?? []) m.set(k, "done");
   for (const k of ignored ?? []) m.set(k, "ignored");
+  // A copy written after the group was closed takes the group's status.
+  for (const g of groups) {
+    const st = g.keys.some((k) => m.get(k) === "done")
+      ? "done"
+      : g.keys.some((k) => m.get(k) === "ignored")
+        ? "ignored"
+        : null;
+    if (st) for (const k of g.keys) m.set(k, st);
+  }
   return m;
 }
 
@@ -624,12 +648,16 @@ export async function setActionStatus(
   k: string,
   status: ActionStatus,
 ) {
+  const group = (await todoGroups(p)).find((g) => g.keys.includes(k));
+  const keys = group?.keys ?? [k];
   for (const list of ["done", "ignored"] as const) {
     const sk = `${list}:${p.id}`;
     const cur = new Set((await getSetting<string[] | null>(db(), p.workspaceId, sk)) ?? []);
-    if (list === status) cur.add(k);
-    else cur.delete(k);
-    await setSetting(db(), p.workspaceId, sk, [...cur].slice(-500));
+    for (const x of keys) {
+      if (list === status) cur.add(x);
+      else cur.delete(x);
+    }
+    await setSetting(db(), p.workspaceId, sk, [...cur].slice(-800));
   }
 }
 

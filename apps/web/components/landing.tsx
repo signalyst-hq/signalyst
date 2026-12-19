@@ -84,10 +84,11 @@ const PILLARS = [
     icon: Megaphone,
     eyebrow: "Signals",
     title: "Hear what the internet says about you, and about them.",
-    body: "Mentions of you on Hacker News, Reddit, X, Bluesky, blogs and YouTube, your ratings on the App Store, Product Hunt and G2, and what people praise, complain about and ask for. Plus where you're listed and missing, and whether AI assistants name you.",
+    body: "Mentions of you on Hacker News, Reddit, X, Bluesky, blogs and YouTube, your ratings on the App Store, Product Hunt and G2, and what people praise, complain about and ask for. Plus threads on Reddit, forums and Hacker News where your product answers someone's question, where you're listed and missing, and whether AI assistants name you.",
     points: [
       "Every mention with a link, marked praise, complaint, question or request",
       "Your ratings and review counts in one place",
+      "Open threads where people ask for what you make, and posts worth writing",
       "Listings, Search Console positions and AI answer checks",
     ],
     shot: "/demo/mentions.png",
@@ -447,7 +448,7 @@ export async function Landing({
               icon: Megaphone,
               href: "#signals",
               title: "Signals from the web.",
-              text: "Where you're seen, where you're missing, and what people say about you and your rivals.",
+              text: "Where you're seen, where you're missing, what people say about you, and threads where you can help.",
             },
           ].map((c) => (
             <a

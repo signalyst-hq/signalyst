@@ -3588,6 +3588,176 @@
     "runIn": "coding agent",
     "prompt": "You are working on the docs for Acme (acme.example), a Next.js app that connects Stripe, GA4, Search Console, Amplitude, Cloudflare and Sentry and writes insights. Users asked about self-hosting on Hacker News at launch and asked again, along with GDPR questions, on r/startups. Add a docs page at /docs/hosting-and-data titled 'Hosting, data storage and self-hosting'. Find where the docs pages live and follow the same format. Cover whether Acme can be self-hosted, where the app and database run, which data we store from each connector and for how long, and whether we keep raw data or only aggregates. Also cover how to delete data, encryption, our subprocessors and how EU customers can get a DPA. Check the codebase and config for facts you can confirm, such as the database region and retention jobs. Where you cannot confirm something, write a clear [CONFIRM: ...] placeholder instead of guessing. Keep the page plain and short. Link it from /pricing and the footer, and show me the diff.",
     "at": "2026-12-19T06:30:00.000Z"
+   },
+   "help:9nawl6": {
+    "what": "Answer the r/SaaS question about tracking MRR and churn with a short, useful list, then say you build Acme.",
+    "why": "34 replies in two days and no clear answer yet. The asker is exactly who Acme's free plan is for.",
+    "steps": [
+     "Read the thread and note what's already been suggested",
+     "Write the 4 numbers worth checking weekly and how to get each from Stripe",
+     "Add one line that you build Acme and it does this automatically",
+     "Check the sub's rules on self-promotion before posting",
+     "Come back tomorrow to answer follow-ups"
+    ],
+    "time": "20 minutes",
+    "runIn": "chat assistant",
+    "prompt": "Help me write a Reddit reply on r/SaaS. Someone runs a two-person SaaS and asks how to track MRR, churn and failed payments from Stripe without a spreadsheet. Give them 4 numbers to check every week and how to get each one from the Stripe dashboard for free. Keep it under 150 words, practical, no marketing. End with one plain sentence that I'm one of the founders of Acme (acme.example), which reads Stripe and explains these numbers in a Monday email, free for one project. No emoji, no em dashes.",
+    "at": "2026-12-19T06:30:00.000Z"
+   },
+   "help:5wstnw": {
+    "what": "Reply to the Indie Hackers founder whose signups fell 30%, with the three checks to run in order.",
+    "why": "This week's thread, 18 replies, and it's the exact question Acme's weekly brief answers.",
+    "steps": [
+     "Open the thread and read the founder's details",
+     "Write the 3 checks in order: search rank, signup page errors, referral traffic",
+     "Offer to look at their numbers if they share them",
+     "Say you build Acme at the end"
+    ],
+    "time": "15 minutes",
+    "runIn": "chat assistant",
+    "prompt": "Write a reply for Indie Hackers. A founder's signups dropped 30% this month and they can't tell why. Give the 3 checks to run in order: (1) Search Console rank of their top 3 pages, (2) errors on the signup page since their last deploy, (3) referral or launch traffic that ended. One short paragraph each, with where to click. Close with one line: I build Acme (acme.example), which runs these checks every Monday; free plan if useful. Under 180 words, friendly, no emoji, no em dashes.",
+    "at": "2026-12-19T06:30:00.000Z"
+   },
+   "help:xhep6b": {
+    "what": "Add your own stack to the Ask HN thread on solo-founder analytics.",
+    "why": "212 comments means a lot of readers. HN rewards honest stacks with tradeoffs; a pitch gets flagged.",
+    "steps": [
+     "Skim the top comments to avoid repeating them",
+     "Write your stack: what you use, what you dropped, why",
+     "One line at the end that you build Acme",
+     "Reply to questions on your comment for a day"
+    ],
+    "time": "20 minutes",
+    "runIn": "chat assistant",
+    "prompt": "Write a Hacker News comment for 'Ask HN: What analytics stack do you use as a solo founder?'. Share a realistic stack: Plausible or GA4 for traffic, Stripe for revenue, Sentry for errors, Search Console for search. Say what I'd skip and why. Last line: disclosure that I build Acme, which reads these tools and writes a weekly summary. Plain HN tone, under 150 words, no marketing words, no em dashes.",
+    "at": "2026-12-19T06:30:00.000Z"
+   },
+   "help:16q28f8": {
+    "what": "Suggest 2 or 3 honest Statsy alternatives in r/startups, Acme among them.",
+    "why": "Someone asking for an alternative is the warmest lead there is, and the thread is still small.",
+    "steps": [
+     "Read what the person dislikes about Statsy",
+     "Pick 2 or 3 options and write one line on who each suits",
+     "Put Acme in the list and disclose you make it"
+    ],
+    "time": "10 minutes",
+    "runIn": "chat assistant",
+    "prompt": "Write a short Reddit reply on r/startups. Someone wants a Statsy alternative because the dashboard feels dated and doesn't explain anything. Suggest 3 options with one honest line each on who it suits, including Acme (acme.example), an AI analyst that emails a weekly brief explaining what changed, free for one project. Disclose that I make Acme. Under 110 words, no emoji, no em dashes.",
+    "at": "2026-12-19T06:30:00.000Z"
+   },
+   "help:pimlt2": {
+    "what": "Answer the Software Recommendations question about one report for Stripe and GA4.",
+    "why": "Answers here rank in Google for years, and the question has only 2 answers.",
+    "steps": [
+     "Read the site's answer rules: requirements met point by point",
+     "Disclose you're the maker in the first line",
+     "Show how Acme meets each requirement, and one free alternative"
+    ],
+    "time": "20 minutes",
+    "runIn": "chat assistant",
+    "prompt": "Write an answer for softwarerecs.stackexchange.com. The asker wants one weekly report showing Stripe revenue next to Google Analytics traffic, without writing code. Start with: Disclosure: I'm one of the makers. Recommend Acme (acme.example) and go through each requirement: Stripe, GA4, weekly report, no code, price (free for one project). Add one free do-it-yourself alternative. Plain, factual, under 200 words, no em dashes.",
+    "at": "2026-12-19T06:30:00.000Z"
+   },
+   "help:1q9c2ff": {
+    "what": "Join the Product Hunt discussion on whether anyone reads their metrics email.",
+    "why": "41 replies from makers. Your answer is your product's whole idea, so it's natural to share.",
+    "steps": [
+     "Say what made your weekly email get read",
+     "Link one sample brief",
+     "Disclose you built it"
+    ],
+    "time": "10 minutes",
+    "runIn": "chat assistant",
+    "prompt": "Write a Product Hunt discussion reply. Makers say weekly metric emails list numbers nobody acts on. Share what makes one worth reading: lead with the one change that matters, say why it happened, give one thing to do. Mention that this is how I built Acme's Monday brief and link acme.example. Under 100 words, warm, no emoji, no em dashes.",
+    "at": "2026-12-19T06:30:00.000Z"
+   },
+   "help:1y63o9x": {
+    "what": "Answer the MRR question in the comments on The Metrics Memo.",
+    "why": "23 commenters ask how to split MRR into upgrades, churn and failed payments. A good answer sits under a post that ranks.",
+    "steps": [
+     "Write the MRR movement formula",
+     "Give a small worked example",
+     "Mention Acme only if someone asks for a tool"
+    ],
+    "time": "15 minutes",
+    "runIn": "chat assistant",
+    "prompt": "Write a blog comment that explains how to split MRR change into new, expansion, contraction, churn and failed payments, with a small worked example in dollars. Under 140 words. Don't mention any product unless asked. No em dashes.",
+    "at": "2026-12-19T06:30:00.000Z"
+   },
+   "post:zq3vco": {
+    "what": "Write \"Statsy alternatives for small SaaS teams in 2027\".",
+    "why": "The r/startups thread asks for it, and Statsy's reviews mention a dated interface. AlternativeTo ranks for the search today.",
+    "steps": [
+     "Write the part on: Who Statsy suits and where it falls short",
+     "Write the part on: 4 alternatives with honest one-line fits",
+     "Write the part on: Price for a 3-person team",
+     "Write the part on: How to move your history over",
+     "Share it in r/startups, Indie Hackers, AlternativeTo"
+    ],
+    "time": "2 to 3 hours",
+    "runIn": "chat assistant",
+    "prompt": "Help me write a comparison post for Acme's blog (acme.example) titled \"Statsy alternatives for small SaaS teams in 2027\". It answers the question \"statsy alternative\". Sections: Who Statsy suits and where it falls short; 4 alternatives with honest one-line fits; Price for a 3-person team; How to move your history over. Write for founders of 2 to 10 person SaaS companies. Be honest about other tools. Mention Acme once, where it fits. Plain English, short paragraphs, no em dashes. Include a small comparison table.",
+    "at": "2026-12-19T06:30:00.000Z"
+   },
+   "post:9q3ane": {
+    "what": "Write \"Signups dropped? Check these 3 things in this order\".",
+    "why": "Asked on Indie Hackers this week with 18 replies, and the same question comes up in r/SaaS every month.",
+    "steps": [
+     "Write the part on: Search rank of your top 3 posts",
+     "Write the part on: Errors on the signup page since the last deploy",
+     "Write the part on: Referral traffic that ended",
+     "Write the part on: A 10-minute weekly routine",
+     "Share it in Indie Hackers, r/SaaS, your newsletter"
+    ],
+    "time": "2 to 3 hours",
+    "runIn": "chat assistant",
+    "prompt": "Help me write a guide post for Acme's blog (acme.example) titled \"Signups dropped? Check these 3 things in this order\". It answers the question \"why did my signups drop\". Sections: Search rank of your top 3 posts; Errors on the signup page since the last deploy; Referral traffic that ended; A 10-minute weekly routine. Write for founders of 2 to 10 person SaaS companies. Be honest about other tools. Mention Acme once, where it fits. Plain English, short paragraphs, no em dashes. Include where to click in Search Console, GA4 and Sentry.",
+    "at": "2026-12-19T06:30:00.000Z"
+   },
+   "post:18v0mfv": {
+    "what": "Write \"The 5 numbers a 2-person SaaS should check every Monday\".",
+    "why": "Comes up in the Ask HN stack thread and the Product Hunt digest discussion. Your MRR post already ranks for nearby searches.",
+    "steps": [
+     "Write the part on: MRR and why it moved",
+     "Write the part on: Trial to paid",
+     "Write the part on: Failed payments",
+     "Write the part on: Signups by source",
+     "Write the part on: Errors on money pages",
+     "Share it in Hacker News, r/SaaS, X"
+    ],
+    "time": "2 to 3 hours",
+    "runIn": "chat assistant",
+    "prompt": "Help me write a blog post for Acme's blog (acme.example) titled \"The 5 numbers a 2-person SaaS should check every Monday\". It answers the question \"what metrics should an early SaaS track\". Sections: MRR and why it moved; Trial to paid; Failed payments; Signups by source; Errors on money pages. Write for founders of 2 to 10 person SaaS companies. Be honest about other tools. Mention Acme once, where it fits. Plain English, short paragraphs, no em dashes. Give one example per number.",
+    "at": "2026-12-19T06:30:00.000Z"
+   },
+   "post:o3llmh": {
+    "what": "Write \"Stripe and GA4 in one weekly report, without code\".",
+    "why": "Asked on Software Recommendations and in r/SaaS. Metricly ranks with a thin page.",
+    "steps": [
+     "Write the part on: Why the two never line up",
+     "Write the part on: The free manual way",
+     "Write the part on: The automatic way",
+     "Write the part on: What to look at once it's set up",
+     "Share it in Software Recommendations, r/analytics"
+    ],
+    "time": "2 to 3 hours",
+    "runIn": "chat assistant",
+    "prompt": "Help me write a guide post for Acme's blog (acme.example) titled \"Stripe and GA4 in one weekly report, without code\". It answers the question \"combine stripe and google analytics\". Sections: Why the two never line up; The free manual way; The automatic way; What to look at once it's set up. Write for founders of 2 to 10 person SaaS companies. Be honest about other tools. Mention Acme once, where it fits. Plain English, short paragraphs, no em dashes. Include the free manual method in full.",
+    "at": "2026-12-19T06:30:00.000Z"
+   },
+   "post:1ys19u0": {
+    "what": "Write \"My solo founder analytics stack, and what I'd skip\".",
+    "why": "Ask HN thread with 212 comments. A reusable long answer you can link from every thread like it.",
+    "steps": [
+     "Write the part on: What I track and why",
+     "Write the part on: Tools I stopped paying for",
+     "Write the part on: What one weekly summary replaced",
+     "Share it in Hacker News, Indie Hackers"
+    ],
+    "time": "2 to 3 hours",
+    "runIn": "chat assistant",
+    "prompt": "Help me write a answer post for Acme's blog (acme.example) titled \"My solo founder analytics stack, and what I'd skip\". It answers the question \"analytics stack for solo founder\". Sections: What I track and why; Tools I stopped paying for; What one weekly summary replaced. Write for founders of 2 to 10 person SaaS companies. Be honest about other tools. Mention Acme once, where it fits. Plain English, short paragraphs, no em dashes. Keep it under 600 words so it can be pasted as a long answer.",
+    "at": "2026-12-19T06:30:00.000Z"
    }
   },
   "done:{pid}": [
@@ -3947,6 +4117,332 @@
        "text": "Answer the self-host question in the docs",
        "why": "It came up on Hacker News at launch and again with GDPR on r/startups. One clear docs page on hosting, data storage and EU options saves a reply each time and helps EU buyers decide."
       }
+     ]
+    }
+   ]
+  },
+  "community:{pid}": {
+   "status": "done",
+   "startedAt": "2026-12-19T06:10:00.000Z",
+   "finishedAt": "2026-12-19T06:14:00.000Z",
+   "items": [
+    {
+     "checkedAt": "2026-12-19T06:14:00.000Z",
+     "summary": "The people Acme is for talk about metrics on r/SaaS, Indie Hackers and Hacker News, mostly asking why a number moved and which tools to use. Start with the Indie Hackers signups thread: it is this week's, and it asks the exact question your brief answers.",
+     "threads": [
+      {
+       "site": "Reddit r/SaaS",
+       "url": "https://www.reddit.com/r/SaaS/",
+       "title": "What do you use to track MRR and churn without living in a spreadsheet?",
+       "ask": "A two-person SaaS wants MRR, churn and failed payments from Stripe in one place, explained, without building a sheet.",
+       "fit": "Acme reads Stripe directly and the Monday brief says why MRR moved.",
+       "angle": "List the 4 numbers worth checking weekly and how to get each from Stripe for free. Then say you build Acme and it does this automatically.",
+       "kind": "question",
+       "date": "2026-12-17",
+       "replies": 34,
+       "proof": "search"
+      },
+      {
+       "site": "Indie Hackers",
+       "url": "https://www.indiehackers.com/",
+       "title": "Signups dropped 30% this month and I can't tell why",
+       "ask": "A founder sees fewer signups but can't tell if it's search, a broken page or the launch traffic ending.",
+       "fit": "This is the exact question the weekly brief answers, by joining Search Console, GA4 and Sentry.",
+       "angle": "Walk through the 3 checks in order: search rank for top posts, errors on the signup page, referral traffic ending. Offer Acme's free plan only at the end, and say you made it.",
+       "kind": "question",
+       "date": "2026-12-15",
+       "replies": 18,
+       "proof": "verified"
+      },
+      {
+       "site": "Hacker News",
+       "url": "https://news.ycombinator.com/",
+       "title": "Ask HN: What analytics stack do you use as a solo founder?",
+       "ask": "Solo founders compare GA4, Plausible, PostHog and spreadsheets and ask what's worth the setup time.",
+       "fit": "Acme sits on top of those tools instead of replacing them, and it's free for one project.",
+       "angle": "Share your own stack and what you'd skip. One line at the end that you build Acme, which reads these tools and writes a weekly summary.",
+       "kind": "discussion",
+       "date": "2026-12-12",
+       "replies": 212,
+       "proof": "api"
+      },
+      {
+       "site": "Reddit r/startups",
+       "url": "https://www.reddit.com/r/startups/",
+       "title": "Looking for a Statsy alternative, the dashboard feels dated",
+       "ask": "A Statsy user wants something simpler that explains numbers instead of more charts.",
+       "fit": "Acme's brief explains the change in plain words, and the free plan covers a small team.",
+       "angle": "Name 2 or 3 honest options including Acme, with one line each on who it suits. Say you make Acme.",
+       "kind": "alternative",
+       "date": "2026-12-10",
+       "replies": 9,
+       "proof": "search"
+      },
+      {
+       "site": "Software Recommendations",
+       "url": "https://softwarerecs.stackexchange.com/",
+       "title": "Tool that combines Stripe revenue and Google Analytics in one report",
+       "ask": "Wants one weekly report with revenue from Stripe next to traffic from GA4, without code.",
+       "fit": "Acme joins Stripe and GA4 and sends the result as one email.",
+       "angle": "This site wants a direct answer with requirements met point by point. Disclose that you're the maker in the first line.",
+       "kind": "question",
+       "date": "2026-12-03",
+       "replies": 2,
+       "proof": "api"
+      },
+      {
+       "site": "Product Hunt",
+       "url": "https://www.producthunt.com/discussions",
+       "title": "Weekly metrics email: does anyone actually read theirs?",
+       "ask": "Makers say metric digests list numbers nobody acts on, and ask what a useful one looks like.",
+       "fit": "Acme's brief leads with what changed, why, and one thing to do.",
+       "angle": "Share what made your own weekly email get opened: one change, its cause, one action. Link a sample brief, say you built it.",
+       "kind": "discussion",
+       "date": "2026-11-28",
+       "replies": 41,
+       "proof": "search"
+      },
+      {
+       "site": "The Metrics Memo",
+       "url": "https://metricsmemo.example/",
+       "title": "Why your MRR chart is lying to you (comments)",
+       "ask": "Readers in the comments ask how to separate upgrades, churn and failed payments in MRR.",
+       "fit": "Acme splits MRR movement into those parts from Stripe.",
+       "angle": "Answer with the formula and an example. Mention Acme only if someone asks for a tool, and say you made it.",
+       "kind": "comments",
+       "date": "2026-11-20",
+       "replies": 23,
+       "proof": "verified"
+      }
+     ],
+     "posts": [
+      {
+       "title": "Statsy alternatives for small SaaS teams in 2027",
+       "answers": "statsy alternative",
+       "why": "The r/startups thread asks for it, and Statsy's reviews mention a dated interface. AlternativeTo ranks for the search today.",
+       "outline": [
+        "Who Statsy suits and where it falls short",
+        "4 alternatives with honest one-line fits",
+        "Price for a 3-person team",
+        "How to move your history over"
+       ],
+       "shareIn": [
+        "r/startups",
+        "Indie Hackers",
+        "AlternativeTo"
+       ],
+       "kind": "comparison"
+      },
+      {
+       "title": "Signups dropped? Check these 3 things in this order",
+       "answers": "why did my signups drop",
+       "why": "Asked on Indie Hackers this week with 18 replies, and the same question comes up in r/SaaS every month.",
+       "outline": [
+        "Search rank of your top 3 posts",
+        "Errors on the signup page since the last deploy",
+        "Referral traffic that ended",
+        "A 10-minute weekly routine"
+       ],
+       "shareIn": [
+        "Indie Hackers",
+        "r/SaaS",
+        "your newsletter"
+       ],
+       "kind": "guide"
+      },
+      {
+       "title": "The 5 numbers a 2-person SaaS should check every Monday",
+       "answers": "what metrics should an early SaaS track",
+       "why": "Comes up in the Ask HN stack thread and the Product Hunt digest discussion. Your MRR post already ranks for nearby searches.",
+       "outline": [
+        "MRR and why it moved",
+        "Trial to paid",
+        "Failed payments",
+        "Signups by source",
+        "Errors on money pages"
+       ],
+       "shareIn": [
+        "Hacker News",
+        "r/SaaS",
+        "X"
+       ],
+       "kind": "blog"
+      },
+      {
+       "title": "Stripe and GA4 in one weekly report, without code",
+       "answers": "combine stripe and google analytics",
+       "why": "Asked on Software Recommendations and in r/SaaS. Metricly ranks with a thin page.",
+       "outline": [
+        "Why the two never line up",
+        "The free manual way",
+        "The automatic way",
+        "What to look at once it's set up"
+       ],
+       "shareIn": [
+        "Software Recommendations",
+        "r/analytics"
+       ],
+       "kind": "guide"
+      },
+      {
+       "title": "My solo founder analytics stack, and what I'd skip",
+       "answers": "analytics stack for solo founder",
+       "why": "Ask HN thread with 212 comments. A reusable long answer you can link from every thread like it.",
+       "outline": [
+        "What I track and why",
+        "Tools I stopped paying for",
+        "What one weekly summary replaced"
+       ],
+       "shareIn": [
+        "Hacker News",
+        "Indie Hackers"
+       ],
+       "kind": "answer"
+      }
+     ]
+    }
+   ]
+  },
+  "todos:{pid}": {
+   "status": "done",
+   "startedAt": "2026-12-19T06:40:00.000Z",
+   "finishedAt": "2026-12-19T06:41:00.000Z",
+   "items": [
+    {
+     "id": "g:1lsvhlv",
+     "title": "Fix or roll back the v2.14.0 checkout error before the 1 January billing run",
+     "keys": [
+      "ins:birphx",
+      "task:wwcbjg",
+      "feat:1hj6azw"
+     ]
+    },
+    {
+     "id": "g:172pufb",
+     "title": "Email customers whose payment failed since 16 December and ask them to retry",
+     "keys": [
+      "ins:akll8y",
+      "task:poohds"
+     ]
+    },
+    {
+     "id": "g:gftbng",
+     "title": "Refresh the \"Stripe MRR explained\" post",
+     "keys": [
+      "ins:1pe0d97",
+      "task:gftbng",
+      "rival:7jbhyi"
+     ]
+    },
+    {
+     "id": "g:1ivzdjq",
+     "title": "Publish Acme vs Growthboard and Acme vs Metricly pages",
+     "keys": [
+      "task:1ivzdjq",
+      "ins:mkfwgu",
+      "rival:hkqoyw",
+      "gap:1q9aruw"
+     ]
+    },
+    {
+     "id": "g:1fo66iu",
+     "title": "Add a short Metricly comparison to /pricing",
+     "keys": [
+      "task:1s4b2lj",
+      "ins:7x3ehn",
+      "rival:u3d594",
+      "gap:oxyxtr"
+     ]
+    },
+    {
+     "id": "g:1xy9nn7",
+     "title": "Publish a Statsy alternatives page",
+     "keys": [
+      "task:uevn0b",
+      "rival:1m9wcfb",
+      "post:zq3vco"
+     ]
+    },
+    {
+     "id": "g:52ikz0",
+     "title": "Collect 20 reviews on G2, Capterra and AlternativeTo",
+     "keys": [
+      "task:52ikz0",
+      "rival:1wla12o",
+      "sig:ohwljg"
+     ]
+    },
+    {
+     "id": "g:kwg65v",
+     "title": "Get listed on G2",
+     "keys": [
+      "win:1qj",
+      "win:1038z72"
+     ]
+    },
+    {
+     "id": "g:1u1oyv4",
+     "title": "Get listed on AlternativeTo",
+     "keys": [
+      "win:avsgrs",
+      "win:hzuwac"
+     ]
+    },
+    {
+     "id": "g:nzukkb",
+     "title": "Get listed on There's An AI For That",
+     "keys": [
+      "win:12423w3",
+      "win:7h5q6j"
+     ]
+    },
+    {
+     "id": "g:114xx40",
+     "title": "Ship shareable brief links and track what they bring",
+     "keys": [
+      "task:1m8gbuq",
+      "feat:3zit67",
+      "gap:trdsvb"
+     ]
+    },
+    {
+     "id": "g:m0rtr3",
+     "title": "Put a sample weekly brief on the homepage",
+     "keys": [
+      "rival:b0lgp2",
+      "rival:xcmdhf"
+     ]
+    },
+    {
+     "id": "g:1d9uxll",
+     "title": "Prompt users to add a competitor after their first insight",
+     "keys": [
+      "feat:1mthjpp",
+      "feat:uktd56"
+     ]
+    },
+    {
+     "id": "g:17mcqbu",
+     "title": "Find why connected users stall, starting with GA4 sync errors",
+     "keys": [
+      "feat:8cw00s",
+      "feat:uovv8x"
+     ]
+    },
+    {
+     "id": "g:1agki9t",
+     "title": "Add a reload fallback for ChunkLoadError",
+     "keys": [
+      "feat:yqsfeo",
+      "feat:114nc7p"
+     ]
+    },
+    {
+     "id": "g:1trwxzx",
+     "title": "Log why Ask AI answers are cut off",
+     "keys": [
+      "feat:krrel7",
+      "feat:jf89y0"
      ]
     }
    ]
