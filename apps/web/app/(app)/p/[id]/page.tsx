@@ -1,3 +1,4 @@
+import { SyncAllButton, SyncAllProgress } from "@/components/full-sync";
 import { GrowthLog } from "@/components/growth-plan";
 import { InsightsPanel } from "@/components/insights-panel";
 import { TodayView } from "@/components/overview-real";
@@ -50,7 +51,9 @@ export default async function OverviewPage(props: PageProps) {
               ? "what to do next, from every tool"
               : "your numbers week by week"
         }`}
+        actions={<SyncAllButton p={project} />}
       />
+      <SyncAllProgress p={project} />
       <Tabs base={`/p/${project.id}`} active={tab} tabs={[...REAL_TABS]} />
       {tab === "today" ? (
         <TodayView p={project} per={p} compareLabel={compareLabel} />

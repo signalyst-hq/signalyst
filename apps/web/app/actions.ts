@@ -652,3 +652,13 @@ export async function setListingAction(form: FormData): Promise<void> {
   if (site) await setListing(project, site, listed, url);
   revalidatePath("/", "layout");
 }
+
+/** Sync the whole project: tools, site scan, every AI read, then the to-do list. */
+export async function syncAllAction(form: FormData): Promise<void> {
+  await requireUser();
+  const project = await ownProject(String(form.get("projectId") ?? ""));
+  if (project.demo) return;
+  const { startFullSync } = await import("@/lib/full-sync");
+  await startFullSync(project);
+  revalidatePath("/", "layout");
+}
