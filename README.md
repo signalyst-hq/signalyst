@@ -43,11 +43,11 @@ It runs on your own computer or server. Your data stays in one SQLite file next 
 - **Ask AI.** Ask about your own numbers in plain words: "Why did signups drop on Tuesday?"
 - **Actions.** Every suggestion from every page in one list, ranked. When two pages suggest the same job in different words ("list on AlternativeTo" from the GTM plan and from Visibility), it shows once with both sources, and ticking it on any page ticks it everywhere. Open any item for a plain explanation and a ready-made prompt to paste into your coding agent.
 - **GTM.** A profile of your product, who buys it, and a 90-day go-to-market plan with this week's tasks.
-- **Discovery.** Visitors, Google searches you show up for, where you're listed (Product Hunt, Hacker News, directories) and pages that link to your competitors but not to you.
+- **Discovery.** Visitors, Google searches you show up for, where you're listed (Product Hunt, Hacker News, directories), who mentions you, and whether AI assistants name you.
 - **Competitors.** Signalyst finds them, pulls the same facts for each one as for you (pricing, App Store ratings, open jobs, social accounts, listings, search) and shows where you're ahead or behind. It checks them again every week and lists what changed, with links.
 - **Features.** Your events, pages and errors grouped into the features you'd name (Sign up, Checkout, Search), each with usage, visits, errors, a status and its loose ends.
 - **Mentions.** What people say about you on Hacker News, Reddit, X, Bluesky, blogs and YouTube, your ratings on the App Store, Product Hunt and G2, and the praise, complaints and requests in them.
-- **Where to help.** Open threads on Reddit, Hacker News, Stack Exchange, Quora, forums and blog comments where someone asks for what your product does, with what they want and how to answer helpfully. Also posts worth writing because people keep asking the same thing. Each one opens a prompt that drafts the reply or the post. Signalyst never posts anything for you.
+- **Opportunities.** Places to show up and be useful, in four tabs. Help people: open threads on Reddit, Hacker News, Stack Exchange, Quora, forums and blog comments where someone asks for what you make, with what they want and how to answer helpfully. Posts to write: topics people keep asking about, each with an outline and where to share it. Get listed: directories and review sites you're missing from. Get on lists: "best of" lists and comparison articles that name your competitors but not you. Each item opens a prompt that drafts the reply, the post or the ask. Signalyst never posts anything for you.
 - **Site scan.** Speed, SEO basics and a screenshot of your homepage, run when you add a project.
 
 | Actions | Competitors |

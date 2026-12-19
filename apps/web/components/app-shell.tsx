@@ -10,6 +10,7 @@ import {
   FlaskConical,
   Globe,
   LayoutDashboard,
+  Lightbulb,
   ListChecks,
   LogOut,
   Megaphone,
@@ -75,6 +76,7 @@ const GROW: NavItem[] = [
     needs: ["gsc", "ga4", "cloudflare"],
     dataPage: true,
   },
+  { path: "/opportunities", label: "Opportunities", icon: Lightbulb },
   {
     path: "/conversion",
     label: "Conversion",

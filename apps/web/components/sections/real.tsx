@@ -1,4 +1,3 @@
-import { CommunityPanel } from "@/components/community-panel";
 import { Funnel } from "@/components/growth";
 import { MentionsPanel } from "@/components/mentions-panel";
 import { MetricPage, type MetricPageDef } from "@/components/metric-page";
@@ -13,7 +12,6 @@ const DISCOVERY_TABS = [
   { id: "search", label: "Search" },
   { id: "visibility", label: "Visibility" },
   { id: "mentions", label: "Mentions" },
-  { id: "community", label: "Where to help" },
   { id: "scan", label: "Site scan" },
 ] as const;
 
@@ -145,7 +143,7 @@ export async function SectionRoute({
         const tabs = (
           <Tabs base={`/p/${project.id}/discovery`} active={tab} tabs={[...DISCOVERY_TABS]} />
         );
-        if (tab === "scan" || tab === "visibility" || tab === "mentions" || tab === "community")
+        if (tab === "scan" || tab === "visibility" || tab === "mentions")
           return (
             <div className="flex flex-col gap-5">
               <PageHeader title={def.label} description={def.purpose} />
@@ -154,8 +152,6 @@ export async function SectionRoute({
                 <SiteScanPanel project={project} />
               ) : tab === "mentions" ? (
                 <MentionsPanel p={project} />
-              ) : tab === "community" ? (
-                <CommunityPanel p={project} />
               ) : (
                 <VisibilityPanel p={project} />
               )}

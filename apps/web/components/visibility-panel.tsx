@@ -2,32 +2,33 @@ import {
   BadgeCheck,
   Bot,
   Check,
-  ExternalLink,
+  ChevronRight,
   Link2,
   ListChecks,
+  ListPlus,
   MessageSquare,
+  MessagesSquare,
   RefreshCw,
   Search,
   ShieldQuestion,
+  Store,
   TrendingUp,
   X,
 } from "lucide-react";
 import Link from "next/link";
 import { refreshGrowthPlanAction, setListingAction } from "@/app/actions";
-import { ActionOpen } from "@/components/action-open";
 import { AutoRefresh } from "@/components/auto-refresh";
 import {
   bareDomain,
-  DoneToggle,
   Favicon,
   firstSentences,
   IconTile,
   keyOf,
   Meter,
-  More,
   ScoreRing,
 } from "@/components/bits";
 import { Chip, Panel, type Tone } from "@/components/viz";
+import { communityState } from "@/lib/ai/community";
 import { aiStatus } from "@/lib/ai/engine";
 import { doneSet, type Proof, type Visibility, visibility } from "@/lib/ai/jobs";
 import { ago } from "@/lib/format";
@@ -154,10 +155,11 @@ function ListingTile({ l, projectId }: { l: Visibility["listings"][number]; proj
 
 /** Where you show up on the web, and where you don't. */
 export async function VisibilityPanel({ p }: { p: P }) {
-  const [ai, { state, v }, done] = await Promise.all([
+  const [ai, { state, v }, done, comm] = await Promise.all([
     aiStatus(p.workspaceId),
     visibility(p),
     doneSet(p),
+    communityState(p),
   ]);
   const runningNow = state?.status === "running";
   if (!ai.ready || !ai.web)
@@ -239,25 +241,24 @@ export async function VisibilityPanel({ p }: { p: P }) {
     },
   ];
 
-  const wins = [
-    ...v.listings
-      .filter((l) => !l.listed && l.priority === "high")
-      .map((l) => ({
-        k: keyOf("win", l.site),
-        domain: l.domain ?? bareDomain(l.url),
-        title: `Get listed on ${l.site}`,
-        sub: l.note,
-        href: l.submitUrl,
-      })),
-    ...v.gaps.slice(0, 3).map((g) => ({
-      k: keyOf("win", g.url),
-      domain: bareDomain(g.url),
-      title: `Ask to be added: ${g.source}`,
-      sub: `Lists ${g.competitors.slice(0, 3).join(", ")}`,
-      href: g.url,
-    })),
+  const opp = `/p/${p.id}/opportunities`;
+  const isOpen = (k: string) => !done.has(k);
+  const threads = (comm?.items?.[0]?.threads ?? []).filter((t) => isOpen(keyOf("help", t.url)));
+  const opps = [
+    {
+      icon: Store,
+      label: "Sites to get listed on",
+      n: v.listings.filter((l) => !l.listed && isOpen(keyOf("win", l.site))).length,
+      href: `${opp}?tab=listings`,
+    },
+    {
+      icon: ListPlus,
+      label: "Lists that name competitors, not you",
+      n: v.gaps.filter((g) => isOpen(keyOf("win", g.url))).length,
+      href: `${opp}?tab=lists`,
+    },
+    { icon: MessagesSquare, label: "Threads where you can help", n: threads.length, href: opp },
   ];
-  const openWins = [...wins].sort((a, b) => Number(done.has(a.k)) - Number(done.has(b.k)));
   const keywords = (v.keywords ?? []).slice(0, 10);
   const maxImp = Math.max(1, ...keywords.map((k) => k.impressions));
   const listings = [...v.listings].sort(
@@ -339,43 +340,22 @@ export async function VisibilityPanel({ p }: { p: P }) {
           )}
         </Panel>
 
-        <Panel
-          title="Fastest wins"
-          right={<Chip tone="good">{wins.filter((w) => !done.has(w.k)).length} open</Chip>}
-        >
-          {wins.length === 0 ? (
-            <p className="text-sm text-text-2">Nothing urgent. Nice.</p>
-          ) : (
-            <ul className="flex flex-col divide-y divide-border">
-              {openWins.slice(0, 5).map((w) => {
-                const d = done.has(w.k);
-                return (
-                  <li
-                    key={w.k}
-                    className={`flex items-start gap-2.5 py-2.5 first:pt-0 ${d ? "opacity-55" : ""}`}
-                  >
-                    <span className="mt-0.5 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-border">
-                      <Favicon domain={w.domain} size={16} />
-                    </span>
-                    <div className="min-w-0 flex-1">
-                      <div className={`text-sm font-medium ${d ? "line-through" : ""}`}>
-                        <ActionOpen
-                          projectId={p.id}
-                          k={w.k}
-                          title={w.title}
-                          hint={`${w.sub ?? ""} ${w.href ? `Link: ${w.href}` : ""} Free submissions only.`}
-                        >
-                          {w.title}
-                        </ActionOpen>
-                      </div>
-                      <div className="truncate text-xs text-text-2">{w.sub}</div>
-                    </div>
-                    <DoneToggle projectId={p.id} k={w.k} done={d} />
-                  </li>
-                );
-              })}
-            </ul>
-          )}
+        <Panel title="Opportunities" sub="Where to show up next">
+          <ul className="flex flex-col divide-y divide-border">
+            {opps.map((o) => (
+              <li key={o.label}>
+                <Link
+                  href={o.href}
+                  className="flex items-center gap-3 py-2.5 text-sm first:pt-0 hover:text-brand"
+                >
+                  <IconTile icon={o.icon} size={28} tone="brand" />
+                  <span className="flex-1">{o.label}</span>
+                  <span className="num font-semibold">{o.n}</span>
+                  <ChevronRight size={14} className="text-text-2" />
+                </Link>
+              </li>
+            ))}
+          </ul>
         </Panel>
       </div>
 
@@ -517,25 +497,6 @@ export async function VisibilityPanel({ p }: { p: P }) {
         </Panel>
       </div>
 
-      <Panel title="Pages that list your competitors, not you" sub="Ask each one to add you">
-        {v.gaps.length === 0 ? (
-          <p className="text-sm text-text-2">None found.</p>
-        ) : (
-          <ul className="flex flex-col divide-y divide-border">
-            {v.gaps.slice(0, 5).map((g) => (
-              <GapRow key={g.url} g={g} />
-            ))}
-            <More count={v.gaps.length - 5}>
-              <ul className="flex flex-col divide-y divide-border">
-                {v.gaps.slice(5).map((g) => (
-                  <GapRow key={g.url} g={g} />
-                ))}
-              </ul>
-            </More>
-          </ul>
-        )}
-      </Panel>
-
       <Panel title="Pages that mention you" sub="Backlinks and mentions, each page opened to check">
         {v.backlinks.length === 0 ? (
           <p className="text-sm text-text-2">No pages found yet.</p>
@@ -570,33 +531,5 @@ export async function VisibilityPanel({ p }: { p: P }) {
         <ProofChip proof="unverified" /> Found by web search; the site blocks automatic checks.
       </p>
     </div>
-  );
-}
-
-function GapRow({ g }: { g: Visibility["gaps"][number] }) {
-  return (
-    <li className="flex items-center gap-3 py-2.5">
-      <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-border">
-        <Favicon domain={bareDomain(g.url)} size={16} />
-      </span>
-      <div className="min-w-0 flex-1">
-        <a
-          href={g.url}
-          target="_blank"
-          rel="noreferrer"
-          className="inline-flex items-center gap-1 text-sm font-medium hover:underline"
-        >
-          {g.source} <ExternalLink size={11} />
-        </a>
-        <div className="truncate text-xs text-text-2">{g.why}</div>
-      </div>
-      <div className="hidden flex-wrap justify-end gap-1 sm:flex">
-        {g.competitors.slice(0, 3).map((c) => (
-          <span key={c} className="rounded-full bg-muted px-2 py-0.5 text-[11px]">
-            {c}
-          </span>
-        ))}
-      </div>
-    </li>
   );
 }

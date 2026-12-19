@@ -2,10 +2,9 @@ import {
   Ban,
   Boxes,
   CheckCircle2,
-  Globe,
+  Lightbulb,
   type LucideIcon,
   Megaphone,
-  MessagesSquare,
   Package,
   Rocket,
   ScanSearch,
@@ -22,13 +21,12 @@ import { projectOr404 } from "@/lib/server";
 const SOURCES: { id: ActionSource; label: string; icon: LucideIcon }[] = [
   { id: "insights", label: "Insights", icon: Sparkles },
   { id: "gtm", label: "GTM", icon: Rocket },
-  { id: "visibility", label: "Visibility", icon: Globe },
   { id: "website", label: "Website", icon: ScanSearch },
   { id: "competitors", label: "Competitors", icon: Swords },
   { id: "product", label: "My product", icon: Package },
   { id: "features", label: "Features", icon: Boxes },
   { id: "mentions", label: "Mentions", icon: Megaphone },
-  { id: "community", label: "Where to help", icon: MessagesSquare },
+  { id: "opportunities", label: "Opportunities", icon: Lightbulb },
 ];
 const ICON = Object.fromEntries(SOURCES.map((s) => [s.id, s.icon])) as Record<
   ActionSource,

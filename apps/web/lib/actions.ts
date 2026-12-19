@@ -2,6 +2,7 @@ import "server-only";
 import { competitorFeed, listCompetitors } from "@signalyst/db";
 import { addDays, todayIso } from "@signalyst/shared";
 import { keyOf } from "@/components/bits";
+import { gapTodo, listingTodo } from "@/components/opportunities";
 import { communityState, postTodo, threadTodo } from "@/lib/ai/community";
 import { featuresState } from "@/lib/ai/features";
 import {
@@ -29,9 +30,8 @@ export type ActionSource =
   | "gtm"
   | "product"
   | "features"
-  | "visibility"
   | "mentions"
-  | "community"
+  | "opportunities"
   | "website"
   | "competitors";
 
@@ -107,27 +107,24 @@ export async function collectActions(p: P): Promise<ActionItem[]> {
       priority: "medium",
     });
 
+  const opp = `${base}/opportunities`;
   const v = vis.v;
   if (v) {
-    for (const l of v.listings.filter((x) => !x.listed && x.priority !== "low"))
+    for (const l of v.listings.filter((x) => !x.listed))
       out.push({
-        k: keyOf("win", l.site),
-        title: `Get listed on ${l.site}`,
-        hint: `${l.note ?? ""} Submit page: ${l.submitUrl ?? l.url ?? "unknown"}. Free submissions only.`,
-        source: "visibility",
-        from: "Visibility",
-        href: `${base}/discovery?tab=visibility`,
-        priority: l.priority === "high" ? "high" : "medium",
+        ...listingTodo(l),
+        source: "opportunities",
+        from: "Get listed",
+        href: `${opp}?tab=listings`,
+        priority: l.priority === "high" ? "high" : l.priority === "medium" ? "medium" : "low",
         domain: l.domain,
       });
-    for (const g of v.gaps.slice(0, 5))
+    for (const g of v.gaps)
       out.push({
-        k: keyOf("win", g.url),
-        title: `Ask to be added: ${g.source}`,
-        hint: `This page lists competitors (${g.competitors.join(", ")}) but not you: ${g.url}`,
-        source: "visibility",
-        from: "Visibility",
-        href: `${base}/discovery?tab=visibility`,
+        ...gapTodo(g),
+        source: "opportunities",
+        from: "Get on lists",
+        href: `${opp}?tab=lists`,
         priority: "medium",
       });
   }
@@ -202,9 +199,9 @@ export async function collectActions(p: P): Promise<ActionItem[]> {
     out.push({
       k: keyOf("help", t.url),
       ...threadTodo(t),
-      source: "community",
-      from: t.site,
-      href: `${base}/discovery?tab=community`,
+      source: "opportunities",
+      from: `Help people · ${t.site}`,
+      href: opp,
       priority: t.date && Date.now() - Date.parse(t.date) < 30 * 86400_000 ? "high" : "medium",
       domain: (() => {
         try {
@@ -218,9 +215,9 @@ export async function collectActions(p: P): Promise<ActionItem[]> {
     out.push({
       k: keyOf("post", x.title),
       ...postTodo(x),
-      source: "community",
+      source: "opportunities",
       from: "Posts to write",
-      href: `${base}/discovery?tab=community`,
+      href: `${opp}?tab=posts`,
       priority: "medium",
     });
 

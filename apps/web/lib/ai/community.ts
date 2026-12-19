@@ -71,7 +71,7 @@ const host = (u: string) => {
   }
 };
 const clip = (s: string, n: number) => s.replace(/\s+/g, " ").trim().slice(0, n);
-const unescape = (s: string) =>
+const decodeEntities = (s: string) =>
   s
     .replace(/&quot;/g, '"')
     .replace(/&#39;/g, "'")
@@ -141,7 +141,7 @@ async function stackExchange(queries: string[], sites: string[]): Promise<Raw[]>
         out.push({
           site: site === "softwarerecs" ? "Software Recommendations" : `Stack Exchange (${site})`,
           url: i.link,
-          title: clip(unescape(i.title), 140),
+          title: clip(decodeEntities(i.title), 140),
           date: new Date(i.creation_date * 1000).toISOString().slice(0, 10),
           replies: i.answer_count,
           proof: "api",
