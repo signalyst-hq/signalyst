@@ -4231,7 +4231,14 @@
         "Indie Hackers",
         "AlternativeTo"
        ],
-       "kind": "comparison"
+       "kind": "comparison",
+       "keyword": "statsy alternative",
+       "demand": "high",
+       "evidence": [
+        "Google: 340 views/month, position 14",
+        "Autocomplete from 3 phrases",
+        "Asked in r/startups this week"
+       ]
       },
       {
        "title": "Signups dropped? Check these 3 things in this order",
@@ -4248,7 +4255,13 @@
         "r/SaaS",
         "your newsletter"
        ],
-       "kind": "guide"
+       "kind": "guide",
+       "keyword": "why did my signups drop",
+       "demand": "medium",
+       "evidence": [
+        "Autocomplete: \"why did my signups drop\" from 2 phrases",
+        "Asked on Indie Hackers (18 replies)"
+       ]
       },
       {
        "title": "The 5 numbers a 2-person SaaS should check every Monday",
@@ -4266,7 +4279,14 @@
         "r/SaaS",
         "X"
        ],
-       "kind": "blog"
+       "kind": "blog",
+       "keyword": "saas metrics to track",
+       "demand": "high",
+       "evidence": [
+        "Google: 610 views/month, position 11",
+        "Autocomplete from 4 phrases"
+       ],
+       "update": "https://acme.example/blog/saas-metrics"
       },
       {
        "title": "Stripe and GA4 in one weekly report, without code",
@@ -4282,7 +4302,13 @@
         "Software Recommendations",
         "r/analytics"
        ],
-       "kind": "guide"
+       "kind": "guide",
+       "keyword": "stripe google analytics integration",
+       "demand": "medium",
+       "evidence": [
+        "Google: 120 views/month, position 22",
+        "Asked on Software Recommendations"
+       ]
       },
       {
        "title": "My solo founder analytics stack, and what I'd skip",
@@ -4297,7 +4323,117 @@
         "Hacker News",
         "Indie Hackers"
        ],
-       "kind": "answer"
+       "kind": "answer",
+       "keyword": "analytics for solo founders",
+       "demand": "low",
+       "evidence": [
+        "Autocomplete from 2 phrases",
+        "Ask HN thread with 212 comments"
+       ]
+      }
+     ],
+     "demand": [
+      {
+       "query": "stripe mrr calculation",
+       "source": "google",
+       "impressions": 1840,
+       "clicks": 96,
+       "position": 9.1
+      },
+      {
+       "query": "saas metrics to track",
+       "source": "google",
+       "impressions": 610,
+       "clicks": 12,
+       "position": 11.4
+      },
+      {
+       "query": "statsy alternative",
+       "source": "google",
+       "impressions": 340,
+       "clicks": 4,
+       "position": 14.2
+      },
+      {
+       "query": "weekly metrics report template",
+       "source": "google",
+       "impressions": 290,
+       "clicks": 9,
+       "position": 7.8
+      },
+      {
+       "query": "stripe google analytics integration",
+       "source": "google",
+       "impressions": 120,
+       "clicks": 1,
+       "position": 22.3
+      },
+      {
+       "query": "acme analytics",
+       "source": "google",
+       "impressions": 95,
+       "clicks": 61,
+       "position": 1.2
+      },
+      {
+       "query": "saas metrics dashboard",
+       "source": "suggest",
+       "hits": 4
+      },
+      {
+       "query": "saas metrics to track",
+       "source": "suggest",
+       "hits": 4
+      },
+      {
+       "query": "statsy alternative",
+       "source": "suggest",
+       "hits": 3
+      },
+      {
+       "query": "statsy alternatives free",
+       "source": "suggest",
+       "hits": 3
+      },
+      {
+       "query": "metricly vs statsy",
+       "source": "suggest",
+       "hits": 2
+      },
+      {
+       "query": "why did my signups drop",
+       "source": "suggest",
+       "hits": 2
+      },
+      {
+       "query": "stripe mrr calculation",
+       "source": "suggest",
+       "hits": 2
+      },
+      {
+       "query": "stripe mrr vs revenue",
+       "source": "suggest",
+       "hits": 2
+      },
+      {
+       "query": "best saas analytics tool",
+       "source": "suggest",
+       "hits": 2
+      },
+      {
+       "query": "best analytics for startups",
+       "source": "suggest",
+       "hits": 1
+      },
+      {
+       "query": "growthboard alternative",
+       "source": "suggest",
+       "hits": 1
+      },
+      {
+       "query": "analytics for solo founders",
+       "source": "suggest",
+       "hits": 1
       }
      ]
     }

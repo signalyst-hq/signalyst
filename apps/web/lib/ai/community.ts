@@ -9,7 +9,9 @@ import {
   type Visibility,
 } from "@/lib/ai/jobs";
 import type { MentionProof } from "@/lib/ai/mentions";
+import { type SearchDemand, searchDemand, strikingDistance } from "@/lib/search-demand";
 import { db } from "@/lib/server";
+import { siteScan } from "@/lib/site-scan";
 import { checkLink, pool } from "@/lib/web-checks";
 
 /**
@@ -40,6 +42,13 @@ export interface Thread {
 
 export interface PostIdea {
   title: string;
+  /** The search it targets, word for word from the demand list. */
+  keyword?: string;
+  /** Short proofs people want it: "Google: 202 views a month, position 18". */
+  evidence?: string[];
+  demand?: "high" | "medium" | "low";
+  /** An existing page of yours to improve instead of writing a new one. */
+  update?: string;
   /** The question or search it answers. */
   answers: string;
   /** Proof people want it: threads, searches, gaps. */
@@ -54,6 +63,8 @@ export interface Community {
   summary: string;
   threads: Thread[];
   posts: PostIdea[];
+  /** The searches the post ideas were chosen from. */
+  demand?: SearchDemand[];
 }
 
 type P = { id: string; workspaceId: string; name: string; url: string | null; currency: string };
@@ -155,9 +166,14 @@ const SYSTEM = `You help a founder find places on the web where they can genuine
 1. threads: search for open conversations from the last 6 months where someone asks for what this product does, asks for an alternative to a competitor, or complains about a problem the product solves. Look on Reddit (the subreddits where these buyers are), Quora, Stack Exchange, Indie Hackers, Product Hunt discussions, GitHub discussions, niche forums, and blog posts or articles with open comment sections. Up to 12, the best fit first. Skip the product's own site and threads that already recommend the product.
    Each: {site, url, title (max 120), ask (what they want, max 140), fit (why this product is a real answer, max 120), angle (how to reply so it helps first: what to answer, when to mention the product, say you made it; max 180), kind (question|alternative|complaint|discussion|comments), date (YYYY-MM-DD or null), replies (number or null)}.
 2. labels: you also get threads found through APIs, by index. For each: {i, fit (true only if the product genuinely answers it), ask, why (max 120), angle (max 180), kind}.
-3. posts: 4-6 posts worth writing (blog posts, guides, comparisons, or one long answer to reuse), each answering something people keep asking or searching for. Each: {title (max 90), answers (the question or search, max 120), why (the proof people want it: a thread, a search, a competitor that ranks for it; max 160), outline (3-4 points, max 80 each), shareIn (2-4 places to share it), kind (blog|guide|comparison|answer)}.
-4. summary: 2 sentences: where the conversations about this problem happen, then the one place to start this week.
-Plain words. Reply with JSON only: {summary, threads, labels, posts}.`;
+3. posts: 5-8 posts worth writing, chosen from SEARCH DEMAND below, not from guesses. Every post targets one search from that list (keyword, copied word for word), most promising first:
+   - First, Google searches the site already shows up for at position 8-30 with impressions: one strong page on that exact search is the fastest way to get visits. If one of the site's own pages (listed below) already covers it, set update to that page's URL: improve it rather than write a new one.
+   - Then autocomplete searches that came up from several starting phrases (higher hits = more common), above all questions ("how to", "best", "vs", "alternative").
+   - Back each with the threads where people ask the same thing, when there are any.
+   Each: {title (max 90), keyword, evidence (2-3 short proofs, max 70 each, with the numbers: "Google: 202 views/month, position 18", "Autocomplete from 3 phrases", "Asked in the Yogurt Show HN thread"), demand (high|medium|low), update (URL or omit), answers (the question it answers, max 120), why (one sentence, max 160), outline (3-4 points, max 80 each), shareIn (2-4 places to share it, the threads above first), kind (blog|guide|comparison|answer)}.
+4. searches: the autocomplete searches from the list that are really about this product's problem, copied word for word. Drop other meanings (food, places), typos of the brand, and other languages.
+5. summary: 2 sentences: where the conversations about this problem happen, then the one place to start this week.
+Plain words. Reply with JSON only: {summary, threads, labels, posts, searches}.`;
 
 export async function startCommunity(p: P) {
   if (!p.url || !(await aiStatus(p.workspaceId)).ready) return;
@@ -177,10 +193,22 @@ export async function startCommunity(p: P) {
     const mac = /\b(mac|macos|ios|iphone|apple)\b/i.test(
       `${pr?.category ?? ""} ${pr?.whatItDoes ?? ""}`,
     );
-    const [hn, se] = await Promise.all([
+    const [hn, se, demand, scan] = await Promise.all([
       hackerNews(topics),
       stackExchange(topics, mac ? ["softwarerecs", "apple"] : ["softwarerecs", "superuser"]),
+      searchDemand(
+        p.id,
+        [
+          pr?.category ?? "",
+          ...rivals.slice(0, 3).map((r) => `${r.name} alternative`),
+          ...(pr?.searches ?? []),
+          ...(pr?.jobs ?? []).slice(0, 2),
+        ],
+        p.name,
+      ),
+      siteScan(p.workspaceId, p.id),
     ]);
+    const pages = (scan?.scan?.pages ?? []).map((x) => x.url).slice(0, 40);
     const seenUrl = new Set<string>();
     const found = [...hn, ...se].filter((t) => !seenUrl.has(t.url) && seenUrl.add(t.url));
 
@@ -208,6 +236,28 @@ ${
     : ""
 }
 
+SEARCH DEMAND
+Google searches this site already shows up for (Search Console, last 28 days):
+${
+  demand
+    .filter((d) => d.source === "google")
+    .map(
+      (d) =>
+        `- "${d.query}": ${d.impressions} views, ${d.clicks} clicks, position ${d.position}${strikingDistance(d) ? " (close to page 1)" : ""}`,
+    )
+    .join("\n") || "(Search Console not connected)"
+}
+What people type (autocomplete; hits = how many starting phrases suggested it; ignore ones about something else, like food when the product is software):
+${
+  demand
+    .filter((d) => d.source === "suggest")
+    .map((d) => `- "${d.query}" (${d.hits} hits)`)
+    .join("\n") || "(none)"
+}
+
+The site's own pages:
+${pages.join("\n") || "(not scanned)"}
+
 Threads found through APIs:
 ${found.map((t, i) => `[${i}] ${t.site} ${t.date ?? ""} (${t.replies ?? "?"} replies): ${t.title}`).join("\n") || "(none)"}
 
@@ -225,7 +275,9 @@ Search the web now and reply with JSON only.`,
         kind?: ThreadKind;
       }[];
       posts?: PostIdea[];
+      searches?: string[];
     }>(text);
+    const keep = new Set((out.searches ?? []).map((q) => q.toLowerCase().trim()));
 
     const labelled: Thread[] = [];
     for (const [i, t] of found.entries()) {
@@ -271,13 +323,16 @@ Search the web now and reply with JSON only.`,
         threads,
         posts: (out.posts ?? [])
           .filter((x) => x?.title)
-          .slice(0, 6)
+          .slice(0, 8)
           .map((x) => ({
             ...x,
+            evidence: (x.evidence ?? []).slice(0, 3),
+            update: x.update && pages.includes(x.update) ? x.update : undefined,
             outline: (x.outline ?? []).slice(0, 4),
             shareIn: (x.shareIn ?? []).slice(0, 4),
             kind: x.kind ?? "blog",
           })),
+        demand: demand.filter((d) => d.source === "google" || !keep.size || keep.has(d.query)),
       },
     ];
   });
@@ -293,6 +348,6 @@ export const threadTodo = (t: Thread) => ({
   hint: `Someone asks: ${t.ask}. Why you fit: ${t.fit} How to help: ${t.angle} Thread: ${t.url}. Answer the question first, say you made the product, and follow the community's rules on self-promotion.`,
 });
 export const postTodo = (x: PostIdea) => ({
-  title: `Write: ${x.title}`,
-  hint: `A ${x.kind} that answers "${x.answers}". Why: ${x.why} Outline: ${x.outline.join("; ")}. Share in: ${x.shareIn.join(", ")}.`,
+  title: `${x.update ? "Improve" : "Write"}: ${x.title}`,
+  hint: `A ${x.kind} that answers "${x.answers}"${x.keyword ? `, aimed at the search "${x.keyword}"` : ""}. ${x.update ? `Improve the existing page ${x.update} rather than writing a new one. ` : ""}Proof people want it: ${(x.evidence ?? []).join("; ") || x.why} Outline: ${x.outline.join("; ")}. Share in: ${x.shareIn.join(", ")}.`,
 });

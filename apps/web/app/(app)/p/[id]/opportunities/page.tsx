@@ -5,6 +5,7 @@ import { SectionActions } from "@/components/action-list";
 import { AutoRefresh } from "@/components/auto-refresh";
 import { IconTile, keyOf } from "@/components/bits";
 import {
+  DemandPanel,
   GapRow,
   gapTodo,
   HelpFirst,
@@ -32,7 +33,7 @@ type Tab = (typeof TABS)[number]["id"];
 const BLURB: Record<Tab, string> = {
   help: "Open threads where someone is asking for what you make. Answer them well and say you made it.",
   posts:
-    "Posts worth writing because people keep asking the same thing. Each one comes with an outline and where to share it.",
+    "Posts picked from what people actually search: Google searches you already show up for, what people type into Google, and questions in threads. Each one names the search it targets and the proof.",
   listings:
     "Directories, launch sites and review sites that matter for your category, where you aren't listed yet.",
   lists:
@@ -190,12 +191,22 @@ export default async function OpportunitiesPage({
           )}
 
           {tab === "posts" && c && (
-            <ul className="grid gap-4 md:grid-cols-2">
-              {byOpen(posts, (x) => keyOf("post", x.title)).map((x) => (
-                <PostCard key={x.title} x={x} projectId={p.id} />
-              ))}
-              {!posts.length && <Empty>No post ideas yet.</Empty>}
-            </ul>
+            <>
+              <DemandPanel demand={c.demand ?? []} />
+              <ul className="grid gap-4 md:grid-cols-2">
+                {byOpen(
+                  [...posts].sort(
+                    (a, b) =>
+                      ["high", "medium", "low"].indexOf(a.demand ?? "low") -
+                      ["high", "medium", "low"].indexOf(b.demand ?? "low"),
+                  ),
+                  (x) => keyOf("post", x.title),
+                ).map((x) => (
+                  <PostCard key={x.title} x={x} projectId={p.id} />
+                ))}
+                {!posts.length && <Empty>No post ideas yet.</Empty>}
+              </ul>
+            </>
           )}
 
           {tab === "listings" && v && (

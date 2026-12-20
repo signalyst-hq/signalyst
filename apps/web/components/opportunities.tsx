@@ -1,4 +1,12 @@
-import { BadgeCheck, ExternalLink, HeartHandshake, ShieldQuestion, Store } from "lucide-react";
+import {
+  BadgeCheck,
+  ExternalLink,
+  HeartHandshake,
+  Search,
+  ShieldQuestion,
+  Store,
+  TrendingUp,
+} from "lucide-react";
 import { setListingAction } from "@/app/actions";
 import { ActionOpen } from "@/components/action-open";
 import { DoneToggle, Favicon, keyOf } from "@/components/bits";
@@ -12,6 +20,7 @@ import {
 } from "@/lib/ai/community";
 import type { Visibility } from "@/lib/ai/jobs";
 import type { MentionProof } from "@/lib/ai/mentions";
+import { humanQuery, type SearchDemand, strikingDistance } from "@/lib/search-demand";
 
 /**
  * The pieces of the Opportunities page: threads to answer, posts to write, sites
@@ -38,6 +47,16 @@ export const host = (u?: string) => {
   } catch {
     return "";
   }
+};
+
+/** "news.ycombinator.com/item?id=1" → "Hacker News thread", else the bare site. */
+const shareName = (u: string) => {
+  const h = host(u);
+  if (h === "news.ycombinator.com") return "Hacker News thread";
+  if (h.endsWith("reddit.com"))
+    return /\/r\/([^/]+)/.exec(u)?.[1] ? `r/${/\/r\/([^/]+)/.exec(u)?.[1]}` : "Reddit";
+  if (h.endsWith("producthunt.com")) return "Product Hunt";
+  return h || u;
 };
 
 export const listingTodo = (l: Visibility["listings"][number]) => ({
@@ -136,7 +155,16 @@ export function PostCard({ x, projectId }: { x: PostIdea; projectId: string }) {
     <li className="card flex flex-col gap-2 p-4">
       <div className="flex items-start gap-2">
         <div className="min-w-0 flex-1">
-          <Chip tone="neutral">{x.kind}</Chip>
+          <div className="flex flex-wrap items-center gap-1.5">
+            {x.demand && (
+              <Chip
+                tone={x.demand === "high" ? "good" : x.demand === "medium" ? "brand" : "neutral"}
+              >
+                <TrendingUp size={11} /> {x.demand} demand
+              </Chip>
+            )}
+            <Chip tone="neutral">{x.update ? "improve a page" : x.kind}</Chip>
+          </div>
           <ActionOpen
             projectId={projectId}
             k={k}
@@ -149,11 +177,38 @@ export function PostCard({ x, projectId }: { x: PostIdea; projectId: string }) {
         </div>
         <DoneToggle projectId={projectId} k={k} />
       </div>
+      {x.keyword && (
+        <p className="inline-flex items-center gap-1.5 text-sm">
+          <Search size={13} className="shrink-0 text-text-2" />
+          <span className="font-medium">"{x.keyword}"</span>
+        </p>
+      )}
+      {x.evidence?.length ? (
+        <ul className="flex flex-col gap-0.5 text-xs text-text-2">
+          {x.evidence.map((e) => (
+            <li key={e} className="flex items-start gap-1.5">
+              <BadgeCheck size={12} className="mt-0.5 shrink-0 text-good" /> {e}
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="text-sm text-text-2">
+          <span className="font-medium text-text">Why:</span> {x.why}
+        </p>
+      )}
+      {x.update && (
+        <a
+          href={x.update}
+          target="_blank"
+          rel="noreferrer"
+          className="inline-flex items-center gap-1 text-xs font-medium text-brand hover:underline"
+        >
+          Page to improve: {x.update.replace(/^https?:\/\/[^/]+/, "") || "/"}{" "}
+          <ExternalLink size={10} />
+        </a>
+      )}
       <p className="text-sm text-text-2">
         <span className="font-medium text-text">Answers:</span> {x.answers}
-      </p>
-      <p className="text-sm text-text-2">
-        <span className="font-medium text-text">Why:</span> {x.why}
       </p>
       {x.outline.length > 0 && (
         <ul className="flex flex-col gap-0.5 text-sm text-text-2">
@@ -165,11 +220,23 @@ export function PostCard({ x, projectId }: { x: PostIdea; projectId: string }) {
       {x.shareIn.length > 0 && (
         <div className="mt-auto flex flex-wrap gap-1.5 pt-1 text-xs text-text-2">
           Share in:
-          {x.shareIn.map((s) => (
-            <span key={s} className="rounded bg-muted px-1.5">
-              {s}
-            </span>
-          ))}
+          {x.shareIn.map((s) =>
+            s.startsWith("http") ? (
+              <a
+                key={s}
+                href={s}
+                target="_blank"
+                rel="noreferrer"
+                className="rounded bg-muted px-1.5 hover:text-brand"
+              >
+                {shareName(s)}
+              </a>
+            ) : (
+              <span key={s} className="rounded bg-muted px-1.5">
+                {s}
+              </span>
+            ),
+          )}
         </div>
       )}
     </li>
@@ -274,5 +341,75 @@ export function GapRow({ g, projectId }: { g: Visibility["gaps"][number]; projec
       </div>
       <DoneToggle projectId={projectId} k={t.k} />
     </li>
+  );
+}
+
+/** The searches post ideas are picked from: Google's own numbers, then autocomplete. */
+export function DemandPanel({ demand }: { demand: SearchDemand[] }) {
+  const google = demand.filter((d) => d.source === "google" && humanQuery(d.query)).slice(0, 12);
+  const typed = demand.filter((d) => d.source === "suggest").slice(0, 24);
+  if (!google.length && !typed.length) return null;
+  const max = Math.max(1, ...typed.map((d) => d.hits ?? 1));
+  return (
+    <section className="card grid gap-5 p-5 lg:grid-cols-2">
+      <div>
+        <h3 className="text-sm font-semibold">Google searches you already show up for</h3>
+        <p className="mt-0.5 text-xs text-text-2">
+          Search Console, last 28 days. "Close to page 1" means one strong page could start bringing
+          visits.
+        </p>
+        {google.length ? (
+          <table className="mt-3 w-full text-sm">
+            <thead>
+              <tr className="text-xs text-text-2">
+                <th className="pb-1.5 text-left font-medium">Search</th>
+                <th className="pb-1.5 pl-3 text-right font-medium">Views</th>
+                <th className="pb-1.5 pl-3 text-right font-medium">Position</th>
+              </tr>
+            </thead>
+            <tbody>
+              {google.map((d) => (
+                <tr key={d.query} className="border-t border-border">
+                  <td className="py-1.5 pr-2">
+                    {d.query}
+                    {strikingDistance(d) && (
+                      <span className="ml-1.5 rounded bg-good/10 px-1.5 text-[10px] font-medium text-good">
+                        close to page 1
+                      </span>
+                    )}
+                  </td>
+                  <td className="num py-1.5 pl-3 text-right">{d.impressions}</td>
+                  <td className="num py-1.5 pl-3 text-right">{d.position}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        ) : (
+          <p className="mt-3 text-sm text-text-2">
+            Connect Search Console to see the searches Google already shows you for.
+          </p>
+        )}
+      </div>
+      <div>
+        <h3 className="text-sm font-semibold">What people type around your topic</h3>
+        <p className="mt-0.5 text-xs text-text-2">
+          Google autocomplete. Darker ones came up from more starting phrases, so more people search
+          them.
+        </p>
+        <div className="mt-3 flex flex-wrap gap-1.5">
+          {typed.map((d) => (
+            <span
+              key={d.query}
+              className="rounded-full border border-border px-2.5 py-0.5 text-xs"
+              style={{
+                background: `color-mix(in srgb, var(--brand) ${Math.round(((d.hits ?? 1) / max) * 22)}%, transparent)`,
+              }}
+            >
+              {d.query}
+            </span>
+          ))}
+        </div>
+      </div>
+    </section>
   );
 }
