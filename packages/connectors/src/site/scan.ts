@@ -184,13 +184,32 @@ function metaContent(html: string, key: string): string | undefined {
   return undefined;
 }
 
-const decode = (s: string) =>
+const NAMED: Record<string, string> = {
+  amp: "&",
+  quot: '"',
+  apos: "'",
+  lt: "<",
+  gt: ">",
+  nbsp: " ",
+  ndash: "–",
+  mdash: "—",
+  hellip: "…",
+  rsquo: "’",
+  lsquo: "‘",
+  rdquo: "”",
+  ldquo: "“",
+  middot: "·",
+  copy: "©",
+  reg: "®",
+  trade: "™",
+};
+
+/** Text as a reader sees it: entities decoded (&#x27; &#39; &amp; …), spaces collapsed. */
+export const decode = (s: string) =>
   s
-    .replace(/&amp;/g, "&")
-    .replace(/&quot;/g, '"')
-    .replace(/&#39;|&apos;/g, "'")
-    .replace(/&lt;/g, "<")
-    .replace(/&gt;/g, ">")
+    .replace(/&#x([0-9a-f]+);/gi, (_, h: string) => String.fromCodePoint(Number.parseInt(h, 16)))
+    .replace(/&#(\d+);/g, (_, d: string) => String.fromCodePoint(Number(d)))
+    .replace(/&([a-z]+);/gi, (m, n: string) => NAMED[n.toLowerCase()] ?? m)
     .replace(/\s+/g, " ")
     .trim();
 

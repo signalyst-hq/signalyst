@@ -20,7 +20,7 @@ import { rivalState } from "@/lib/ai/rivals";
 import { db } from "@/lib/server";
 import { siteScan } from "@/lib/site-scan";
 import { syncTodos, todoList } from "@/lib/todos";
-import { type Proof, proofs } from "@/lib/verify";
+import { type Proof, proofs, type ScanPart, scanParts } from "@/lib/verify";
 
 /**
  * Every to-do Signalyst has for a project, from every page, in one list. Keys are
@@ -52,6 +52,8 @@ export interface ActionItem {
   also: { from: string; href: string; source: ActionSource }[];
   /** What a fresh check said: confirmed done, or still seen after you ticked it. */
   proof?: Proof;
+  /** Site scan checks this to-do mentions, with their latest result. */
+  parts?: ScanPart[];
 }
 
 type P = { id: string; workspaceId: string; name: string; url: string | null; currency: string };
@@ -74,7 +76,7 @@ export async function collectActions(p: P): Promise<ActionItem[]> {
       communityState(p),
     ]);
   const checked = await proofs(p);
-  const out: Omit<ActionItem, "status" | "also" | "proof">[] = [];
+  const out: Omit<ActionItem, "status" | "also" | "proof" | "parts">[] = [];
 
   for (const i of ins?.items ?? [])
     out.push({
@@ -257,6 +259,13 @@ export async function collectActions(p: P): Promise<ActionItem[]> {
       status: status.get(a.k) ?? "open",
       also: [],
       proof: g ? g.keys.map((k) => checked[k]).find(Boolean) : checked[a.k],
+      parts: scanParts(
+        [
+          merged ? g.title : a.title,
+          ...items.filter((x) => g?.keys.includes(x.k)).map((x) => x.title),
+        ].join(" "),
+        scan?.scan,
+      ),
     });
   }
   return [...rows.values()];

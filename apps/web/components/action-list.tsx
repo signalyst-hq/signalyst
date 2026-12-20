@@ -76,6 +76,20 @@ export function ActionRow({ a, projectId }: { a: ActionItem; projectId: string }
               </Link>
             );
           })}
+          {a.parts?.map((x) => (
+            <span
+              key={x.id}
+              title={x.detail}
+              className={`rounded px-1.5 text-[10px] font-medium ${x.ok ? "bg-good/10 text-good" : "bg-bad/10 text-bad"}`}
+            >
+              {x.ok ? "✓" : "✗"} {x.label}
+            </span>
+          ))}
+          {a.status === "open" && a.parts && a.parts.length > 1 && a.parts.every((x) => x.ok) && (
+            <span className="text-[10px] font-medium text-good">
+              Site scan: every part passes. Tick it if you're done.
+            </span>
+          )}
           {a.proof?.state === "verified" && a.status === "done" && (
             <span
               className="rounded bg-good/10 px-1.5 text-[10px] font-medium text-good"

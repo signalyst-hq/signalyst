@@ -89,3 +89,42 @@ export async function verifyListings(p: P, prev: Visibility | undefined, v: Visi
       })),
   );
 }
+
+/** Words in a to-do that point at a site scan check. */
+const CHECK_WORDS: Record<string, RegExp> = {
+  google: /robots\.txt|\bcrawl/i,
+  sitemap: /sitemap/i,
+  broken: /broken (pages?|links?)|\b404\b/i,
+  titles: /\b(page )?titles?\b/i,
+  descriptions: /meta descriptions?|\bdescriptions?\b/i,
+  h1: /\bh1\b|main heading/i,
+  canonical: /canonical/i,
+  thin: /thin (pages?|content)|word count/i,
+  alt: /alt text|image descriptions?/i,
+  "ai-crawlers": /ai crawlers?|gptbot|claudebot|perplexitybot/i,
+  llms: /llms\.txt/i,
+  schema: /schema|structured data|json-ld/i,
+  faq: /\bfaq/i,
+  readable: /without javascript|server[- ]render/i,
+  response: /response time|\bttfb\b/i,
+  https: /\bhttps\b(?!:)/i,
+  og: /open graph|link previews?|og:image/i,
+  legal: /privacy policy|terms of (service|use)/i,
+  favicon: /favicon/i,
+  lang: /page language|lang attribute/i,
+};
+
+export interface ScanPart {
+  id: string;
+  label: string;
+  ok: boolean;
+  detail: string;
+}
+
+/** The site scan checks a to-do talks about, with what the last scan found for each. */
+export function scanParts(text: string, scan: SiteScan | undefined): ScanPart[] {
+  if (!scan) return [];
+  return scan.checks
+    .filter((c) => c.status !== "info" && CHECK_WORDS[c.id]?.test(text))
+    .map((c) => ({ id: c.id, label: c.label, ok: c.status === "pass", detail: c.detail }));
+}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parsePage, parseRobots, robotsBlocksRoot } from "./scan";
+import { decode, parsePage, parseRobots, robotsBlocksRoot } from "./scan";
 
 describe("site scan", () => {
   it("reads robots.txt groups for AI bots", () => {
@@ -26,5 +26,14 @@ describe("site scan", () => {
     expect(p.schema).toEqual(["Organization"]);
     expect(p.imagesNoAlt).toBe(1);
     expect(p.words).toBeGreaterThan(250);
+  });
+});
+
+describe("decode", () => {
+  it("measures titles as people read them", () => {
+    const t = decode("MeetInk vs Apple&#x27;s built-in call recording on Mac &middot; MeetInk");
+    expect(t).toBe("MeetInk vs Apple's built-in call recording on Mac · MeetInk");
+    expect(t.length).toBeLessThanOrEqual(60);
+    expect(decode("A &amp; B &#39;x&#39; &unknown;")).toBe("A & B 'x' &unknown;");
   });
 });

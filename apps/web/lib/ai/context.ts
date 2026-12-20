@@ -104,6 +104,11 @@ export async function projectContext(p: {
       lines.push(
         `- ${c.status.toUpperCase()} ${c.label}: ${c.detail}${c.pages?.length ? ` (e.g. ${c.pages.slice(0, 4).join(", ")})` : ""}`,
       );
+    const ok = s.checks.filter((c) => c.status === "pass").map((c) => c.label);
+    if (ok.length)
+      lines.push(
+        `Already in place, so never suggest adding or fixing these: ${ok.join(", ")}.`,
+      );
     const home = s.pages[0];
     if (home)
       lines.push(
