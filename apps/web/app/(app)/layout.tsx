@@ -47,7 +47,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     <AppShell
       user={{ name: user.name, email: user.email, role: user.role }}
       projects={projects}
-      lastProjectId={jar.get(PROJECT_COOKIE)?.value}
+      lastProjectId={jar.get("signalyst_open_project")?.value ?? jar.get(PROJECT_COOKIE)?.value}
       initialCollapsed={jar.get("signalyst_sidebar")?.value === "collapsed"}
     >
       {demoMode() && (

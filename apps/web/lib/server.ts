@@ -57,7 +57,9 @@ export async function projectOr404(projectId: string) {
 /** Selected project: ?project=…, then the last one picked (cookie), then the first one. */
 export async function currentProject(projectId?: string) {
   const all = await projectsList();
-  const remembered = (await cookies()).get(PROJECT_COOKIE)?.value;
+  const jar = await cookies();
+  // The page's own record of the open project wins over the proxy's.
+  const remembered = jar.get("signalyst_open_project")?.value ?? jar.get(PROJECT_COOKIE)?.value;
   return (
     all.find((p) => p.id === projectId) ?? all.find((p) => p.id === remembered) ?? all[0] ?? null
   );

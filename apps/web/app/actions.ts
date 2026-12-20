@@ -142,6 +142,7 @@ export async function deleteProjectAction(form: FormData): Promise<void> {
   await import("node:fs/promises").then((fs) => fs.rm(shotFile(project.id), { force: true }));
   const jar = await cookies();
   if (jar.get(PROJECT_COOKIE)?.value === project.id) jar.delete(PROJECT_COOKIE);
+  if (jar.get("signalyst_open_project")?.value === project.id) jar.delete("signalyst_open_project");
   revalidatePath("/", "layout");
   redirect("/app");
 }

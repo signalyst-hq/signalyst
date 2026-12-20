@@ -524,7 +524,12 @@ export function AppShell({
   // remember the last project page opened here instead.
   const [lastSeen, setLastSeen] = useState(lastProjectId);
   useEffect(() => {
-    if (fromPath) setLastSeen(fromPath);
+    if (!fromPath) return;
+    setLastSeen(fromPath);
+    // In-app navigation often never reaches the server, so the page records the
+    // project it shows; Settings and /app read this when no project is in the URL.
+    // biome-ignore lint/suspicious/noDocumentCookie: one small non-secret value
+    document.cookie = `signalyst_open_project=${fromPath}; path=/; max-age=31536000; samesite=lax`;
   }, [fromPath]);
   const fromQuery = pathname.startsWith("/settings") ? searchParams.get("project") : null;
   const current =
