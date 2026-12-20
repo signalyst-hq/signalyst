@@ -1,7 +1,16 @@
 {
-  "name": "signalyst-monorepo",
-  "private": true,
+  "name": "signalyst",
+  "version": "0.1.0",
   "description": "Signalyst: open-source, self-hosted AI analytics for startups. An AI growth analyst that reads GA4, Search Console, Stripe, Amplitude and more, explains what changed and tracks competitors. A free open-source alternative to Databox, Geckoboard and Klipfolio.",
+  "homepage": "https://signalyst.dataotto.com",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/signalyst-hq/signalyst.git"
+  },
+  "bugs": {
+    "url": "https://github.com/signalyst-hq/signalyst/issues"
+  },
+  "license": "AGPL-3.0-only",
   "keywords": [
     "analytics",
     "open-source-analytics",
@@ -72,15 +81,7 @@
     "founder dashboard",
     "indie hacker analytics"
   ],
-  "homepage": "https://signalyst.dataotto.com",
-  "repository": {
-    "type": "git",
-    "url": "git+https://github.com/signalyst-hq/signalyst.git"
-  },
-  "bugs": {
-    "url": "https://github.com/signalyst-hq/signalyst/issues"
-  },
-  "license": "AGPL-3.0-only",
+  "private": true,
   "packageManager": "pnpm@12.14.0",
   "engines": {
     "node": ">=22"
