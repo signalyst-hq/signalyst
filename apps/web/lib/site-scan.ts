@@ -85,6 +85,12 @@ export async function startSiteScan(p: { id: string; workspaceId: string; url: s
           },
         ].slice(-180),
       );
+      // Tick off fixes the new scan confirms; flag ticked ones it still sees.
+      await (await import("@/lib/verify")).verifyScan(
+        p,
+        prev?.url === p.url ? prev?.scan : undefined,
+        scan,
+      );
       // With an AI connected: competitors (first time), what the product is (first time),
       // insights (every scan), and a GTM plan once a profile exists.
       const full = await getProject(db(), p.id);

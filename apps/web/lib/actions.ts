@@ -20,6 +20,7 @@ import { rivalState } from "@/lib/ai/rivals";
 import { db } from "@/lib/server";
 import { siteScan } from "@/lib/site-scan";
 import { syncTodos, todoList } from "@/lib/todos";
+import { type Proof, proofs } from "@/lib/verify";
 
 /**
  * Every to-do Signalyst has for a project, from every page, in one list. Keys are
@@ -49,6 +50,8 @@ export interface ActionItem {
   status: ActionStatus;
   /** Other pages that suggest the same job. */
   also: { from: string; href: string; source: ActionSource }[];
+  /** What a fresh check said: confirmed done, or still seen after you ticked it. */
+  proof?: Proof;
 }
 
 type P = { id: string; workspaceId: string; name: string; url: string | null; currency: string };
@@ -70,7 +73,8 @@ export async function collectActions(p: P): Promise<ActionItem[]> {
       todoList(p),
       communityState(p),
     ]);
-  const out: Omit<ActionItem, "status" | "also">[] = [];
+  const checked = await proofs(p);
+  const out: Omit<ActionItem, "status" | "also" | "proof">[] = [];
 
   for (const i of ins?.items ?? [])
     out.push({
@@ -130,8 +134,9 @@ export async function collectActions(p: P): Promise<ActionItem[]> {
       });
   }
 
+  // Open problems, plus fixed ones the scan has confirmed (they show under Done).
   for (const c of scan?.scan?.checks ?? [])
-    if (c.status === "fail" || c.status === "warn")
+    if (c.status === "fail" || c.status === "warn" || checked[keyOf("fix", c.id)])
       out.push({
         k: keyOf("fix", c.id),
         title: c.fix || c.label,
@@ -251,6 +256,7 @@ export async function collectActions(p: P): Promise<ActionItem[]> {
         : a.hint,
       status: status.get(a.k) ?? "open",
       also: [],
+      proof: g ? g.keys.map((k) => checked[k]).find(Boolean) : checked[a.k],
     });
   }
   return [...rows.values()];

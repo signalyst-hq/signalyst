@@ -76,6 +76,22 @@ export function ActionRow({ a, projectId }: { a: ActionItem; projectId: string }
               </Link>
             );
           })}
+          {a.proof?.state === "verified" && a.status === "done" && (
+            <span
+              className="rounded bg-good/10 px-1.5 text-[10px] font-medium text-good"
+              title={`Confirmed ${a.proof.at.slice(0, 10)}`}
+            >
+              Verified by {a.proof.by.toLowerCase()}
+            </span>
+          )}
+          {a.proof?.state === "still-open" && a.status === "done" && (
+            <span
+              className="rounded bg-warn/15 px-1.5 text-[10px] font-medium text-warn"
+              title={a.proof.note}
+            >
+              You ticked it, but the {a.proof.by.toLowerCase()} still sees it
+            </span>
+          )}
           {a.priority === "high" && a.status === "open" && (
             <span className="rounded bg-bad/10 px-1.5 text-[10px] font-medium text-bad">
               High impact

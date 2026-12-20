@@ -569,6 +569,10 @@ export async function startVisibility(p: P) {
     v.hn = hn;
     v.keywords = keywords;
     v.checkedAt = new Date().toISOString();
+    const before = (
+      await getSetting<JobState<Visibility> | null>(db(), p.workspaceId, `visibility:${p.id}`)
+    )?.items?.[0];
+    await (await import("@/lib/verify")).verifyListings(p, before, v);
     return [v];
   });
 }
