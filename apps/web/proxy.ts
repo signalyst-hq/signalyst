@@ -55,8 +55,13 @@ export function proxy(req: NextRequest) {
 
   const res = NextResponse.next();
   // Remember the last project opened, so /app lands back on it.
+  // Background prefetches of sidebar links are not visits: ignore them.
+  const prefetch =
+    req.headers.has("next-router-prefetch") ||
+    req.headers.get("purpose") === "prefetch" ||
+    (req.headers.get("sec-purpose") ?? "").includes("prefetch");
   const project = /^\/p\/([0-9a-f-]{36})(\/|$)/.exec(pathname)?.[1];
-  if (project && req.cookies.get(PROJECT_COOKIE)?.value !== project) {
+  if (project && !prefetch && req.cookies.get(PROJECT_COOKIE)?.value !== project) {
     res.cookies.set(PROJECT_COOKIE, project, {
       httpOnly: true,
       sameSite: "lax",

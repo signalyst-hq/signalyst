@@ -217,6 +217,9 @@ function ProjectSwitcher({
         <Link href="/setup" className="nav-link">
           <Plus size={15} /> New project
         </Link>
+        <Link href="/settings?tab=projects" className="nav-link">
+          <Settings size={15} /> Manage projects
+        </Link>
         {!hasSample && (
           <form action={openSampleAction}>
             <button type="submit" className="nav-link w-full">
@@ -370,7 +373,7 @@ function Sidebar({
 
         <div className="mt-3 flex flex-col gap-0.5 border-t border-border pt-3">
           <Link
-            href="/settings"
+            href={current ? `/settings?project=${current.id}` : "/settings"}
             className={`nav-link ${collapsed ? "justify-center" : ""}`}
             aria-current={pathname.startsWith("/settings") ? "page" : undefined}
             title={collapsed ? "Settings" : undefined}
@@ -444,7 +447,13 @@ function DateControls() {
   );
 }
 
-function UserMenu({ user }: { user: { name: string; email: string; role: string } }) {
+function UserMenu({
+  user,
+  projectId,
+}: {
+  user: { name: string; email: string; role: string };
+  projectId?: string;
+}) {
   const ref = useRef<HTMLDetailsElement>(null);
   useClickOutside(ref);
   return (
@@ -467,7 +476,10 @@ function UserMenu({ user }: { user: { name: string; email: string; role: string 
           <div className="mt-1 text-xs capitalize text-text-2">{user.role}</div>
         </div>
         <div className="my-1 border-t border-border" />
-        <Link href="/settings" className="nav-link">
+        <Link
+          href={projectId ? `/settings?project=${projectId}` : "/settings"}
+          className="nav-link"
+        >
           <Settings size={15} /> Settings
         </Link>
         <form action={logoutAction}>
@@ -508,9 +520,17 @@ export function AppShell({
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const fromPath = /^\/p\/([^/]+)/.exec(pathname)?.[1];
+  // The layout doesn't re-render on client navigation, so lastProjectId goes stale:
+  // remember the last project page opened here instead.
+  const [lastSeen, setLastSeen] = useState(lastProjectId);
+  useEffect(() => {
+    if (fromPath) setLastSeen(fromPath);
+  }, [fromPath]);
+  const fromQuery = pathname.startsWith("/settings") ? searchParams.get("project") : null;
   const current =
     projects.find((p) => p.id === fromPath) ??
-    projects.find((p) => p.id === lastProjectId) ??
+    projects.find((p) => p.id === fromQuery) ??
+    projects.find((p) => p.id === lastSeen) ??
     projects[0] ??
     null;
   const base = current ? `/p/${current.id}` : "";
@@ -624,7 +644,7 @@ export function AppShell({
                 )}
               </Link>
             )}
-            <UserMenu user={user} />
+            <UserMenu user={user} projectId={current?.id} />
           </div>
         </header>
         <main className="min-w-0 flex-1">

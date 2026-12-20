@@ -1,6 +1,14 @@
 import { and, desc, eq, gte, lte, sql } from "drizzle-orm";
 import type { Db } from "./index";
-import { briefs, events, insights, metricsBreakdown, projects } from "./schema";
+import {
+  briefs,
+  competitors,
+  events,
+  insights,
+  metricsBreakdown,
+  projects,
+  settings,
+} from "./schema";
 
 /** Top values of one breakdown, summed over a date range. */
 export async function breakdownTotals(
@@ -99,6 +107,22 @@ export async function listEvents(db: Db, projectId: string, from: string, to: st
     .orderBy(events.occurredAt);
 }
 
+/**
+ * Deletes a project and everything about it. Tables cascade from the project
+ * row; saved AI results live in settings under "<name>:<projectId>" (and
+ * "competitor_profile:<competitorId>"), so those are removed here too.
+ */
 export async function deleteProject(db: Db, projectId: string) {
+  const [p] = await db.select().from(projects).where(eq(projects.id, projectId));
+  if (!p) return;
+  const rivals = await db
+    .select({ id: competitors.id })
+    .from(competitors)
+    .where(eq(competitors.projectId, projectId));
+  const owned = [projectId, ...rivals.map((r) => r.id)];
+  for (const id of owned)
+    await db
+      .delete(settings)
+      .where(and(eq(settings.workspaceId, p.workspaceId), sql`${settings.key} like ${`%:${id}`}`));
   await db.delete(projects).where(eq(projects.id, projectId));
 }

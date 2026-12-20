@@ -32,6 +32,7 @@ import {
   todayIso,
 } from "@signalyst/shared";
 import { revalidatePath } from "next/cache";
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { projectContext } from "@/lib/ai/context";
@@ -50,7 +51,7 @@ import {
 } from "@/lib/ai/jobs";
 import { hoursFromNow, newToken, requireAdmin, requireUser } from "@/lib/auth";
 import { googleGrant, parseClientJson, saveGoogleClient, saveGoogleGrant } from "@/lib/google";
-import { db, deps, key, projectsList } from "@/lib/server";
+import { db, deps, key, PROJECT_COOKIE, projectsList } from "@/lib/server";
 import { startSiteScan } from "@/lib/site-scan";
 
 export type FormState =
@@ -137,6 +138,10 @@ export async function deleteProjectAction(form: FormData): Promise<void> {
   const project = await ownProject(String(form.get("projectId") ?? ""));
   if (String(form.get("confirm") ?? "").trim() !== project.name) return;
   await deleteProject(db(), project.id);
+  const { shotFile } = await import("@/lib/web-checks");
+  await import("node:fs/promises").then((fs) => fs.rm(shotFile(project.id), { force: true }));
+  const jar = await cookies();
+  if (jar.get(PROJECT_COOKIE)?.value === project.id) jar.delete(PROJECT_COOKIE);
   revalidatePath("/", "layout");
   redirect("/app");
 }

@@ -1,6 +1,12 @@
-import { getSetting, listMembers, pendingInvites } from "@signalyst/db";
+import {
+  getSetting,
+  listCompetitors,
+  listConnections,
+  listMembers,
+  pendingInvites,
+} from "@signalyst/db";
 import { ACCENT_IDS, ACCENTS, STYLE_IDS, STYLES } from "@signalyst/shared";
-import { Trash2 } from "lucide-react";
+import { Plus, Trash2 } from "lucide-react";
 import Link from "next/link";
 import {
   deleteProjectAction,
@@ -20,10 +26,11 @@ import { requireUser } from "@/lib/auth";
 import { shortDate } from "@/lib/format";
 import { googleClient, googleGrant } from "@/lib/google";
 import { DEFAULT_GOOGLE_CLIENT } from "@/lib/google-default";
-import { appearance, currentProject, db } from "@/lib/server";
+import { appearance, currentProject, db, projectsList } from "@/lib/server";
 
 const TABS = [
   { id: "general", label: "General" },
+  { id: "projects", label: "Projects" },
   { id: "members", label: "Members" },
   { id: "appearance", label: "Appearance" },
   { id: "ai", label: "AI" },
@@ -53,13 +60,13 @@ function Section({
 export default async function SettingsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ tab?: string }>;
+  searchParams: Promise<{ tab?: string; project?: string }>;
 }) {
-  const { tab: tabParam } = await searchParams;
+  const { tab: tabParam, project: projectParam } = await searchParams;
   const tab = TABS.find((t) => t.id === tabParam)?.id ?? "general";
   const user = await requireUser();
   const admin = user.role !== "member";
-  const project = await currentProject();
+  const project = await currentProject(projectParam);
 
   return (
     <div className="max-w-5xl">
@@ -71,7 +78,7 @@ export default async function SettingsPage({
         {TABS.map((t) => (
           <Link
             key={t.id}
-            href={`/settings?tab=${t.id}`}
+            href={`/settings?tab=${t.id}${project ? `&project=${project.id}` : ""}`}
             className={`-mb-px border-b-2 px-3 py-2 text-sm ${
               t.id === tab
                 ? "border-brand font-medium text-text"
@@ -94,30 +101,15 @@ export default async function SettingsPage({
           {project && (
             <Section
               title="Project"
-              description={`Settings for ${project.name}. Switch project in the sidebar.`}
+              description={`Settings for ${project.name}. Switch project in the sidebar; add or delete projects under Projects.`}
             >
               <ProjectSettingsForm project={project} disabled={!admin} />
             </Section>
           )}
-          {project && admin && (
-            <Section
-              title="Delete project"
-              description="Removes its connections, numbers and briefs. Can't be undone."
-            >
-              <form action={deleteProjectAction} className="flex flex-wrap items-end gap-2">
-                <input type="hidden" name="projectId" value={project.id} />
-                <label className="label min-w-56 flex-1">
-                  Type “{project.name}” to confirm
-                  <input name="confirm" className="input" autoComplete="off" required />
-                </label>
-                <button type="submit" className="btn border-bad/30 text-bad hover:bg-bad/5">
-                  <Trash2 size={14} /> Delete project
-                </button>
-              </form>
-            </Section>
-          )}
         </>
       )}
+
+      {tab === "projects" && <Projects admin={admin} current={project?.id} />}
 
       {tab === "members" && <Members workspaceId={user.workspaceId} me={user.id} admin={admin} />}
 
@@ -370,5 +362,75 @@ async function Google({ workspaceId, admin }: { workspaceId: string; admin: bool
         )}
       </Section>
     </>
+  );
+}
+
+async function Projects({ admin, current }: { admin: boolean; current?: string }) {
+  const all = await projectsList();
+  const rows = await Promise.all(
+    all.map(async (p) => ({
+      p,
+      sources: (await listConnections(db(), p.id)).length,
+      rivals: (await listCompetitors(db(), p.id)).length,
+    })),
+  );
+  return (
+    <div className="py-7">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <p className="text-sm text-text-2">
+          Every project in this workspace. Deleting one removes its connections, numbers,
+          competitors, AI results and to-dos. It can't be undone.
+        </p>
+        <Link href="/setup" className="btn btn-secondary btn-sm">
+          <Plus size={14} /> New project
+        </Link>
+      </div>
+      <ul className="card divide-y divide-border">
+        {rows.map(({ p, sources, rivals }) => (
+          <li key={p.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-4">
+            <div className="min-w-0 flex-1">
+              <Link href={`/p/${p.id}`} className="font-medium hover:text-brand">
+                {p.name}
+              </Link>
+              {p.id === current && (
+                <span className="ml-2 rounded bg-muted px-1.5 text-[11px] text-text-2">
+                  open now
+                </span>
+              )}
+              <div className="mt-0.5 text-xs text-text-2">
+                {[
+                  p.url?.replace(/^https?:\/\//, "").replace(/\/$/, ""),
+                  `${sources} ${sources === 1 ? "source" : "sources"}`,
+                  `${rivals} ${rivals === 1 ? "competitor" : "competitors"}`,
+                  `added ${shortDate(p.createdAt.slice(0, 10))}`,
+                ]
+                  .filter(Boolean)
+                  .join(" · ")}
+              </div>
+            </div>
+            {admin && (
+              <details className="group">
+                <summary className="btn btn-sm cursor-pointer list-none border-bad/30 text-bad hover:bg-bad/5">
+                  <Trash2 size={13} /> Delete
+                </summary>
+                <form
+                  action={deleteProjectAction}
+                  className="mt-3 flex flex-wrap items-end gap-2 rounded-lg border border-bad/30 p-3"
+                >
+                  <input type="hidden" name="projectId" value={p.id} />
+                  <label className="label min-w-56 flex-1">
+                    Type "{p.name}" to delete it for good
+                    <input name="confirm" className="input" autoComplete="off" required />
+                  </label>
+                  <button type="submit" className="btn bg-bad text-white hover:bg-bad/90">
+                    Delete {p.name}
+                  </button>
+                </form>
+              </details>
+            )}
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }
