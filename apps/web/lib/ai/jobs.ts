@@ -99,6 +99,7 @@ Rules:
 - evidence: 1-3 tiny chips with the exact numbers, like "Visitors 120 → 84".
 - Rank by money or growth impact. Problems first, then opportunities.
 - If data is thin, say so in one insight and still give the best actions from the site scan.
+- When numbers are split by platform (iOS app, Android app, Web) and one platform drives most of a change, name it in the title and evidence, like "Active users (iOS app) down 25%".
 - Plain words, no hype, no emojis.
 - Reply with JSON only: an array of {title, area, priority, what, why, evidence, action, metric}. area is one of search, ai, traffic, product, revenue, competitors, site. priority is high, medium or low.`;
 

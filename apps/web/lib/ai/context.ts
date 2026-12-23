@@ -2,6 +2,7 @@ import "server-only";
 import { competitorFeed, listCompetitors } from "@signalyst/db";
 import { addDays, METRICS, type MetricKey, todayIso } from "@signalyst/shared";
 import { breakdown, connectedSources, kpis, period } from "@/lib/data";
+import { platformLabel } from "@/lib/platform";
 import { db } from "@/lib/server";
 import { siteScan } from "@/lib/site-scan";
 
@@ -89,6 +90,42 @@ export async function projectContext(p: {
     for (const r of rows) lines.push(`- ${r.label}: ${fmt(r.value)}`);
   }
 
+  // Amplitude numbers split by platform, this period vs the one before, so a
+  // change can be traced to iOS, Android or Web.
+  if (sources.has("amplitude")) {
+    const prev = { ...per, from: per.prevFrom, to: per.prevTo };
+    const sets = [
+      ["Active users, summed per day", "product.active_users"],
+      ["Signups", "product.signups"],
+      ["Events", "product.events"],
+    ] as const;
+    const parts: string[] = [];
+    for (const [title, metric] of sets) {
+      const [now, before] = await Promise.all([
+        breakdown(p.id, "amplitude", metric, "platform", per, 10),
+        breakdown(p.id, "amplitude", metric, "platform", prev, 10),
+      ]);
+      if (!now.length && !before.length) continue;
+      const names = [...new Set([...now, ...before].map((r) => r.label))];
+      const v = (rows: { label: string; value: number }[], n: string) =>
+        rows.find((r) => r.label === n)?.value ?? 0;
+      parts.push(
+        `- ${title}: ${names
+          .map((n) => {
+            const a = v(now, n);
+            const b = v(before, n);
+            const ch = b ? `${a >= b ? "+" : ""}${Math.round(((a - b) / b) * 100)}%` : "new";
+            return `${platformLabel(n)} ${fmt(a)} (before ${fmt(b)}, ${ch})`;
+          })
+          .join("; ")}`,
+      );
+    }
+    if (parts.length) {
+      lines.push("\n## Amplitude by platform, last 28 days vs the 28 before");
+      lines.push(...parts);
+    }
+  }
+
   if (scan?.scan) {
     const s = scan.scan;
     lines.push(
@@ -106,9 +143,7 @@ export async function projectContext(p: {
       );
     const ok = s.checks.filter((c) => c.status === "pass").map((c) => c.label);
     if (ok.length)
-      lines.push(
-        `Already in place, so never suggest adding or fixing these: ${ok.join(", ")}.`,
-      );
+      lines.push(`Already in place, so never suggest adding or fixing these: ${ok.join(", ")}.`);
     const home = s.pages[0];
     if (home)
       lines.push(

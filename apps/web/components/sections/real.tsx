@@ -100,6 +100,27 @@ const REAL: Partial<Record<SectionKey, RealDef>> = {
     labels: { "product.activations": "Activated", "revenue.new_subs": "New customers" },
     breakdowns: [
       {
+        title: "Active users by platform (summed per day)",
+        source: "amplitude",
+        metric: "product.active_users",
+        dim: "platform",
+        limit: 6,
+      },
+      {
+        title: "Signups by platform",
+        source: "amplitude",
+        metric: "product.signups",
+        dim: "platform",
+        limit: 6,
+      },
+      {
+        title: "Events by platform",
+        source: "amplitude",
+        metric: "product.events",
+        dim: "platform",
+        limit: 6,
+      },
+      {
         title: "Product events",
         source: "amplitude",
         metric: "product.events",

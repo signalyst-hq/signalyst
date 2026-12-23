@@ -14,6 +14,7 @@ import {
 } from "@/components/ui";
 import { breakdown, bucket, connectedSources, eventMarkers, kpis } from "@/lib/data";
 import type { projectPage } from "@/lib/page";
+import { platformLabel } from "@/lib/platform";
 
 export interface BreakdownDef {
   title: string;
@@ -81,7 +82,9 @@ export async function MetricPage({
       .filter((b) => sources.has(b.source))
       .map(async (b) => ({
         ...b,
-        rows: await breakdown(project.id, b.source, b.metric, b.dim, p, b.limit),
+        rows: (await breakdown(project.id, b.source, b.metric, b.dim, p, b.limit)).map((r) =>
+          b.dim === "platform" ? { ...r, label: platformLabel(r.label) } : r,
+        ),
       })),
   );
   const link = (metric: string) => {

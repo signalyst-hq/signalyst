@@ -88,10 +88,50 @@ function zip(res: SeriesResponse): { date: string; value: number }[] {
   return res.data.xValues.map((x, i) => ({ date: x.slice(0, 10), value: values[i] ?? 0 }));
 }
 
+interface GroupedResponse {
+  data: {
+    series: number[][];
+    xValues: string[];
+    seriesLabels?: unknown[];
+    seriesMeta?: unknown[];
+  };
+}
+
+/** The group value in one of Amplitude's series labels, whatever shape it comes in. */
+function labelOf(v: unknown): string {
+  if (typeof v === "string") return v;
+  if (typeof v === "number") return String(v);
+  if (Array.isArray(v)) return v.length ? labelOf(v[v.length - 1]) : "";
+  if (v && typeof v === "object") {
+    const o = v as Record<string, unknown>;
+    return labelOf(o.label ?? o.value ?? o.groupValue ?? o.name ?? "");
+  }
+  return "";
+}
+
+/**
+ * One daily series per group from a grouped call (g=platform). The users API
+ * names groups in seriesMeta, segmentation in seriesLabels.
+ */
+export function zipGroups(res: GroupedResponse): { group: string; date: string; value: number }[] {
+  const d = res.data;
+  const names = d.seriesLabels ?? d.seriesMeta ?? [];
+  const out: { group: string; date: string; value: number }[] = [];
+  (d.series ?? []).forEach((s, i) => {
+    const raw = labelOf(names[i]).trim();
+    const group = !raw || raw === "(none)" ? "Unknown" : raw;
+    d.xValues.forEach((x, j) => {
+      const value = s[j] ?? 0;
+      if (value) out.push({ group, date: x.slice(0, 10), value });
+    });
+  });
+  return out;
+}
+
 export const amplitudeConnector: Connector<AmplitudeConfig> = {
   id: "amplitude",
   name: "Amplitude",
-  description: "Active users, new users and every product event.",
+  description: "Active users, new users and every product event, split by platform.",
   fields: [
     { key: "apiKey", label: "API key", type: "password" },
     { key: "secretKey", label: "Secret key", type: "password" },
@@ -191,5 +231,49 @@ export const amplitudeConnector: Connector<AmplitudeConfig> = {
         yield { type: "metric", metric: "product.activations", date: p.date, value: p.value };
       }
     }
+
+    // The same numbers split by platform (iOS, Android, Web...), from the "platform"
+    // property Amplitude's SDKs set. A failure here never breaks the sync.
+    const byPlatform = async function* (
+      metric: "product.active_users" | "product.signups" | "product.events",
+      call: () => Promise<GroupedResponse>,
+    ): AsyncGenerator<SyncRow> {
+      let res: GroupedResponse;
+      try {
+        res = await call();
+      } catch {
+        return;
+      }
+      for (const p of zipGroups(res))
+        yield {
+          type: "breakdown",
+          metric,
+          date: p.date,
+          dimensionType: "platform",
+          dimensionValue: p.group,
+          value: p.value,
+        };
+    };
+    yield* byPlatform("product.active_users", () =>
+      get<GroupedResponse>(config, "/api/2/users", { ...span, m: "active", g: "platform" }),
+    );
+    yield* byPlatform("product.signups", () =>
+      signup
+        ? get<GroupedResponse>(config, "/api/2/events/segmentation", {
+            ...span,
+            m: "totals",
+            e: JSON.stringify({ event_type: signup }),
+            g: "platform",
+          })
+        : get<GroupedResponse>(config, "/api/2/users", { ...span, m: "new", g: "platform" }),
+    );
+    yield* byPlatform("product.events", () =>
+      get<GroupedResponse>(config, "/api/2/events/segmentation", {
+        ...span,
+        m: "totals",
+        e: JSON.stringify({ event_type: "_all" }),
+        g: "platform",
+      }),
+    );
   },
 };

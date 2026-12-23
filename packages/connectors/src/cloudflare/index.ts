@@ -74,7 +74,7 @@ export const cloudflareConnector: Connector<CloudflareConfig> = {
       key: "siteTag",
       label: "Site tag",
       type: "text",
-      help: "Web Analytics → your site → Manage site; it is the token in the JS snippet.",
+      help: "Web Analytics → your site: the 32-character ID in the page address. If visits stay at 0 after connecting, use the token from the JS snippet instead.",
     },
   ],
   configSchema,

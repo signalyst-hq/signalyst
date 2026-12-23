@@ -8,6 +8,7 @@ import { type EditField, EditSourceForm } from "@/components/forms";
 import { SourceIcon } from "@/components/ui";
 import { requireUser } from "@/lib/auth";
 import { ago, shortDate } from "@/lib/format";
+import { platformLabel } from "@/lib/platform";
 import { db, key, projectOr404 } from "@/lib/server";
 
 export default async function EditSourcePage({
@@ -50,6 +51,37 @@ export default async function EditSourcePage({
     }),
   );
 
+  // Amplitude: the same numbers split by platform (iOS, Android, Web…).
+  const platforms: { name: string; active: number; signups: number; events: number }[] = [];
+  if (conn.source === "amplitude") {
+    const [active, signups, events] = await Promise.all(
+      (["product.active_users", "product.signups", "product.events"] as const).map((metric) =>
+        breakdownTotals(db(), {
+          projectId: project.id,
+          source: "amplitude",
+          metric,
+          dimensionType: "platform",
+          from: addDays(to, -27),
+          to,
+          limit: 20,
+        }),
+      ),
+    );
+    const names = [
+      ...new Set([...(active ?? []), ...(signups ?? []), ...(events ?? [])].map((r) => r.label)),
+    ];
+    const val = (rows: { label: string; value: number }[] | undefined, n: string) =>
+      Math.round(rows?.find((r) => r.label === n)?.value ?? 0);
+    for (const n of names)
+      platforms.push({
+        name: n,
+        active: val(active, n),
+        signups: val(signups, n),
+        events: val(events, n),
+      });
+    platforms.sort((a, b) => b.events - a.events || b.active - a.active);
+  }
+
   return (
     <div className="mx-auto max-w-3xl">
       <Link
@@ -76,6 +108,35 @@ export default async function EditSourcePage({
       <div className="card p-6">
         <EditSourceForm connectionId={conn.id} fields={fields} />
       </div>
+      {platforms.length > 0 && (
+        <div className="card mt-5 p-6">
+          <h2 className="text-[15px] font-medium">By platform, last 28 days</h2>
+          <p className="mt-1 text-sm text-text-2">
+            From the platform Amplitude's SDKs record on every event. Active users are summed per
+            day.
+          </p>
+          <table className="mt-4 w-full text-sm">
+            <thead>
+              <tr className="text-xs text-text-2">
+                <th className="pb-2 text-left font-medium">Platform</th>
+                <th className="pb-2 pl-3 text-right font-medium">Active users</th>
+                <th className="pb-2 pl-3 text-right font-medium">Signups</th>
+                <th className="pb-2 pl-3 text-right font-medium">Events</th>
+              </tr>
+            </thead>
+            <tbody>
+              {platforms.map((r) => (
+                <tr key={r.name} className="border-t border-border">
+                  <td className="py-2">{platformLabel(r.name)}</td>
+                  <td className="num py-2 pl-3 text-right">{r.active}</td>
+                  <td className="num py-2 pl-3 text-right">{r.signups}</td>
+                  <td className="num py-2 pl-3 text-right">{r.events}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
     </div>
   );
 }
