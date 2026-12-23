@@ -11,6 +11,7 @@ import { Chip, Spark, TONE_COLOR, type Tone } from "@/components/viz";
 import { aiStatus } from "@/lib/ai/engine";
 import { type Feature, featureStats, featuresState, type Series } from "@/lib/ai/features";
 import { ago } from "@/lib/format";
+import { parsePlatform, platformLabel } from "@/lib/platform";
 import { projectOr404 } from "@/lib/server";
 
 const STATUS: Record<Feature["status"], { label: string; tone: Tone }> = {
@@ -76,11 +77,16 @@ export default async function FeaturesPage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ tab?: string }>;
+  searchParams: Promise<{ tab?: string; platform?: string }>;
 }) {
   const { id } = await params;
   const project = await projectOr404(id);
-  const tab = pickTab(TABS, (await searchParams).tab);
+  const sp = await searchParams;
+  const tab = pickTab(TABS, sp.tab);
+  const platform = parsePlatform(
+    sp.platform ??
+      (await (await import("next/headers")).cookies()).get("signalyst_platform")?.value,
+  );
   const openN = await openActionCount(project.id, ["features"]);
   const header = (
     <>
@@ -111,7 +117,7 @@ export default async function FeaturesPage({
     );
   const [ai, state] = await Promise.all([aiStatus(project.workspaceId), featuresState(project)]);
   const features = state?.items ?? [];
-  const stats = await featureStats(project.id, features);
+  const stats = await featureStats(project.id, features, 28, platform);
   const runningNow = state?.status === "running";
   const order = features
     .map((f, i) => ({ f, s: stats[i] }))
@@ -127,7 +133,7 @@ export default async function FeaturesPage({
           {runningNow
             ? `${ai.label} is grouping your events, pages and errors into features. 1 to 3 minutes.`
             : state?.finishedAt
-              ? `Grouped ${ago(state.finishedAt)}. Numbers are the last 28 days against the 28 before, and update with every sync.`
+              ? `Grouped ${ago(state.finishedAt)}. Numbers are the last 28 days against the 28 before, and update with every sync.${platform ? ` Showing ${platformLabel(platform)} only: events for that platform${platform === "web" ? ", pages" : ""}; errors are for all platforms.` : ""}`
               : "Signalyst groups your tracked events, landing pages and errors into features and tells you how each one is doing."}
           {state?.status === "error" && (
             <span className="text-bad"> Last try failed: {state.error}</span>

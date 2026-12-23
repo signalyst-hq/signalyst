@@ -14,7 +14,7 @@ import {
 } from "@/components/ui";
 import { breakdown, bucket, connectedSources, eventMarkers, kpis } from "@/lib/data";
 import type { projectPage } from "@/lib/page";
-import { platformLabel } from "@/lib/platform";
+import { type PlatformId, platformId, platformLabel, WEB_ONLY } from "@/lib/platform";
 
 export interface BreakdownDef {
   title: string;
@@ -54,7 +54,7 @@ export async function MetricPage({
   /** Shown right under the header (also when nothing is connected yet). */
   top?: React.ReactNode;
 }) {
-  const { project, p, compare, compareLabel, range, query, sp } = ctx;
+  const { project, p, compare, compareLabel, range, query, sp, platform } = ctx;
   const base = `/p/${project.id}${def.path}`;
   const sources = await connectedSources(project.id);
   if (!def.needs.some((s) => sources.has(s)))
@@ -72,7 +72,7 @@ export async function MetricPage({
     );
 
   const [raw, markers] = await Promise.all([
-    kpis(project.id, def.metrics, p),
+    kpis(project.id, def.metrics, p, platform),
     eventMarkers(project.id, p),
   ]);
   const cards = raw.map((k) => ({ ...k, label: def.labels?.[k.metric] ?? k.label }));
@@ -82,9 +82,7 @@ export async function MetricPage({
       .filter((b) => sources.has(b.source))
       .map(async (b) => ({
         ...b,
-        rows: (await breakdown(project.id, b.source, b.metric, b.dim, p, b.limit)).map((r) =>
-          b.dim === "platform" ? { ...r, label: platformLabel(r.label) } : r,
-        ),
+        ...(await platformRows(project.id, b, p, platform)),
       })),
   );
   const link = (metric: string) => {
@@ -127,8 +125,8 @@ export async function MetricPage({
             <Card
               title={selected.label}
               subtitle={`${SOURCE_NAMES[selected.source] ?? selected.source} · ${range.label}${
-                compare ? " · dashed line = previous period" : ""
-              }`}
+                platform ? ` · ${selected.scopeNote ?? platformLabel(platform)}` : ""
+              }${compare ? " · dashed line = previous period" : ""}`}
               action={
                 <Link href={`/p/${project.id}/ask`} className="btn btn-secondary btn-sm">
                   <Sparkles size={13} className="text-brand" /> Explain this
@@ -162,7 +160,7 @@ export async function MetricPage({
                 key={t.title}
                 className={t.full ? "lg:col-span-2" : undefined}
                 title={t.title}
-                subtitle={`${SOURCE_NAMES[t.source] ?? t.source} · ${METRICS[t.metric].label.toLowerCase()} · ${range.label.toLowerCase()}`}
+                subtitle={`${SOURCE_NAMES[t.source] ?? t.source} · ${METRICS[t.metric].label.toLowerCase()} · ${range.label.toLowerCase()}${t.note ? ` · ${t.note}` : ""}`}
                 bodyClass="px-2 py-2"
               >
                 <ShareBars
@@ -177,4 +175,53 @@ export async function MetricPage({
       {children}
     </div>
   );
+}
+
+/**
+ * A breakdown table for the chosen platform: Amplitude events come from their
+ * per-platform split, web-only sources show for Web only, and anything else is
+ * shown for all platforms with a note.
+ */
+async function platformRows(
+  projectId: string,
+  b: BreakdownDef,
+  p: Awaited<ReturnType<typeof projectPage>>["p"],
+  platform?: PlatformId,
+): Promise<{ rows: { label: string; value: number }[]; note?: string }> {
+  const plain = async () =>
+    (await breakdown(projectId, b.source, b.metric, b.dim, p, b.limit)).map((r) =>
+      b.dim === "platform" ? { ...r, label: platformLabel(r.label) } : r,
+    );
+  if (!platform) return { rows: await plain() };
+  if (b.dim === "platform") {
+    const rows = (await plain()).filter((r) => platformLabel(r.label) === platformLabel(platform));
+    return { rows };
+  }
+  if (WEB_ONLY.has(b.source))
+    return platform === "web" ? { rows: await plain() } : { rows: [], note: "web only" };
+  if (b.source === "amplitude" && b.metric === "product.events" && b.dim === "event") {
+    const all = await breakdown(
+      projectId,
+      "amplitude",
+      "product.events",
+      "event_platform",
+      p,
+      2000,
+    );
+    const byEvent = new Map<string, number>();
+    for (const r of all) {
+      const cut = r.label.lastIndexOf("|");
+      if (platformId(r.label.slice(cut + 1)) !== platform) continue;
+      const name = r.label.slice(0, cut);
+      byEvent.set(name, (byEvent.get(name) ?? 0) + r.value);
+    }
+    if (all.length)
+      return {
+        rows: [...byEvent]
+          .map(([label, value]) => ({ label, value }))
+          .sort((x, y) => y.value - x.value)
+          .slice(0, b.limit ?? 8),
+      };
+  }
+  return { rows: await plain(), note: "all platforms" };
 }

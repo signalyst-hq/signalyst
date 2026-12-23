@@ -25,6 +25,7 @@ const DISCOVERY_DEFS: Record<"visitors" | "search", RealDef> = {
     breakdowns: [
       { title: "Channels", source: "ga4", metric: "traffic.visits", dim: "channel" },
       { title: "Landing pages", source: "ga4", metric: "traffic.visits", dim: "landing_page" },
+      { title: "Platforms", source: "ga4", metric: "traffic.visits", dim: "platform" },
       { title: "Referrers", source: "cloudflare", metric: "traffic.visits", dim: "referrer" },
       { title: "Countries", source: "ga4", metric: "traffic.visits", dim: "country" },
       { title: "Devices", source: "ga4", metric: "traffic.visits", dim: "device" },

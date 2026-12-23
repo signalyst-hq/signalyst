@@ -44,6 +44,8 @@ export interface ShellProject {
   domain?: string | null;
   demo: boolean;
   sources: string[];
+  /** Platforms its data comes from (ios, android, web, mac), for the platform filter. */
+  platforms: string[];
   unread: number;
   /** Status dot per section (sample project, or once a section has real data). */
   status?: Partial<Record<string, "good" | "warn" | "bad">>;
@@ -404,6 +406,51 @@ function Sidebar({
   );
 }
 
+const PLATFORM_NAMES: Record<string, string> = {
+  ios: "iOS app",
+  android: "Android app",
+  web: "Web",
+  mac: "Mac app",
+};
+
+/** All / iOS / Android / Web / Mac. Kept in the URL and a cookie so it follows you. */
+function PlatformControl({ platforms }: { platforms: string[] }) {
+  const router = useRouter();
+  const pathname = usePathname();
+  const params = useSearchParams();
+  const saved =
+    typeof document === "undefined"
+      ? null
+      : /(?:^|; )signalyst_platform=([^;]+)/.exec(document.cookie)?.[1];
+  const value = params.get("platform") ?? (saved && saved !== "all" ? saved : "all");
+  const set = (v: string) => {
+    // biome-ignore lint/suspicious/noDocumentCookie: one small non-secret preference
+    document.cookie = `signalyst_platform=${v}; path=/; max-age=31536000; samesite=lax`;
+    const next = new URLSearchParams(params.toString());
+    if (v === "all") next.delete("platform");
+    else next.set("platform", v);
+    const qs = next.toString();
+    router.replace(`${pathname}${qs ? `?${qs}` : ""}`, { scroll: false });
+    router.refresh();
+  };
+  return (
+    <select
+      aria-label="Platform"
+      title="Show numbers for one platform"
+      className="input h-8 w-auto text-xs"
+      value={platforms.includes(value) ? value : "all"}
+      onChange={(e) => set(e.target.value)}
+    >
+      <option value="all">All platforms</option>
+      {platforms.map((p) => (
+        <option key={p} value={p}>
+          {PLATFORM_NAMES[p] ?? p}
+        </option>
+      ))}
+    </select>
+  );
+}
+
 function DateControls() {
   const router = useRouter();
   const pathname = usePathname();
@@ -580,6 +627,15 @@ export function AppShell({
   const showDates = Boolean(
     current && item?.dataPage && !(tabParam && NO_DATES.includes(tabParam)),
   );
+  // Only where numbers can be split by platform (not GTM, Opportunities, Competitors).
+  const showPlatform = Boolean(
+    current?.platforms.length &&
+      (item?.dataPage || item?.path === "/features") &&
+      !(
+        tabParam &&
+        ["visibility", "scan", "mentions", "actions", "insights", "log"].includes(tabParam)
+      ),
+  );
 
   return (
     <div className="flex min-h-screen">
@@ -611,6 +667,7 @@ export function AppShell({
             <span className="truncate font-medium">{label}</span>
           </nav>
           <div className="ml-auto flex items-center gap-2">
+            {showPlatform && current && <PlatformControl platforms={current.platforms} />}
             {showDates && <DateControls />}
             {current && !pathname.startsWith(`${base}/ask`) && (
               <div className="relative">

@@ -2,6 +2,7 @@ import "server-only";
 import { SOURCE_PREFERENCE } from "@signalyst/connectors";
 import {
   availableMetrics,
+  breakdownDaily,
   breakdownTotals,
   listConnections,
   listEvents,
@@ -16,6 +17,7 @@ import {
   todayIso,
 } from "@signalyst/shared";
 import { cache } from "react";
+import { type PlatformId, platformId, WEB_ONLY } from "./platform";
 import { parseRange } from "./range";
 import { db } from "./server";
 
@@ -75,6 +77,33 @@ export interface Kpi {
   previous: number;
   change: number | null;
   points: Point[];
+  /** With a platform filter: why this number isn't split ("Web only", "All platforms"). */
+  scopeNote?: string;
+}
+
+/**
+ * Daily values of one metric for one platform, from the tool's per-platform
+ * breakdown. Null when that tool doesn't split this metric by platform.
+ */
+async function platformSeries(
+  projectId: string,
+  metric: MetricKey,
+  platform: PlatformId,
+  from: string,
+  to: string,
+) {
+  const rows = await breakdownDaily(db(), {
+    projectId,
+    metric,
+    dimensionType: "platform",
+    from,
+    to,
+  });
+  if (!rows.length) return null;
+  const byDay = new Map<string, number>();
+  for (const r of rows)
+    if (platformId(r.label) === platform) byDay.set(r.date, (byDay.get(r.date) ?? 0) + r.value);
+  return [...byDay].map(([date, value]) => ({ date, value }));
 }
 
 function fill(rows: { date: string; value: number }[], from: string, to: string) {
@@ -93,10 +122,28 @@ function summarize(metric: MetricKey, rows: { date: string; value: number }[]) {
 }
 
 /** Daily series for the period, with the previous period lined up day by day. */
-export async function metricWithPrevious(projectId: string, metric: MetricKey, p: Period) {
+export async function metricWithPrevious(
+  projectId: string,
+  metric: MetricKey,
+  p: Period,
+  platform?: PlatformId,
+) {
   const source = (await metricSources(projectId)).get(metric);
   if (!source) return null;
-  const rows = await metricSeries(db(), projectId, metric, p.prevFrom, p.to, source);
+  let rows = await metricSeries(db(), projectId, metric, p.prevFrom, p.to, source);
+  let scopeNote: string | undefined;
+  if (platform) {
+    if (WEB_ONLY.has(source)) {
+      if (platform !== "web") {
+        rows = [];
+        scopeNote = "Web only";
+      }
+    } else {
+      const split = await platformSeries(projectId, metric, platform, p.prevFrom, p.to);
+      if (split) rows = split;
+      else scopeNote = "All platforms";
+    }
+  }
   const current = fill(rows, p.from, p.to);
   const previous = fill(rows, p.prevFrom, p.prevTo);
   const points: Point[] = current.map((c, i) => ({ ...c, previous: previous[i]?.value ?? 0 }));
@@ -113,12 +160,18 @@ export async function metricWithPrevious(projectId: string, metric: MetricKey, p
     previous: prev,
     change: prev === 0 ? null : ((cur - prev) / Math.abs(prev)) * 100,
     points,
+    scopeNote,
   };
   return kpi;
 }
 
-export async function kpis(projectId: string, metrics: MetricKey[], p: Period) {
-  const all = await Promise.all(metrics.map((m) => metricWithPrevious(projectId, m, p)));
+export async function kpis(
+  projectId: string,
+  metrics: MetricKey[],
+  p: Period,
+  platform?: PlatformId,
+) {
+  const all = await Promise.all(metrics.map((m) => metricWithPrevious(projectId, m, p, platform)));
   return all.filter((k): k is Kpi => k !== null);
 }
 
@@ -194,3 +247,28 @@ export async function weeklyVisits(projectId: string, dates: string[]) {
     return { date, value };
   });
 }
+
+/** Which platforms a project's data comes from (for the platform filter). */
+export const projectPlatforms = cache(async (projectId: string): Promise<PlatformId[]> => {
+  const to = todayIso();
+  const from = addDays(to, -364);
+  const found = new Set<PlatformId>();
+  for (const metric of ["product.events", "product.active_users", "traffic.visits"] as const) {
+    const rows = await breakdownTotals(db(), {
+      projectId,
+      source: metric === "traffic.visits" ? "ga4" : "amplitude",
+      metric,
+      dimensionType: "platform",
+      from,
+      to,
+      limit: 20,
+    });
+    for (const r of rows) {
+      const id = platformId(r.label);
+      if (id) found.add(id);
+    }
+  }
+  const sources = await connectedSources(projectId);
+  if ([...sources].some((s) => WEB_ONLY.has(s) || s === "ga4")) found.add("web");
+  return (["ios", "android", "web", "mac"] as const).filter((p) => found.has(p));
+});

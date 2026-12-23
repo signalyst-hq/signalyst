@@ -20,7 +20,7 @@ function greeting() {
 }
 
 export default async function OverviewPage(props: PageProps) {
-  const { project, p, range, compareLabel, sp } = await projectPage(props);
+  const { project, p, range, compareLabel, sp, platform } = await projectPage(props);
   if (project.demo) {
     const tab = pickTab(OVERVIEW_TABS, sp.tab);
     return (
@@ -56,7 +56,7 @@ export default async function OverviewPage(props: PageProps) {
       <SyncAllProgress p={project} />
       <Tabs base={`/p/${project.id}`} active={tab} tabs={[...REAL_TABS]} />
       {tab === "today" ? (
-        <TodayView p={project} per={p} compareLabel={compareLabel} />
+        <TodayView p={project} per={p} compareLabel={compareLabel} platform={platform} />
       ) : tab === "insights" ? (
         <InsightsPanel project={project} />
       ) : (

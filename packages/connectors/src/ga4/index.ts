@@ -119,6 +119,37 @@ export const ga4Connector: Connector<Ga4Config> = {
       }
     }
 
+    // Visits and visitors per platform (web, iOS, Android app streams). Never breaks the sync.
+    try {
+      const res = await runReport(config, {
+        dateRanges,
+        dimensions: [{ name: "date" }, { name: "platform" }],
+        metrics: [{ name: "sessions" }, { name: "totalUsers" }],
+        limit: 25000,
+      });
+      for (const r of res.rows ?? []) {
+        const date = compactToIso(r.dimensionValues[0]?.value ?? "");
+        const platform = r.dimensionValues[1]?.value || "(not set)";
+        const pairs = [
+          ["traffic.visits", r.metricValues[0]?.value],
+          ["traffic.users", r.metricValues[1]?.value],
+        ] as const;
+        for (const [metric, v] of pairs)
+          if (Number(v)) {
+            yield {
+              type: "breakdown",
+              metric,
+              date,
+              dimensionType: "platform",
+              dimensionValue: platform,
+              value: Number(v),
+            };
+          }
+      }
+    } catch {
+      // Older properties or API limits: the totals above still sync.
+    }
+
     for (const [dimension, label] of BREAKDOWNS) {
       const res = await runReport(config, {
         dateRanges,

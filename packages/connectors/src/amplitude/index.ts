@@ -202,17 +202,47 @@ export const amplitudeConnector: Connector<AmplitudeConfig> = {
     const events = await listEvents(config);
     const names = events.map((e) => e.name);
 
-    // Every event, as a daily count per event name.
+    // Every event, as a daily count per event name, and per event and platform
+    // (one grouped call per event; the per-event count is the sum of its groups).
     for (const e of events.slice(0, MAX_EVENTS)) {
-      for (const p of zip(await segment(e.name, "totals"))) {
-        if (!p.value) continue;
+      let grouped: { group: string; date: string; value: number }[] | null = null;
+      try {
+        grouped = zipGroups(
+          await get<GroupedResponse>(config, "/api/2/events/segmentation", {
+            ...span,
+            m: "totals",
+            e: JSON.stringify({ event_type: e.name }),
+            g: "platform",
+          }),
+        );
+      } catch {
+        grouped = null;
+      }
+      const perDay = new Map<string, number>();
+      if (grouped) {
+        for (const g of grouped) {
+          perDay.set(g.date, (perDay.get(g.date) ?? 0) + g.value);
+          yield {
+            type: "breakdown",
+            metric: "product.events",
+            date: g.date,
+            dimensionType: "event_platform",
+            dimensionValue: `${e.name}|${g.group}`,
+            value: g.value,
+          };
+        }
+      } else {
+        for (const p of zip(await segment(e.name, "totals"))) perDay.set(p.date, p.value);
+      }
+      for (const [date, value] of perDay) {
+        if (!value) continue;
         yield {
           type: "breakdown",
           metric: "product.events",
-          date: p.date,
+          date,
           dimensionType: "event",
           dimensionValue: e.name,
-          value: p.value,
+          value,
         };
       }
     }

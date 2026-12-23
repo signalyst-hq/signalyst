@@ -3,6 +3,7 @@ import { breakdownDaily } from "@signalyst/db";
 import { addDays, todayIso } from "@signalyst/shared";
 import { aiStatus, askAi, parseJson } from "@/lib/ai/engine";
 import { type JobState, jobState, type ProductProfile, runJob } from "@/lib/ai/jobs";
+import { type PlatformId, platformId } from "@/lib/platform";
 import { db } from "@/lib/server";
 
 /**
@@ -93,11 +94,27 @@ export async function featureStats(
   projectId: string,
   features: Feature[],
   days = 28,
+  platform?: PlatformId,
 ): Promise<FeatureStats[]> {
   const to = todayIso();
   const from = addDays(to, -(days - 1));
   const prevFrom = addDays(from, -days);
   const data = await rows(projectId, prevFrom, to);
+  if (platform) {
+    // Event counts for this platform only; pages are web only; errors aren't split.
+    const split = await breakdownDaily(db(), {
+      projectId,
+      metric: "product.events",
+      dimensionType: "event_platform",
+      from: prevFrom,
+      to,
+    });
+    if (split.length)
+      data.events = split
+        .filter((r) => platformId(r.label.slice(r.label.lastIndexOf("|") + 1)) === platform)
+        .map((r) => ({ ...r, label: r.label.slice(0, r.label.lastIndexOf("|")) }));
+    if (platform !== "web") data.pages = [];
+  }
   const dates = Array.from({ length: days }, (_, i) => addDays(from, i));
   const series = (list: Row[], match: (label: string) => boolean): Series | null => {
     const hit = list.filter((r) => match(r.label));

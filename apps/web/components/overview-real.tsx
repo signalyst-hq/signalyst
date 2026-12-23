@@ -10,6 +10,7 @@ import { aiStatus } from "@/lib/ai/engine";
 import { type FoundCompetitor, jobState, visibility } from "@/lib/ai/jobs";
 import { connectedSources, kpis, type Period } from "@/lib/data";
 import { ago } from "@/lib/format";
+import type { PlatformId } from "@/lib/platform";
 import { db } from "@/lib/server";
 import { scanHistory, siteScan } from "@/lib/site-scan";
 
@@ -60,10 +61,12 @@ export async function TodayView({
   p,
   per,
   compareLabel,
+  platform,
 }: {
   p: P;
   per: Period;
   compareLabel: string;
+  platform?: PlatformId;
 }) {
   const base = `/p/${p.id}`;
   const [ai, ks, scan, hist, vis, found, tracked, sources] = await Promise.all([
@@ -72,6 +75,7 @@ export async function TodayView({
       p.id,
       TILES.map((t) => t.metric),
       per,
+      platform,
     ),
     siteScan(p.workspaceId, p.id),
     scanHistory(p.workspaceId, p.id),

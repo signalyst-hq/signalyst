@@ -1,5 +1,6 @@
 import "server-only";
 import { period } from "./data";
+import { parsePlatform } from "./platform";
 import { compareOn, parseRange } from "./range";
 import { projectOr404 } from "./server";
 
@@ -12,6 +13,7 @@ export type PageProps = {
     tab?: string;
     view?: string;
     display?: string;
+    platform?: string;
   }>;
 };
 
@@ -24,8 +26,11 @@ export async function projectPage({ params, searchParams }: PageProps) {
   const p = period(range.id);
   const compare = compareOn(sp.compare);
   const compareLabel = `previous ${range.label.replace("Last ", "")}`;
+  const { cookies } = await import("next/headers");
+  const platform = parsePlatform(sp.platform ?? (await cookies()).get("signalyst_platform")?.value);
   const query = new URLSearchParams();
   if (sp.range) query.set("range", sp.range);
   if (sp.compare) query.set("compare", sp.compare);
-  return { project, range, p, compare, compareLabel, sp, query };
+  if (platform) query.set("platform", platform);
+  return { project, range, p, compare, compareLabel, sp, query, platform };
 }

@@ -128,12 +128,17 @@ export function KpiTile({
 }) {
   const body = (
     <>
-      <div className="truncate text-sm font-medium text-text-2">{kpi.label}</div>
+      <div className="flex items-center gap-1.5 truncate text-sm font-medium text-text-2">
+        {kpi.label}
+        {kpi.scopeNote && (
+          <span className="rounded bg-muted px-1.5 text-[10px] font-medium">{kpi.scopeNote}</span>
+        )}
+      </div>
       <div className="mt-1 flex items-baseline gap-2">
         <span className="num text-[28px] leading-tight font-semibold">
-          {formatMetric(kpi.current, kpi.unit, currency, true)}
+          {kpi.scopeNote === "Web only" ? "—" : formatMetric(kpi.current, kpi.unit, currency, true)}
         </span>
-        <Change kpi={kpi} />
+        {kpi.scopeNote !== "Web only" && <Change kpi={kpi} />}
       </div>
       <div className="mt-1 truncate text-xs text-text-2">
         vs {formatMetric(kpi.previous, kpi.unit, currency, true)} {compareLabel}

@@ -4,6 +4,7 @@ import { cookies } from "next/headers";
 import { AppShell, type ShellProject } from "@/components/app-shell";
 import { DemoGuard } from "@/components/demo-guard";
 import { requireUser } from "@/lib/auth";
+import { projectPlatforms } from "@/lib/data";
 import { demoMode } from "@/lib/demo";
 import { sample } from "@/lib/sample";
 import { db, PROJECT_COOKIE, projectsList } from "@/lib/server";
@@ -38,6 +39,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
             : null,
         demo: p.demo,
         sources: [...new Set(conns.map((c) => c.source))],
+        platforms: p.demo ? [] : await projectPlatforms(p.id),
         unread: insights.filter((i) => !i.feedback && i.periodEnd >= weekAgo).length,
         status: p.demo ? sampleStatus : undefined,
       };
