@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, gte, lte, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gte, inArray, lte, sql } from "drizzle-orm";
 import type { Db } from "./index";
 import {
   connections,
@@ -97,6 +97,14 @@ export async function listActiveConnections(db: Db) {
     .innerJoin(projects, eq(projects.id, connections.projectId))
     .where(and(eq(connections.status, "active"), eq(projects.demo, false)));
   return rows.map((r) => r.connection);
+}
+
+/** A workspace's connections of the given sources, across all its projects. */
+export async function listWorkspaceConnections(db: Db, workspaceId: string, sources: string[]) {
+  return db
+    .select()
+    .from(connections)
+    .where(and(eq(connections.workspaceId, workspaceId), inArray(connections.source, sources)));
 }
 
 export async function getConnection(db: Db, connectionId: string) {

@@ -1,9 +1,10 @@
-import { getConnector } from "@signalyst/connectors";
+import { getConnector, isGoogleSigninExpired } from "@signalyst/connectors";
 import { listConnections } from "@signalyst/db";
 import { Pencil, Plus, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { removeConnectionAction, syncNowAction } from "@/app/actions";
 import { SyncButton } from "@/components/forms";
+import { reconnectGoogleHref } from "@/components/google-reconnect";
 import { PageHeader, SourceIcon } from "@/components/ui";
 import { ago, shortDate } from "@/lib/format";
 import { db, projectOr404 } from "@/lib/server";
@@ -56,8 +57,16 @@ export default async function SourcesPage({ params }: { params: Promise<{ id: st
                           {getConnector(c.source)?.name ?? c.source}
                         </div>
                         <div className="truncate text-xs text-text-2">{c.accountRef}</div>
-                        {c.status === "error" && c.lastError && (
-                          <div className="mt-1 text-xs text-bad">{c.lastError}</div>
+                        {c.status === "error" && isGoogleSigninExpired(c.lastError) ? (
+                          <div className="mt-1 text-xs text-bad">
+                            Google sign-in expired.{" "}
+                            <a className="underline" href={reconnectGoogleHref(project.id)}>
+                              Reconnect Google
+                            </a>
+                          </div>
+                        ) : (
+                          c.status === "error" &&
+                          c.lastError && <div className="mt-1 text-xs text-bad">{c.lastError}</div>
                         )}
                       </div>
                     </div>

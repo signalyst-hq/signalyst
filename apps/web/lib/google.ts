@@ -1,6 +1,6 @@
 import "server-only";
 import { type GoogleOAuth, googleUserToken } from "@signalyst/connectors";
-import { getSetting, setSetting } from "@signalyst/db";
+import { getSetting, listWorkspaceConnections, setSetting, updateConnection } from "@signalyst/db";
 import { decryptJson, encryptJson } from "@signalyst/shared";
 import { DEFAULT_GOOGLE_CLIENT } from "./google-default";
 import { db, key } from "./server";
@@ -61,6 +61,42 @@ export async function saveGoogleGrant(workspaceId: string, grant: GoogleGrant | 
     GRANT_KEY,
     grant ? { data: await encryptJson(await key(), grant), email: grant.email ?? null } : null,
   );
+}
+
+/**
+ * Every GA4 / Search Console connection keeps its own copy of the sign-in.
+ * After a reconnect, hand the new one to each connection that used the same
+ * Google account, so one click repairs them all. Returns the ids it updated.
+ */
+export async function relinkGoogleConnections(
+  workspaceId: string,
+  grant: GoogleGrant,
+): Promise<string[]> {
+  const rows = await listWorkspaceConnections(db(), workspaceId, ["ga4", "gsc"]);
+  const k = await key();
+  const updated: string[] = [];
+  for (const c of rows) {
+    const creds = await decryptJson<{ oauth?: GoogleGrant } & Record<string, unknown>>(
+      k,
+      c.credentials,
+    ).catch(() => null);
+    const old = creds?.oauth;
+    if (!creds || !old) continue; // service-account connections never expire
+    if (old.email && grant.email && old.email !== grant.email) continue;
+    creds.oauth = {
+      refreshToken: grant.refreshToken,
+      clientId: grant.clientId,
+      clientSecret: grant.clientSecret,
+      email: grant.email ?? old.email,
+    };
+    await updateConnection(db(), c.id, {
+      credentials: await encryptJson(k, creds),
+      status: "active",
+      lastError: null,
+    });
+    updated.push(c.id);
+  }
+  return updated;
 }
 
 async function getJson<T>(url: string, token: string): Promise<T> {

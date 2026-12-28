@@ -13,8 +13,10 @@ import type { Connector, ConnectorListing, SourceId } from "./types";
 
 export {
   GOOGLE_SCOPES,
+  GOOGLE_SIGNIN_EXPIRED,
   type GoogleOAuth,
   googleUserToken,
+  isGoogleSigninExpired,
 } from "./google/auth";
 export * from "./site/scan";
 export * from "./types";

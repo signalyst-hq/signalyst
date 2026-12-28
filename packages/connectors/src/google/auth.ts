@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { fetchJson } from "../util";
+import { fetchJson, HttpError } from "../util";
 
 /**
  * Google service-account auth with Web Crypto (Node + Workers, no googleapis).
@@ -116,14 +116,24 @@ export const googleOAuthSchema = z.object({
 });
 export type GoogleOAuth = z.infer<typeof googleOAuthSchema>;
 
+/**
+ * Google refused the saved sign-in (expired or revoked). Apps whose consent
+ * screen is still in "Testing" get refresh tokens that die after 7 days.
+ */
+export const GOOGLE_SIGNIN_EXPIRED =
+  "Google sign-in expired or was revoked. Reconnect Google to start syncing again.";
+
+export const isGoogleSigninExpired = (msg?: string | null) =>
+  Boolean(msg && (msg.includes(GOOGLE_SIGNIN_EXPIRED) || /invalid_grant/.test(msg)));
+
 /** A short-lived access token for the signed-in Google user. */
 export async function googleUserToken(o: GoogleOAuth): Promise<string> {
   const cacheKey = `oauth|${o.refreshToken.slice(-16)}`;
   const hit = cache.get(cacheKey);
   if (hit && hit.expires > Date.now() + 60_000) return hit.token;
-  const res = await fetchJson<{ access_token: string; expires_in: number }>(
-    "https://oauth2.googleapis.com/token",
-    {
+  let res: { access_token: string; expires_in: number };
+  try {
+    res = await fetchJson("https://oauth2.googleapis.com/token", {
       method: "POST",
       headers: { "content-type": "application/x-www-form-urlencoded" },
       body: new URLSearchParams({
@@ -132,8 +142,12 @@ export async function googleUserToken(o: GoogleOAuth): Promise<string> {
         client_id: o.clientId,
         client_secret: o.clientSecret,
       }),
-    },
-  );
+    });
+  } catch (err) {
+    if (err instanceof HttpError && /invalid_grant/.test(err.message))
+      throw new Error(GOOGLE_SIGNIN_EXPIRED);
+    throw err;
+  }
   cache.set(cacheKey, { token: res.access_token, expires: Date.now() + res.expires_in * 1000 });
   return res.access_token;
 }
