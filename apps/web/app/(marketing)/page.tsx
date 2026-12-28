@@ -4,17 +4,20 @@ import { currentUser, landingEnabled, localBypassAllowed } from "@/lib/auth";
 import { demoMode } from "@/lib/demo";
 import { projectsList } from "@/lib/server";
 
-const TITLE = "Signalyst · Open-source AI growth analyst: competitors, product and signals";
+const TITLE = "Signalyst — open-source analytics dashboard with AI (GA4, Search Console, Stripe)";
 const DESCRIPTION =
-  "Open-source, self-hosted AI analytics. Watch competitors around the clock, see what's working and breaking in your product, and hear what people say about you. A free alternative to Databox, Geckoboard and the competitor side of Semrush.";
+  "Open-source, self-hosted analytics dashboard with an AI analyst, a free Google Analytics and Databox alternative. GA4, Search Console, Amplitude and Stripe in one place. Watch competitors around the clock, see what's working and breaking in your product, and hear what people say about you. A free alternative to Databox, Geckoboard and the competitor side of Semrush.";
 
 export async function generateMetadata() {
-  const title = demoMode() ? `Live demo · ${TITLE}` : TITLE;
+  const title = TITLE;
   return {
     title,
     description: DESCRIPTION,
     keywords: [
       "open source analytics",
+      "open source analytics dashboard",
+      "Google Analytics alternative",
+      "AI analytics dashboard",
       "self-hosted analytics",
       "AI analytics",
       "competitor monitoring",

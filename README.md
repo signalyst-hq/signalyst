@@ -7,6 +7,10 @@
 </p>
 
 <p align="center">
+  An open-source Google Analytics and Databox alternative with an AI analyst: GA4, Search Console, Amplitude and Stripe in one dashboard.
+</p>
+
+<p align="center">
   <a href="LICENSE"><img alt="License: AGPL-3.0" src="https://img.shields.io/badge/license-AGPL--3.0-blue"></a>
   <a href="packages/connectors/LICENSE"><img alt="Connectors: MIT" src="https://img.shields.io/badge/connectors-MIT-green"></a>
   <img alt="Node 22+" src="https://img.shields.io/badge/node-%3E%3D22-informational">
@@ -15,6 +19,15 @@
 <p align="center">
   <a href="https://signalyst.dataotto.com"><b>Try the live demo</b></a> (no sign-up, made-up data) · <a href="#run-it">Self-host it</a>
 </p>
+
+### Quick start
+
+```bash
+git clone https://github.com/signalyst-hq/signalyst.git && cd signalyst
+pnpm install && pnpm build && pnpm start
+```
+
+Then open http://localhost:4500. You need Node 22+ and pnpm; [Run it](#run-it) has the details.
 
 - **Competitors, around the clock.** Signalyst watches your competitors' pricing, launches, hiring, reviews and search, scores you against each one, and turns every move into an action that helps you win the deal.
 - **Your product, end to end.** Analytics, errors and payments lined up per feature, so you see what's working, what's quietly breaking, and what each loose end costs.

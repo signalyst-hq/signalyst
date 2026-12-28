@@ -1,7 +1,7 @@
 {
   "name": "signalyst",
   "version": "0.1.0",
-  "description": "Signalyst: open-source, self-hosted AI analytics for startups. An AI growth analyst that reads GA4, Search Console, Stripe, Amplitude and more, explains what changed and tracks competitors. A free open-source alternative to Databox, Geckoboard and Klipfolio.",
+  "description": "Signalyst: open-source analytics dashboard with AI, a self-hosted Google Analytics and Databox alternative. An AI growth analyst that reads GA4, Search Console, Stripe, Amplitude and more, explains what changed and tracks competitors. Also an open-source alternative to Geckoboard and Klipfolio.",
   "homepage": "https://signalyst.dataotto.com",
   "repository": {
     "type": "git",
@@ -13,7 +13,12 @@
   "license": "AGPL-3.0-only",
   "keywords": [
     "analytics",
+    "analytics-dashboard",
     "open-source-analytics",
+    "open source analytics dashboard",
+    "ai analytics dashboard",
+    "google analytics alternative",
+    "open source google analytics alternative",
     "self-hosted",
     "ai-analytics",
     "ai-growth-analyst",
