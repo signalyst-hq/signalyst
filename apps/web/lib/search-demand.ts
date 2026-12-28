@@ -110,3 +110,40 @@ export const strikingDistance = (d: SearchDemand) =>
 /** Searches with operators (site:, -site:, inurl:) come from bots and scrapers, not buyers. */
 export const humanQuery = (q: string) =>
   q.length <= 80 && !/(^|\s)-?(site|inurl|intitle|intext):/i.test(q);
+
+/**
+ * What people type into YouTube's search box around the topic (YouTube autocomplete).
+ * A suggestion that comes up from several starting phrases is a common search.
+ */
+export async function youtubeDemand(seeds: string[], brand: string): Promise<SearchDemand[]> {
+  const b = brand.toLowerCase();
+  // YouTube suggests little for long phrases: try each seed's last 3 and last 2 words too.
+  const variants = seeds.flatMap((seed) => {
+    const w = short(seed).split(" ").filter(Boolean);
+    return [w.join(" "), w.slice(-3).join(" "), w.slice(-2).join(" ")];
+  });
+  const starts = [...new Set(variants.filter((s) => s.length > 2))].slice(0, 14);
+  const hits = new Map<string, number>();
+  await Promise.all(
+    starts.map(async (s) => {
+      try {
+        const r = await fetch(
+          `https://suggestqueries.google.com/complete/search?client=firefox&ds=yt&hl=en&q=${encodeURIComponent(s)}`,
+          { headers: { "user-agent": UA }, signal: AbortSignal.timeout(8000) },
+        );
+        const j = r.ok ? ((await r.json()) as unknown) : null;
+        const list = Array.isArray(j) && Array.isArray(j[1]) ? (j[1] as string[]) : [];
+        for (const q of list.slice(0, 10)) {
+          const k = q.toLowerCase().trim();
+          if (k && !k.includes(b)) hits.set(k, (hits.get(k) ?? 0) + 1);
+        }
+      } catch {
+        // autocomplete is best effort
+      }
+    }),
+  );
+  return [...hits]
+    .sort((a, b2) => b2[1] - a[1])
+    .slice(0, 25)
+    .map(([query, n]) => ({ query, source: "suggest" as const, hits: n }));
+}

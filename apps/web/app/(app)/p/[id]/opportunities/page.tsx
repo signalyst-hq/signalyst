@@ -1,9 +1,33 @@
-import { ListPlus, type LucideIcon, MessagesSquare, PenLine, RefreshCw, Store } from "lucide-react";
+import {
+  Clapperboard,
+  Link2,
+  type LucideIcon,
+  MessagesSquare,
+  PenLine,
+  RefreshCw,
+  Search,
+} from "lucide-react";
 import Link from "next/link";
 import { refreshGrowthPlanAction } from "@/app/actions";
 import { SectionActions } from "@/components/action-list";
+import { ActionOpen } from "@/components/action-open";
 import { AutoRefresh } from "@/components/auto-refresh";
-import { IconTile, keyOf } from "@/components/bits";
+import { DoneToggle, IconTile, keyOf } from "@/components/bits";
+import {
+  BLOG,
+  ChannelCard,
+  EffortChip,
+  FilterBar,
+  type Filters,
+  LinkTargetRow,
+  linkTypeLabel,
+  MediaCard,
+  type Platform,
+  platformOf,
+  RedditGuide,
+  RedditPostCard,
+  type Status,
+} from "@/components/opp-ui";
 import {
   DemandPanel,
   GapRow,
@@ -16,81 +40,235 @@ import {
 } from "@/components/opportunities";
 import { pickTab, Tabs } from "@/components/tabs";
 import { PageHeader } from "@/components/ui";
+import { Chip } from "@/components/viz";
+import type { Effort } from "@/lib/ai/community";
 import { communityState } from "@/lib/ai/community";
 import { aiStatus } from "@/lib/ai/engine";
 import { actionStatuses, visibility } from "@/lib/ai/jobs";
 import { ago } from "@/lib/format";
 import { projectOr404 } from "@/lib/server";
+import { siteScan } from "@/lib/site-scan";
 
 const TABS = [
   { id: "help", label: "Help people", icon: MessagesSquare },
   { id: "posts", label: "Posts to write", icon: PenLine },
-  { id: "listings", label: "Get listed", icon: Store },
-  { id: "lists", label: "Get on lists", icon: ListPlus },
+  { id: "seo", label: "SEO", icon: Search },
+  { id: "media", label: "Video & social", icon: Clapperboard },
+  { id: "links", label: "Backlinks", icon: Link2 },
 ] as const;
 type Tab = (typeof TABS)[number]["id"];
 
+/** Old tab ids still land somewhere sensible. */
+const LEGACY: Record<string, Tab> = { reddit: "posts", listings: "links", lists: "links" };
+
 const BLURB: Record<Tab, string> = {
-  help: "Open threads where someone is asking for what you make. Answer them well and say you made it.",
+  help: "Open threads where someone asks for what you make, with a suggested reply and the best time to post it. Answer first, then say you made it.",
   posts:
-    "Posts picked from what people actually search: Google searches you already show up for, what people type into Google, and questions in threads. Each one names the search it targets and the proof.",
-  listings:
-    "Directories, launch sites and review sites that matter for your category, where you aren't listed yet.",
-  lists:
-    '"Best of" lists, comparison articles and directories that name your competitors but not you. Ask each one to add you.',
+    "Posts to write, each with where it goes: Reddit, your blog, dev.to, Show HN, Indie Hackers, X, LinkedIn and more, with that platform's rules and the best time.",
+  seo: "Searches you already show up for, what people type, pages worth improving, and on-page fixes from the site scan. New blog posts for these searches are under Posts to write.",
+  media:
+    "YouTube videos and Shorts from what people search on YouTube, plus Reels and other channels that bring visits, each with a hook, beats and the best time.",
+  links:
+    "Places to earn links: directories you aren't on, lists that name competitors but not you, awesome lists, newsletters, podcasts and roundups, with how to apply.",
 };
+
+interface Item {
+  k: string;
+  platform: Platform;
+  effort: Effort;
+  node: React.ReactNode;
+}
 
 export default async function OpportunitiesPage({
   params,
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ tab?: string }>;
+  searchParams: Promise<{ tab?: string } & Filters>;
 }) {
   const { id } = await params;
   const p = await projectOr404(id);
-  const tab = pickTab([...TABS, { id: "actions" as const }], (await searchParams).tab);
-  const [ai, comm, vis, status] = await Promise.all([
+  const sp = await searchParams;
+  const tab = pickTab([...TABS, { id: "actions" as const }], LEGACY[sp.tab ?? ""] ?? sp.tab);
+  const f: Filters = { pl: sp.pl, ef: sp.ef, st: sp.st };
+  const [ai, comm, vis, status, scan] = await Promise.all([
     aiStatus(p.workspaceId),
     communityState(p),
     visibility(p),
     actionStatuses(p),
+    siteScan(p.workspaceId, p.id),
   ]);
   const c = comm?.items?.[0];
   const v = vis.v;
-  const open = (k: string) => (status.get(k) ?? "open") === "open";
-  const rank = { high: 0, medium: 1, low: 2 } as const;
-  const listings = (v?.listings ?? [])
-    .filter((l) => !l.listed)
-    .sort((a, b) => rank[a.priority] - rank[b.priority]);
-  const gaps = v?.gaps ?? [];
-  const threads = c?.threads ?? [];
-  const posts = c?.posts ?? [];
-  const byOpen = <T,>(xs: T[], k: (x: T) => string) =>
-    [...xs].sort((a, b) => Number(!open(k(a))) - Number(!open(k(b))));
+  const st = (k: string): Status => (status.get(k) as Status | undefined) ?? "open";
+  const domain = (() => {
+    try {
+      return p.url ? new URL(p.url).hostname.replace(/^www\./, "") : null;
+    } catch {
+      return null;
+    }
+  })();
 
-  const counts: Record<Tab, number> = {
-    help: threads.filter((t) => open(keyOf("help", t.url))).length,
-    posts: posts.filter((x) => open(keyOf("post", x.title))).length,
-    listings: listings.filter((l) => open(listingTodo(l).k)).length,
-    lists: gaps.filter((g) => open(gapTodo(g).k)).length,
-  };
+  // ---------- items per tab ----------
+  const help: Item[] = (c?.threads ?? []).map((t) => ({
+    k: keyOf("help", t.url),
+    platform: platformOf(t.site, t.url),
+    effort: "quick",
+    node: <ThreadRow key={t.url} t={t} projectId={p.id} />,
+  }));
 
-  const fromCommunity = tab === "help" || tab === "posts";
+  const posts: Item[] = [
+    ...(c?.channels ?? []).map((x) => ({
+      k: keyOf("chan", `${x.platform} ${x.title}`),
+      platform: platformOf(x.platform),
+      effort: x.effort ?? "medium",
+      node: <ChannelCard key={x.platform + x.title} x={x} projectId={p.id} />,
+    })),
+    ...(c?.reddit?.posts ?? []).map((x) => ({
+      k: keyOf("reddit", x.title),
+      platform: platformOf("Reddit"),
+      effort: "medium" as Effort,
+      node: <RedditPostCard key={x.title} x={x} projectId={p.id} />,
+    })),
+    ...(c?.posts ?? [])
+      .filter((x) => !x.update)
+      .map((x) => ({
+        k: keyOf("post", x.title),
+        platform: { ...BLOG, domain: domain ?? undefined },
+        effort: "big" as Effort,
+        node: <PostCard key={x.title} x={x} projectId={p.id} domain={domain} />,
+      })),
+  ];
+
+  const seo: Item[] = [
+    ...(c?.posts ?? [])
+      .filter((x) => x.update)
+      .map((x) => ({
+        k: keyOf("post", x.title),
+        platform: { key: "improve", label: "Pages to improve", domain: domain ?? undefined },
+        effort: "medium" as Effort,
+        node: <PostCard key={x.title} x={x} projectId={p.id} domain={domain} />,
+      })),
+    ...(scan?.scan?.checks ?? [])
+      .filter((x) => (x.status === "fail" || x.status === "warn") && x.group !== "speed")
+      .map((x) => {
+        const k = keyOf("fix", x.id);
+        return {
+          k,
+          platform: { key: "fix", label: "On-page fixes", domain: domain ?? undefined },
+          effort: "quick" as Effort,
+          node: (
+            <li key={x.id} className="card flex items-start gap-2 p-4">
+              <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <Chip tone={x.status === "fail" ? "bad" : "warn"}>
+                    {x.status === "fail" ? "Failing" : "Worth fixing"}
+                  </Chip>
+                  <EffortChip e="quick" />
+                  <span className="text-xs text-text-2">From the site scan · {x.label}</span>
+                </div>
+                <ActionOpen
+                  projectId={p.id}
+                  k={k}
+                  title={x.fix || x.label}
+                  hint={`Site scan check "${x.label}": ${x.detail}`}
+                  className="block text-[15px] leading-snug font-semibold"
+                >
+                  {x.fix || x.label}
+                </ActionOpen>
+                <p className="text-sm text-text-2">{x.detail}</p>
+              </div>
+              <DoneToggle projectId={p.id} k={k} />
+            </li>
+          ),
+        };
+      }),
+  ];
+
+  const media: Item[] = (c?.media ?? []).map((x) => ({
+    k: keyOf("media", `${x.platform} ${x.title}`),
+    platform: platformOf(x.platform),
+    effort: x.effort ?? (/^youtube$/i.test(x.platform) ? "big" : "medium"),
+    node: <MediaCard key={x.platform + x.title} x={x} projectId={p.id} />,
+  }));
+
+  const links: Item[] = [
+    ...(v?.listings ?? [])
+      .filter((l) => !l.listed)
+      .sort(
+        (a, b) =>
+          ({ high: 0, medium: 1, low: 2 })[a.priority] - { high: 0, medium: 1, low: 2 }[b.priority],
+      )
+      .map((l) => ({
+        k: listingTodo(l).k,
+        platform: { key: "directory", label: "Directories" },
+        effort: "quick" as Effort,
+        node: <ListingRow key={l.site} l={l} projectId={p.id} />,
+      })),
+    ...(v?.gaps ?? []).map((g) => ({
+      k: gapTodo(g).k,
+      platform: { key: "gap", label: "Lists without you" },
+      effort: "medium" as Effort,
+      node: <GapRow key={g.url} g={g} projectId={p.id} />,
+    })),
+    ...(c?.links ?? []).map((x) => ({
+      k: keyOf("link", x.url),
+      platform: { key: x.type, label: linkTypeLabel(x.type) },
+      effort: (x.effort === "low" ? "quick" : x.effort === "high" ? "big" : "medium") as Effort,
+      node: <LinkTargetRow key={x.url} x={x} projectId={p.id} />,
+    })),
+  ];
+
+  const all: Record<Tab, Item[]> = { help, posts, seo, media, links };
+  const counts = Object.fromEntries(
+    TABS.map((t) => [t.id, all[t.id].filter((i) => st(i.k) === "open").length]),
+  ) as Record<Tab, number>;
+
+  const fromCommunity = tab !== "links";
   const state = fromCommunity ? comm : vis.state;
   const runningNow = state?.status === "running";
   const has = fromCommunity ? !!c : !!v;
   const base = `/p/${p.id}/opportunities`;
+
+  // ---------- filtering ----------
+  const items = tab === "actions" ? [] : all[tab];
+  const byStatus = (i: Item) => !f.st || f.st === "all" || st(i.k) === (f.st as Status);
+  const isOpen = (i: Item) => (f.st ? byStatus(i) : st(i.k) === "open");
+  const shown = items.filter(
+    (i) => isOpen(i) && (!f.pl || i.platform.key === f.pl) && (!f.ef || i.effort === f.ef),
+  );
+  const tally = <K extends string>(xs: Item[], key: (i: Item) => K) => {
+    const m = new Map<K, number>();
+    for (const i of xs) m.set(key(i), (m.get(key(i)) ?? 0) + 1);
+    return m;
+  };
+  const scope = items.filter(isOpen);
+  const plats = [...tally(scope, (i) => i.platform.key)]
+    .map(([key, n]) => ({
+      ...(scope.find((i) => i.platform.key === key)?.platform as Platform),
+      n,
+    }))
+    .sort((a, b) => b.n - a.n);
+  const efforts = (["quick", "medium", "big"] as Effort[])
+    .map((key) => ({ key, n: scope.filter((i) => i.effort === key).length }))
+    .filter((e) => e.n);
+  const statuses = (["open", "done", "ignored"] as Status[]).map((key) => ({
+    key,
+    n: items.filter((i) => st(i.k) === key).length,
+  }));
+  const asCards = tab === "posts" || tab === "media" || tab === "seo";
+  const showReddit =
+    c?.reddit && (tab === "help" || tab === "posts") && (!f.pl || f.pl === "reddit");
 
   return (
     <div className="flex flex-col gap-5">
       {runningNow && <AutoRefresh every={6000} />}
       <PageHeader
         title="Opportunities"
-        description="Places to show up and be useful: threads to answer, posts to write, sites to list on and lists to get added to. Signalyst finds them and drafts the words. You do the posting."
+        description={`Places to show up and bring visitors, picked for where ${p.name} is now${c?.stage ? ` (${c.stage})` : ""}. Signalyst finds them and drafts the words. You do the posting.`}
       />
 
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-5">
         {TABS.map((t) => (
           <Link
             key={t.id}
@@ -124,7 +302,7 @@ export default async function OpportunitiesPage({
         <SectionActions
           projectId={p.id}
           sources={["opportunities"]}
-          goal="how often you show up where buyers look: every thread, post, listing and list above, in one checklist"
+          goal="how often you show up where buyers look: every reply, post, video and link above, in one checklist"
         />
       ) : !ai.ready || !ai.web ? (
         <section className="card flex flex-col items-center px-6 py-12 text-center">
@@ -145,7 +323,7 @@ export default async function OpportunitiesPage({
             <p className="max-w-3xl text-sm text-text-2">
               {BLURB[tab]}{" "}
               {runningNow
-                ? `Searching now, 3 to 8 minutes.`
+                ? "Searching now, 3 to 8 minutes."
                 : state?.finishedAt
                   ? `Checked ${ago(state.finishedAt)}. Signalyst looks again every week.`
                   : ""}
@@ -167,73 +345,45 @@ export default async function OpportunitiesPage({
             </form>
           </div>
 
-          {tab === "help" && c && (
-            <>
-              <section className="card grid gap-5 p-5 md:grid-cols-[1.4fr_1fr]">
-                <p className="text-[15px] leading-relaxed">{c.summary}</p>
-                <HelpFirst />
-              </section>
-              <section className="card">
-                {threads.length ? (
-                  <ul className="divide-y divide-border">
-                    {byOpen(threads, (t) => keyOf("help", t.url)).map((t) => (
-                      <ThreadRow key={t.url} t={t} projectId={p.id} />
-                    ))}
-                  </ul>
-                ) : (
-                  <Empty>
-                    No open threads found this week. The posts give you something to share when one
-                    comes up.
-                  </Empty>
-                )}
-              </section>
-            </>
+          {items.length > 0 && (
+            <FilterBar
+              base={base}
+              tab={tab}
+              f={f}
+              platforms={plats}
+              efforts={efforts}
+              statuses={statuses}
+            />
           )}
 
-          {tab === "posts" && c && (
-            <>
-              <DemandPanel demand={c.demand ?? []} />
-              <ul className="grid gap-4 md:grid-cols-2">
-                {byOpen(
-                  [...posts].sort(
-                    (a, b) =>
-                      ["high", "medium", "low"].indexOf(a.demand ?? "low") -
-                      ["high", "medium", "low"].indexOf(b.demand ?? "low"),
-                  ),
-                  (x) => keyOf("post", x.title),
-                ).map((x) => (
-                  <PostCard key={x.title} x={x} projectId={p.id} />
-                ))}
-                {!posts.length && <Empty>No post ideas yet.</Empty>}
-              </ul>
-            </>
-          )}
-
-          {tab === "listings" && v && (
-            <section className="card">
-              {listings.length ? (
-                <ul className="divide-y divide-border">
-                  {byOpen(listings, (l) => listingTodo(l).k).map((l) => (
-                    <ListingRow key={l.site} l={l} projectId={p.id} />
-                  ))}
-                </ul>
-              ) : (
-                <Empty>You're on every site that matters for your category. Nice.</Empty>
-              )}
+          {tab === "help" && c?.summary && !f.pl && (
+            <section className="card grid gap-5 p-5 md:grid-cols-[1.4fr_1fr]">
+              <p className="text-[15px] leading-relaxed">{c.summary}</p>
+              <HelpFirst />
             </section>
           )}
+          {showReddit && c?.reddit && <RedditGuide plan={c.reddit} />}
+          {tab === "seo" && c && !f.pl && <DemandPanel demand={c.demand ?? []} />}
 
-          {tab === "lists" && v && (
+          {shown.length ? (
+            asCards ? (
+              <ul className="grid gap-4 lg:grid-cols-2">{shown.map((i) => i.node)}</ul>
+            ) : (
+              <section className="card">
+                <ul className="divide-y divide-border">{shown.map((i) => i.node)}</ul>
+              </section>
+            )
+          ) : (
             <section className="card">
-              {gaps.length ? (
-                <ul className="divide-y divide-border">
-                  {byOpen(gaps, (g) => gapTodo(g).k).map((g) => (
-                    <GapRow key={g.url} g={g} projectId={p.id} />
-                  ))}
-                </ul>
-              ) : (
-                <Empty>No lists found that name your competitors and leave you out.</Empty>
-              )}
+              <Empty>
+                {!has
+                  ? "Nothing yet. Click Find opportunities."
+                  : items.length
+                    ? "Nothing matches these filters."
+                    : tab === "media" || (tab === "posts" && !c?.channels)
+                      ? "Click Search again to get these ideas: this tab is new."
+                      : "Nothing open here right now."}
+              </Empty>
             </section>
           )}
         </>

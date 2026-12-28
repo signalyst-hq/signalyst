@@ -1,5 +1,6 @@
 import {
   BadgeCheck,
+  Clock,
   ExternalLink,
   HeartHandshake,
   Search,
@@ -10,6 +11,8 @@ import {
 import { setListingAction } from "@/app/actions";
 import { ActionOpen } from "@/components/action-open";
 import { DoneToggle, Favicon, keyOf } from "@/components/bits";
+import { CopyText } from "@/components/copy-text";
+import { BLOG, EffortChip, PlatformBadge, platformOf } from "@/components/opp-ui";
 import { Chip, type Tone } from "@/components/viz";
 import {
   type PostIdea,
@@ -97,10 +100,19 @@ export function HelpFirst() {
 export function ThreadRow({ t, projectId }: { t: Thread; projectId: string }) {
   const k = keyOf("help", t.url);
   const todo = threadTodo(t);
+  const where = platformOf(t.site, t.url);
+  const sub = /reddit\.com\/r\/([^/]+)/.exec(t.url)?.[1];
   return (
     <li className="flex gap-3 px-4 py-3.5">
-      <Fav url={t.url} />
       <div className="min-w-0 flex-1">
+        <div className="mb-1.5 flex flex-wrap items-center gap-1.5">
+          <PlatformBadge
+            p={where}
+            verb="Reply on"
+            detail={sub ? `r/${sub}` : where.label === t.site ? undefined : t.site}
+          />
+          <EffortChip e="quick" />
+        </div>
         <a
           href={t.url}
           target="_blank"
@@ -123,8 +135,23 @@ export function ThreadRow({ t, projectId }: { t: Thread; projectId: string }) {
             <span className="font-medium text-text">How to help:</span> {t.angle}
           </p>
         )}
+        {t.when && (
+          <p className="mt-1 inline-flex items-start gap-1.5 text-sm">
+            <Clock size={13} className="mt-0.5 shrink-0 text-text-2" /> {t.when}
+          </p>
+        )}
+        {t.reply && (
+          <details className="mt-2 rounded-lg border border-border bg-muted px-3 py-2">
+            <summary className="cursor-pointer text-xs font-medium text-text-2">
+              Suggested reply (make it yours before posting)
+            </summary>
+            <p className="mt-2 text-sm leading-relaxed whitespace-pre-line">{t.reply}</p>
+            <div className="mt-2">
+              <CopyText text={t.reply} label="Copy reply" />
+            </div>
+          </details>
+        )}
         <div className="mt-2 flex flex-wrap items-center gap-1.5 text-xs text-text-2">
-          <span>{t.site}</span>
           {t.date && <span>· {t.date}</span>}
           {t.replies != null && <span>· {t.replies} replies</span>}
           <Chip tone="brand">{KIND[t.kind] ?? "Thread"}</Chip>
@@ -148,7 +175,15 @@ export function ThreadRow({ t, projectId }: { t: Thread; projectId: string }) {
   );
 }
 
-export function PostCard({ x, projectId }: { x: PostIdea; projectId: string }) {
+export function PostCard({
+  x,
+  projectId,
+  domain,
+}: {
+  x: PostIdea;
+  projectId: string;
+  domain?: string | null;
+}) {
   const k = keyOf("post", x.title);
   const todo = postTodo(x);
   return (
@@ -156,6 +191,13 @@ export function PostCard({ x, projectId }: { x: PostIdea; projectId: string }) {
       <div className="flex items-start gap-2">
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-1.5">
+            <PlatformBadge
+              p={BLOG}
+              domain={domain}
+              verb={x.update ? "Improve on" : "Write for"}
+              detail={x.kind}
+            />
+            <EffortChip e={x.update ? "medium" : "big"} />
             {x.demand && (
               <Chip
                 tone={x.demand === "high" ? "good" : x.demand === "medium" ? "brand" : "neutral"}
@@ -163,7 +205,6 @@ export function PostCard({ x, projectId }: { x: PostIdea; projectId: string }) {
                 <TrendingUp size={11} /> {x.demand} demand
               </Chip>
             )}
-            <Chip tone="neutral">{x.update ? "improve a page" : x.kind}</Chip>
           </div>
           <ActionOpen
             projectId={projectId}

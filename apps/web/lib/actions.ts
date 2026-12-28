@@ -4,7 +4,15 @@ import { addDays, todayIso } from "@signalyst/shared";
 import { cache } from "react";
 import { keyOf } from "@/components/bits";
 import { gapTodo, listingTodo } from "@/components/opportunities";
-import { communityState, postTodo, threadTodo } from "@/lib/ai/community";
+import {
+  channelTodo,
+  communityState,
+  linkTodo,
+  mediaTodo,
+  postTodo,
+  redditTodo,
+  threadTodo,
+} from "@/lib/ai/community";
 import { featuresState } from "@/lib/ai/features";
 import {
   type ActionStatus,
@@ -122,7 +130,7 @@ export async function collectActions(p: P): Promise<ActionItem[]> {
         ...listingTodo(l),
         source: "opportunities",
         from: "Get listed",
-        href: `${opp}?tab=listings`,
+        href: `${opp}?tab=links`,
         priority: l.priority === "high" ? "high" : l.priority === "medium" ? "medium" : "low",
         domain: l.domain,
       });
@@ -131,7 +139,7 @@ export async function collectActions(p: P): Promise<ActionItem[]> {
         ...gapTodo(g),
         source: "opportunities",
         from: "Get on lists",
-        href: `${opp}?tab=lists`,
+        href: `${opp}?tab=links`,
         priority: "medium",
       });
   }
@@ -219,14 +227,51 @@ export async function collectActions(p: P): Promise<ActionItem[]> {
         }
       })(),
     });
+  for (const x of c?.reddit?.posts ?? [])
+    out.push({
+      k: keyOf("reddit", x.title),
+      ...redditTodo(x),
+      source: "opportunities",
+      from: `Reddit · ${x.subreddit}`,
+      href: `${opp}?tab=posts`,
+      priority: "medium",
+      domain: "reddit.com",
+    });
   for (const x of c?.posts ?? [])
     out.push({
       k: keyOf("post", x.title),
       ...postTodo(x),
       source: "opportunities",
-      from: "Posts to write",
-      href: `${opp}?tab=posts`,
+      from: x.update ? "SEO · page to improve" : "Posts to write · blog",
+      href: `${opp}?tab=${x.update ? "seo" : "posts"}`,
       priority: "medium",
+    });
+  for (const x of c?.channels ?? [])
+    out.push({
+      k: keyOf("chan", `${x.platform} ${x.title}`),
+      ...channelTodo(x),
+      source: "opportunities",
+      from: `Posts to write · ${x.platform}`,
+      href: `${opp}?tab=posts`,
+      priority: x.effort === "quick" ? "high" : "medium",
+    });
+  for (const x of c?.media ?? [])
+    out.push({
+      k: keyOf("media", `${x.platform} ${x.title}`),
+      ...mediaTodo(x),
+      source: "opportunities",
+      from: `Video & social · ${x.platform}`,
+      href: `${opp}?tab=media`,
+      priority: "low",
+    });
+  for (const x of c?.links ?? [])
+    out.push({
+      k: keyOf("link", x.url),
+      ...linkTodo(x),
+      source: "opportunities",
+      from: "Backlinks",
+      href: `${opp}?tab=links`,
+      priority: x.effort === "low" ? "medium" : "low",
     });
 
   const seen = new Set<string>();

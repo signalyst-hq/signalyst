@@ -240,13 +240,13 @@ export async function VisibilityPanel({ p }: { p: P }) {
       icon: Store,
       label: "Sites to get listed on",
       n: v.listings.filter((l) => !l.listed && isOpen(keyOf("win", l.site))).length,
-      href: `${opp}?tab=listings`,
+      href: `${opp}?tab=links&pl=directory`,
     },
     {
       icon: ListPlus,
       label: "Lists that name competitors, not you",
       n: v.gaps.filter((g) => isOpen(keyOf("win", g.url))).length,
-      href: `${opp}?tab=lists`,
+      href: `${opp}?tab=links&pl=gap`,
     },
     { icon: MessagesSquare, label: "Threads where you can help", n: threads.length, href: opp },
   ];
@@ -398,7 +398,7 @@ export async function VisibilityPanel({ p }: { p: P }) {
             </span>
           </h2>
           {(opps[0]?.n ?? 0) > 0 && (
-            <Link href={`${opp}?tab=listings`} className="text-xs text-brand hover:underline">
+            <Link href={`${opp}?tab=links&pl=directory`} className="text-xs text-brand hover:underline">
               {opps[0]?.n} more to get listed on → Opportunities
             </Link>
           )}

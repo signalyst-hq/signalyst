@@ -668,3 +668,29 @@ export async function syncAllAction(form: FormData): Promise<void> {
   await startFullSync(project);
   revalidatePath("/", "layout");
 }
+
+/** Overview → About this project: save the answers and refresh Opportunities with them. */
+export async function saveProjectInputsAction(_: FormState, form: FormData): Promise<FormState> {
+  await requireUser();
+  const project = await ownProject(String(form.get("projectId") ?? ""));
+  const { INPUT_FIELDS, projectInputs, saveProjectInputs } = await import("@/lib/project-inputs");
+  const before = await projectInputs(project);
+  const next: Record<string, string> = {};
+  for (const f of INPUT_FIELDS) {
+    const v = String(form.get(f.key) ?? "")
+      .trim()
+      .slice(0, 300);
+    if (v) next[f.key] = v;
+  }
+  const changed = INPUT_FIELDS.some((f) => (before[f.key] ?? "") !== (next[f.key] ?? ""));
+  if (!changed) return { ok: "Nothing changed." };
+  await saveProjectInputs(project, next);
+  const ai = (await import("@/lib/ai/engine")).aiStatus;
+  if (project.url && (await ai(project.workspaceId)).ready) {
+    await (await import("@/lib/ai/community")).startCommunity(project);
+    revalidatePath("/", "layout");
+    return { ok: "Saved. Opportunities are being rebuilt with your answers (3 to 8 minutes)." };
+  }
+  revalidatePath("/", "layout");
+  return { ok: "Saved." };
+}

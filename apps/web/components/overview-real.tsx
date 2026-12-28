@@ -4,13 +4,16 @@ import { ArrowRight, Check, Circle, Lightbulb } from "lucide-react";
 import Link from "next/link";
 import { ActionOpen } from "@/components/action-open";
 import { DoneToggle, Favicon } from "@/components/bits";
+import { ProjectInputsForm } from "@/components/project-inputs-form";
 import { KpiGrid, KpiTile } from "@/components/ui";
 import { collectActions } from "@/lib/actions";
 import { aiStatus } from "@/lib/ai/engine";
 import { type FoundCompetitor, jobState, visibility } from "@/lib/ai/jobs";
+import { projectStatus } from "@/lib/ai/stage";
 import { connectedSources, kpis, type Period } from "@/lib/data";
 import { ago } from "@/lib/format";
 import type { PlatformId } from "@/lib/platform";
+import { INPUT_FIELDS, projectInputs } from "@/lib/project-inputs";
 import { db } from "@/lib/server";
 import { scanHistory, siteScan } from "@/lib/site-scan";
 
@@ -125,6 +128,8 @@ export async function TodayView({
           ))}
         </section>
       )}
+
+      <ProjectInputsCard p={p} />
 
       <Panel title="Do these first" href={`${base}/actions`} link="All actions">
         {!ai.ready ? (
@@ -271,5 +276,42 @@ async function TopActions({ p }: { p: P }) {
         </li>
       ))}
     </ul>
+  );
+}
+
+/**
+ * A few optional questions Signalyst can't answer from data. Saving them rebuilds
+ * Opportunities, which also read the project's stage from its numbers.
+ */
+async function ProjectInputsCard({ p }: { p: P }) {
+  const [inputs, status] = await Promise.all([projectInputs(p), projectStatus(p)]);
+  const answered = INPUT_FIELDS.filter((f) => inputs[f.key]?.trim()).length;
+  const all = answered === INPUT_FIELDS.length;
+  const head = (
+    <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+      <h2 className="text-sm font-semibold">{all ? "About this project" : "Pending inputs"}</h2>
+      <span className="text-xs text-text-2">
+        Stage: <span className="font-medium text-text">{status.stage}</span> · {answered} of{" "}
+        {INPUT_FIELDS.length} answered. Answers shape Opportunities to where you are now.
+      </span>
+    </div>
+  );
+  const form = (
+    <ProjectInputsForm
+      projectId={p.id}
+      fields={INPUT_FIELDS}
+      values={inputs as Record<string, string | undefined>}
+    />
+  );
+  return all ? (
+    <details className="card px-5 py-4">
+      <summary className="cursor-pointer list-none">{head}</summary>
+      <div className="mt-4">{form}</div>
+    </details>
+  ) : (
+    <section className="card flex flex-col gap-4 px-5 py-4">
+      {head}
+      {form}
+    </section>
   );
 }
