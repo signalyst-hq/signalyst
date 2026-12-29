@@ -19,7 +19,7 @@ import { migrate } from "drizzle-orm/better-sqlite3/migrator";
 import { beforeEach, describe, expect, it } from "vitest";
 import { keyOf } from "./opportunities";
 import { handleRpc } from "./rpc";
-import { createToken, listTokens, revokeToken, verifyToken } from "./tokens";
+import { createToken, listTokens, renameToken, revokeToken, verifyToken } from "./tokens";
 import type { Ctx } from "./tools";
 
 function memoryDb(): Db {
@@ -246,6 +246,12 @@ describe("tokens", () => {
     expect(JSON.stringify(stored)).not.toContain(token);
     expect((await verifyToken(ctx.db, token))?.userId).toBe("user-1");
     expect(await verifyToken(ctx.db, `${token}x`)).toBeNull();
+    expect(await renameToken(ctx.db, ctx.workspaceId, id, "Claude Desktop", "someone-else")).toBe(
+      false,
+    );
+    expect(await renameToken(ctx.db, ctx.workspaceId, id, "Claude Desktop", "user-1")).toBe(true);
+    expect((await listTokens(ctx.db, ctx.workspaceId))[0]?.name).toBe("Claude Desktop");
+    expect((await verifyToken(ctx.db, token))?.userId).toBe("user-1");
     await revokeToken(ctx.db, ctx.workspaceId, id);
     expect(await verifyToken(ctx.db, token)).toBeNull();
   });

@@ -48,6 +48,22 @@ export async function createToken(
   return { id, token };
 }
 
+/** Rename a token (only its owner, unless userId is left out for admins). */
+export async function renameToken(
+  db: Db,
+  workspaceId: string,
+  id: string,
+  name: string,
+  userId?: string,
+) {
+  const all = await listTokens(db, workspaceId);
+  const t = all.find((x) => x.id === id && (!userId || x.userId === userId));
+  if (!t) return false;
+  t.name = name.trim().slice(0, 60) || t.name;
+  await setSetting(db, workspaceId, KEY, all);
+  return true;
+}
+
 export async function revokeToken(db: Db, workspaceId: string, id: string, userId?: string) {
   const all = await listTokens(db, workspaceId);
   await setSetting(

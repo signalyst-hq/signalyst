@@ -971,3 +971,17 @@ export async function dismissInputsAction(form: FormData): Promise<void> {
   await setSetting(db(), project.workspaceId, `inputs_dismissed:${project.id}`, true);
   revalidatePath(`/p/${project.id}`);
 }
+
+export async function renameMcpTokenAction(form: FormData): Promise<void> {
+  const user = await requireUser();
+  const { renameToken } = await import("@signalyst/mcp");
+  const admin = user.role !== "member";
+  await renameToken(
+    db(),
+    user.workspaceId,
+    String(form.get("id") ?? ""),
+    String(form.get("name") ?? ""),
+    admin ? undefined : user.id,
+  );
+  revalidatePath("/settings");
+}

@@ -17,7 +17,6 @@ import {
   removeGoogleClientAction,
   removeMemberAction,
   revokeInviteAction,
-  revokeMcpTokenAction,
   toggleShareDashboardAction,
 } from "@/app/actions";
 import { AiConnect } from "@/components/ai-connect";
@@ -26,7 +25,7 @@ import { AutoRefreshForm } from "@/components/auto-refresh-form";
 import { SlackWebhookForm } from "@/components/brief-forms";
 import { CopyText } from "@/components/copy-text";
 import { GoogleClientForm } from "@/components/google-forms";
-import { McpTokenForm } from "@/components/mcp-token-form";
+import { McpTokenForm, TokenRow } from "@/components/mcp-token-form";
 import { ProjectInputsForm } from "@/components/project-inputs-form";
 import { ReportScheduleForm } from "@/components/report-schedule-form";
 import { InviteForm, ProjectSettingsForm, WorkspaceForm } from "@/components/settings-forms";
@@ -235,33 +234,35 @@ export default async function SettingsPage({
           </Section>
           <Section
             title="API tokens"
-            description="Personal tokens for the Signalyst MCP server, so Claude Code or Claude Desktop can read your projects, numbers and opportunities and mark opportunities done. A token acts as you. It is shown once; Signalyst keeps only a hash."
+            description="Let Claude Code or Claude Desktop use Signalyst through its MCP server: read your projects, numbers and opportunities, and mark opportunities done. A token acts as you."
           >
             <div className="flex flex-col gap-4">
-              {tokens.length > 0 && (
-                <ul className="divide-y divide-border rounded-lg border border-border">
-                  {tokens.map((t) => (
-                    <li key={t.id} className="flex items-center gap-3 px-3 py-2 text-sm">
-                      <div className="min-w-0 flex-1">
-                        <div className="font-medium">{t.name}</div>
-                        <div className="text-xs text-text-2">
-                          {t.hint}… · made {shortDate(t.createdAt.slice(0, 10))}
-                          {t.lastUsedAt
-                            ? ` · last used ${shortDate(t.lastUsedAt.slice(0, 10))}`
-                            : " · never used"}
-                        </div>
-                      </div>
-                      <form action={revokeMcpTokenAction}>
-                        <input type="hidden" name="id" value={t.id} />
-                        <button type="submit" className="btn btn-secondary btn-sm">
-                          Revoke
-                        </button>
-                      </form>
-                    </li>
-                  ))}
-                </ul>
-              )}
               <McpTokenForm origin={origin} />
+              {tokens.length > 0 ? (
+                <div>
+                  <h3 className="mb-2 text-xs font-medium text-text-2">Your tokens</h3>
+                  <ul className="divide-y divide-border rounded-lg border border-border">
+                    {tokens.map((t) => (
+                      <TokenRow
+                        key={t.id}
+                        id={t.id}
+                        name={t.name}
+                        meta={`Created ${shortDate(t.createdAt.slice(0, 10))} · ${
+                          t.lastUsedAt
+                            ? `last used ${shortDate(t.lastUsedAt.slice(0, 10))}`
+                            : "never used"
+                        } · starts ${t.hint}…`}
+                      />
+                    ))}
+                  </ul>
+                </div>
+              ) : (
+                <p className="text-xs text-text-2">No tokens yet.</p>
+              )}
+              <p className="text-xs text-text-2">
+                Setup steps for Claude Code and Claude Desktop are in the README, under "Use it from
+                Claude (MCP)".
+              </p>
             </div>
           </Section>
         </>
