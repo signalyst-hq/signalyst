@@ -1,32 +1,20 @@
 import "server-only";
-import { schema } from "@signalyst/db";
-import { aiStatus } from "@/lib/ai/engine";
-import { db } from "@/lib/server";
+import type { schema } from "@signalyst/db";
 
 /**
- * Competitor monitoring: every 6 hours, re-pull any competitor whose last pull is
- * over a week old (a few per project per tick, one at a time). Each pull diffs
- * against the last one, so changes land in Monitoring and suggestions refresh.
+ * The AI checks an automatic refresh runs for a project: re-pull competitors whose
+ * last pull is over a week old (two at most), re-check mentions, features and
+ * opportunities weekly, and group copies of the same to-do. Called only by
+ * lib/auto-refresh.ts, which is off unless the workspace turns it on.
  */
-let ticking = false;
-
-export async function monitorTick() {
-  if (ticking) return;
-  ticking = true;
+export async function monitorProject(p: typeof schema.projects.$inferSelect) {
   try {
     const { refreshStale } = await import("@/lib/ai/rivals");
-    const all = (await db().select().from(schema.projects)).filter((p) => !p.demo);
-    for (const p of all) {
-      if (!(await aiStatus(p.workspaceId)).ready) continue;
-      await refreshStale(p, 7, 2);
-      await refreshWeekly(p);
-      // Group copies of the same to-do so ticking one ticks the rest.
-      await (await import("@/lib/actions")).collectActions(p);
-    }
+    await refreshStale(p, 7, 2);
+    await refreshWeekly(p);
+    await (await import("@/lib/actions")).collectActions(p);
   } catch (err) {
-    console.error("[signalyst] competitor monitor", err);
-  } finally {
-    ticking = false;
+    console.error("[signalyst] monitor", err);
   }
 }
 
@@ -41,11 +29,4 @@ async function refreshWeekly(p: typeof schema.projects.$inferSelect) {
   if (old(await featuresState(p))) await startFeatures(p);
   const { communityState, startCommunity } = await import("@/lib/ai/community");
   if (p.url && old(await communityState(p))) await startCommunity(p);
-}
-
-export function startMonitor() {
-  const g = globalThis as unknown as { __signalystMonitor?: NodeJS.Timeout };
-  if (g.__signalystMonitor) return;
-  g.__signalystMonitor = setInterval(() => void monitorTick(), 6 * 3600_000);
-  setTimeout(() => void monitorTick(), 90_000);
 }

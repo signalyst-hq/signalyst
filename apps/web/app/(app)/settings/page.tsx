@@ -18,23 +18,27 @@ import {
 } from "@/app/actions";
 import { AiConnect } from "@/components/ai-connect";
 import { AppearanceForm } from "@/components/appearance-form";
+import { AutoRefreshForm } from "@/components/auto-refresh-form";
 import { GoogleClientForm } from "@/components/google-forms";
 import { InviteForm, ProjectSettingsForm, WorkspaceForm } from "@/components/settings-forms";
 import { PageHeader } from "@/components/ui";
 import { aiChoices } from "@/lib/ai/engine";
 import { requireUser } from "@/lib/auth";
+import { autoRefresh, lastAutoRefresh, projectRefresh, REFRESH_OPTIONS } from "@/lib/auto-refresh";
 import { shortDate } from "@/lib/format";
 import { googleClient, googleGrant } from "@/lib/google";
 import { DEFAULT_GOOGLE_CLIENT } from "@/lib/google-default";
 import { appearance, currentProject, db, projectsList } from "@/lib/server";
 
+/** Two levels: settings for the project you're on, then organization-wide ones. */
 const TABS = [
-  { id: "general", label: "General" },
-  { id: "projects", label: "Projects" },
-  { id: "members", label: "Members" },
-  { id: "appearance", label: "Appearance" },
-  { id: "ai", label: "AI" },
-  { id: "google", label: "Google" },
+  { id: "project", label: "This project", group: "project" },
+  { id: "general", label: "Organization", group: "org" },
+  { id: "projects", label: "Projects", group: "org" },
+  { id: "members", label: "Members", group: "org" },
+  { id: "appearance", label: "Appearance", group: "org" },
+  { id: "ai", label: "AI", group: "org" },
+  { id: "google", label: "Google", group: "org" },
 ] as const;
 
 function Section({
@@ -63,10 +67,19 @@ export default async function SettingsPage({
   searchParams: Promise<{ tab?: string; project?: string }>;
 }) {
   const { tab: tabParam, project: projectParam } = await searchParams;
-  const tab = TABS.find((t) => t.id === tabParam)?.id ?? "general";
+  const tab = TABS.find((t) => t.id === tabParam)?.id ?? "project";
   const user = await requireUser();
   const admin = user.role !== "member";
+  const [refreshEvery, lastRefresh] = await Promise.all([
+    autoRefresh(user.workspaceId),
+    lastAutoRefresh(user.workspaceId),
+  ]);
   const project = await currentProject(projectParam);
+  const [ownRefresh, lastProjectRefresh] = project
+    ? await Promise.all([projectRefresh(project), lastAutoRefresh(user.workspaceId, project.id)])
+    : ["inherit" as const, null];
+  const defaultLabel =
+    REFRESH_OPTIONS.find((o) => o.value === refreshEvery)?.label.split(":")[0] ?? "Off";
 
   return (
     <div className="max-w-5xl">
@@ -74,8 +87,15 @@ export default async function SettingsPage({
         title="Settings"
         description={`${user.workspaceName} · you are ${user.role === "owner" ? "the owner" : `an ${user.role}`}`}
       />
-      <nav className="flex gap-1 border-b border-border">
-        {TABS.map((t) => (
+      <nav className="flex flex-wrap items-end gap-1 border-b border-border">
+        {TABS.map((t, i) => [
+          i > 0 && TABS[i - 1]?.group !== t.group ? (
+            <span
+              key={`${t.id}-sep`}
+              className="mx-2 mb-2 h-4 w-px self-end bg-border"
+              aria-hidden
+            />
+          ) : null,
           <Link
             key={t.id}
             href={`/settings?tab=${t.id}${project ? `&project=${project.id}` : ""}`}
@@ -86,9 +106,45 @@ export default async function SettingsPage({
             }`}
           >
             {t.label}
-          </Link>
-        ))}
+          </Link>,
+        ])}
       </nav>
+
+      {tab === "project" &&
+        (project ? (
+          <>
+            <Section
+              title={project.name}
+              description="Name, website, currency and time zone for this project. Switch project in the sidebar; add or delete projects under Projects."
+            >
+              <ProjectSettingsForm project={project} disabled={!admin} />
+            </Section>
+            <Section
+              title="Automatic refresh"
+              description={`Override the organization default (now: ${defaultLabel}) for ${project.name} only.${lastProjectRefresh ? ` Last automatic refresh: ${new Date(lastProjectRefresh).toLocaleString()}.` : ""}`}
+            >
+              <AutoRefreshForm
+                projectId={project.id}
+                value={ownRefresh}
+                options={[
+                  { value: "inherit", label: `Use the organization default (${defaultLabel})` },
+                  ...REFRESH_OPTIONS,
+                ]}
+                disabled={!admin}
+              />
+            </Section>
+            <Section
+              title="Sources"
+              description="The tools this project pulls numbers from, and their sync status."
+            >
+              <Link href={`/p/${project.id}/sources`} className="btn btn-secondary btn-sm">
+                Open Sources
+              </Link>
+            </Section>
+          </>
+        ) : (
+          <p className="py-8 text-sm text-text-2">No project yet. Add one under Projects.</p>
+        ))}
 
       {tab === "general" && (
         <>
@@ -98,14 +154,12 @@ export default async function SettingsPage({
           >
             <WorkspaceForm name={user.workspaceName} disabled={!admin} />
           </Section>
-          {project && (
-            <Section
-              title="Project"
-              description={`Settings for ${project.name}. Switch project in the sidebar; add or delete projects under Projects.`}
-            >
-              <ProjectSettingsForm project={project} disabled={!admin} />
-            </Section>
-          )}
+          <Section
+            title="Automatic refresh (default)"
+            description={`For every project that doesn't set its own. Pulls fresh numbers from every tool and re-runs the weekly AI checks (competitors, mentions, features, opportunities). AI checks spend AI credits, so this is off by default. Sync everything and Sync now always work.${lastRefresh ? ` Last automatic refresh: ${new Date(lastRefresh).toLocaleString()}.` : ""}`}
+          >
+            <AutoRefreshForm value={refreshEvery} options={REFRESH_OPTIONS} disabled={!admin} />
+          </Section>
         </>
       )}
 

@@ -694,3 +694,38 @@ export async function saveProjectInputsAction(_: FormState, form: FormData): Pro
   revalidatePath("/", "layout");
   return { ok: "Saved." };
 }
+
+/** Settings: how often Signalyst refreshes on its own. Workspace default (off) or a project override. */
+export async function saveAutoRefreshAction(_: FormState, form: FormData): Promise<FormState> {
+  const user = await requireAdmin();
+  const { REFRESH_OPTIONS, setAutoRefresh, setProjectRefresh } = await import(
+    "@/lib/auto-refresh"
+  );
+  const raw = String(form.get("every") ?? "");
+  const projectId = String(form.get("projectId") ?? "");
+  if (projectId) {
+    const project = await ownProject(projectId);
+    const every = raw === "inherit" ? "inherit" : REFRESH_OPTIONS.find((o) => o.value === raw)?.value;
+    if (!every) return { error: "Pick how often." };
+    await setProjectRefresh(project, every);
+    revalidatePath("/", "layout");
+    return {
+      ok:
+        every === "inherit"
+          ? "Saved. This project follows the organization default."
+          : every === "off"
+            ? "Saved. This project only refreshes when you click."
+            : "Saved. The first automatic refresh starts within 15 minutes.",
+    };
+  }
+  const every = REFRESH_OPTIONS.find((o) => o.value === raw)?.value;
+  if (!every) return { error: "Pick how often." };
+  await setAutoRefresh(user.workspaceId, every);
+  revalidatePath("/", "layout");
+  return {
+    ok:
+      every === "off"
+        ? "Saved. Projects that follow the default only refresh when you click."
+        : "Saved. Projects that follow the default refresh within 15 minutes.",
+  };
+}

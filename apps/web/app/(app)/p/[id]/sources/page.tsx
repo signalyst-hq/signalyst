@@ -18,7 +18,7 @@ export default async function SourcesPage({ params }: { params: Promise<{ id: st
     <div>
       <PageHeader
         title="Sources"
-        description="Tools connected to this project. Synced every day at 03:00."
+        description="Tools connected to this project. Click Sync now to pull fresh numbers; automatic refresh is set in Settings → General."
         actions={
           <Link href={`/p/${project.id}/sources/add`} className="btn btn-primary">
             <Plus size={15} /> Add source

@@ -9,9 +9,7 @@ export async function register() {
     );
   }
   if (process.env.SIGNALYST_DEMO === "1" || process.env.DEMO_MODE === "true") return;
-  const { startScheduler } = await import("@signalyst/jobs/node");
-  const { deps } = await import("./lib/server");
-  startScheduler(deps);
-  const { startMonitor } = await import("./lib/monitor");
-  startMonitor();
+  // Nothing refreshes on its own unless a workspace turns it on in Settings → General.
+  const { startAutoRefresh } = await import("./lib/auto-refresh");
+  startAutoRefresh();
 }
