@@ -28,6 +28,21 @@ export const METRICS = {
     kind: "flow",
   },
   "revenue.trials_started": { label: "Trials started", unit: "count", better: "up", kind: "flow" },
+  "revenue.trials_converted": {
+    label: "Trials converted",
+    unit: "count",
+    better: "up",
+    kind: "flow",
+  },
+  "revenue.mrr_new": { label: "New MRR", unit: "money", better: "up", kind: "flow" },
+  "revenue.mrr_expansion": { label: "Expansion MRR", unit: "money", better: "up", kind: "flow" },
+  "revenue.mrr_contraction": {
+    label: "Contraction MRR",
+    unit: "money",
+    better: "down",
+    kind: "flow",
+  },
+  "revenue.mrr_churned": { label: "Churned MRR", unit: "money", better: "down", kind: "flow" },
   "revenue.amount": { label: "Revenue", unit: "money", better: "up", kind: "flow" },
   "revenue.paying_customers": {
     label: "Paying customers",

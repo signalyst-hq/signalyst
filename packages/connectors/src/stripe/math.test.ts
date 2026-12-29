@@ -1,10 +1,13 @@
 import { describe, expect, it } from "vitest";
 import {
   channelOf,
+  cohortsAt,
   dailySubscriptionMetrics,
   fromMinor,
   monthlyAmount,
+  mrrByPlan,
   type SubLike,
+  saasDaily,
   UNATTRIBUTED,
 } from "./math";
 
@@ -97,5 +100,65 @@ describe("channelOf", () => {
     expect(channelOf({ utm_source: "(direct)" }).channel).toBe("Direct");
     expect(channelOf({}).channel).toBe(UNATTRIBUTED);
     expect(channelOf(null).channel).toBe(UNATTRIBUTED);
+  });
+});
+
+describe("SaaS metrics", () => {
+  const sub = (o: Partial<SubLike>): SubLike => ({
+    currency: "usd",
+    status: "active",
+    startDate: ts("2026-10-01"),
+    endedAt: null,
+    trialStart: null,
+    trialEnd: null,
+    monthly: 2900,
+    plan: "Starter",
+    ...o,
+  });
+  const subs = [
+    sub({}),
+    sub({
+      startDate: ts("2026-11-05"),
+      trialStart: ts("2026-11-05"),
+      trialEnd: ts("2026-11-19"),
+      monthly: 4900,
+      plan: "Pro",
+    }),
+    sub({ startDate: ts("2026-11-02"), endedAt: ts("2026-11-20"), status: "canceled" }),
+    sub({
+      startDate: ts("2026-11-10"),
+      trialStart: ts("2026-11-10"),
+      trialEnd: ts("2026-11-24"),
+      endedAt: ts("2026-11-24"),
+      status: "canceled",
+    }),
+  ];
+
+  it("new MRR counts from the end of a trial, churn from the end date", () => {
+    const days = saasDaily(subs, "2026-11-01", "2026-11-30", "usd");
+    const on = (d: string) => days.find((x) => x.date === d);
+    expect(on("2026-11-19")).toEqual({
+      date: "2026-11-19",
+      mrrNew: 49,
+      mrrChurned: 0,
+      trialsConverted: 1,
+    });
+    expect(on("2026-11-02")?.mrrNew).toBe(29);
+    expect(on("2026-11-20")?.mrrChurned).toBe(29);
+    // A trial that ended without paying is neither new MRR nor churn.
+    expect(on("2026-11-24")).toEqual({
+      date: "2026-11-24",
+      mrrNew: 0,
+      mrrChurned: 0,
+      trialsConverted: 0,
+    });
+  });
+
+  it("MRR by plan and cohorts", () => {
+    expect(mrrByPlan(subs, "2026-11-30", "usd")).toEqual({ Starter: 29, Pro: 49 });
+    expect(cohortsAt(subs, "2026-11-30")).toEqual({
+      "2026-10": { started: 1, active: 1 },
+      "2026-11": { started: 2, active: 1 },
+    });
   });
 });

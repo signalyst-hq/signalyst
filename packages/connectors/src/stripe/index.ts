@@ -4,11 +4,14 @@ import { z } from "zod";
 import type { Connector, SyncRow } from "../types";
 import {
   channelOf,
+  cohortsAt,
   dailySubscriptionMetrics,
   fromMinor,
   monthlyAmount,
+  mrrByPlan,
   type PriceLike,
   type SubLike,
+  saasDaily,
   unixToIso,
 } from "./math";
 
@@ -44,7 +47,14 @@ function toSubLike(s: Stripe.Subscription): SubLike {
       intervalCount: rec.interval_count,
     });
   }
+  const price = s.items.data[0]?.price;
+  const product = price?.product;
+  const plan =
+    price?.nickname ||
+    (product && typeof product === "object" && "name" in product ? product.name : null) ||
+    price?.id;
   return {
+    plan: plan ?? undefined,
     currency: s.currency,
     status: s.status,
     startDate: s.start_date,
@@ -82,7 +92,13 @@ export const stripeConnector: Connector<StripeConfig> = {
     "revenue.new_subs",
     "revenue.churned_subs",
     "revenue.trials_started",
+    "revenue.trials_converted",
+    "revenue.mrr_new",
+    "revenue.mrr_expansion",
+    "revenue.mrr_contraction",
+    "revenue.mrr_churned",
     "revenue.amount",
+    "revenue.paying_customers",
     "revenue.refunds",
     "revenue.failed_payments",
   ],
@@ -120,7 +136,11 @@ export const stripeConnector: Connector<StripeConfig> = {
 
     // Subscriptions: rebuild daily MRR / counts from the full list.
     const subs: SubLike[] = [];
-    for await (const s of stripe.subscriptions.list({ status: "all", limit: 100 })) {
+    for await (const s of stripe.subscriptions.list({
+      status: "all",
+      limit: 100,
+      expand: ["data.items.data.price.product"],
+    })) {
       subs.push(toSubLike(s));
     }
     for (const d of dailySubscriptionMetrics(subs, range.from, range.to, ctx.currency)) {
@@ -133,6 +153,102 @@ export const stripeConnector: Connector<StripeConfig> = {
         metric: "revenue.trials_started",
         date: d.date,
         value: d.trialsStarted,
+      };
+    }
+
+    // SaaS metrics: new and churned MRR, trial conversions, MRR per plan, cohorts.
+    for (const d of saasDaily(subs, range.from, range.to, ctx.currency)) {
+      yield { type: "metric", metric: "revenue.mrr_new", date: d.date, value: d.mrrNew };
+      yield { type: "metric", metric: "revenue.mrr_churned", date: d.date, value: d.mrrChurned };
+      yield {
+        type: "metric",
+        metric: "revenue.trials_converted",
+        date: d.date,
+        value: d.trialsConverted,
+      };
+    }
+    for (let date = range.from; date <= range.to; date = addDays(date, 1)) {
+      for (const [plan, value] of Object.entries(mrrByPlan(subs, date, ctx.currency)))
+        yield {
+          type: "breakdown",
+          metric: "revenue.mrr",
+          date,
+          dimensionType: "plan",
+          dimensionValue: plan,
+          value,
+        };
+      // Cohort snapshots on month ends and the last synced day.
+      if (addDays(date, 1).slice(8) === "01" || date === range.to)
+        for (const [cohort, c] of Object.entries(cohortsAt(subs, date))) {
+          yield {
+            type: "breakdown",
+            metric: "revenue.active_subs",
+            date,
+            dimensionType: "cohort",
+            dimensionValue: cohort,
+            value: c.active,
+          };
+          yield {
+            type: "breakdown",
+            metric: "revenue.new_subs",
+            date,
+            dimensionType: "cohort",
+            dimensionValue: cohort,
+            value: c.started,
+          };
+        }
+    }
+
+    // Expansion and contraction: plan or quantity changes, from subscription
+    // events (Stripe keeps these for 30 days).
+    const expansion = new Map<string, number>();
+    const contraction = new Map<string, number>();
+    try {
+      for await (const ev of stripe.events.list({
+        type: "customer.subscription.updated",
+        created: { gte: Math.max(gte, Math.floor(Date.now() / 1000) - 30 * 86400), lt },
+        limit: 100,
+      })) {
+        const now = ev.data.object as Stripe.Subscription;
+        const prevItems = (
+          ev.data.previous_attributes as
+            | { items?: { data?: Stripe.SubscriptionItem[] } }
+            | undefined
+        )?.items?.data;
+        if (!prevItems || now.currency.toLowerCase() !== ctx.currency.toLowerCase()) continue;
+        const monthly = (items: Stripe.SubscriptionItem[]) =>
+          items.reduce((sum, it) => {
+            const rec = it.price?.recurring;
+            return rec
+              ? sum +
+                  monthlyAmount({
+                    unitAmount: it.price.unit_amount,
+                    quantity: it.quantity ?? 1,
+                    interval: rec.interval as PriceLike["interval"],
+                    intervalCount: rec.interval_count,
+                  })
+              : sum;
+          }, 0);
+        const delta = fromMinor(monthly(now.items.data) - monthly(prevItems), now.currency);
+        const date = unixToIso(ev.created);
+        if (delta > 0) expansion.set(date, (expansion.get(date) ?? 0) + delta);
+        if (delta < 0) contraction.set(date, (contraction.get(date) ?? 0) - delta);
+      }
+    } catch {
+      // Restricted keys may not read events; new and churned MRR still sync.
+    }
+    for (let date = range.from; date <= range.to; date = addDays(date, 1)) {
+      yield {
+        type: "metric",
+        metric: "revenue.mrr_expansion",
+        date,
+        value: Math.round((expansion.get(date) ?? 0) * 100) / 100,
+      };
+      yield {
+        type: "metric",
+        metric: "revenue.mrr_contraction",
+        date,
+        value: Math.round((contraction.get(date) ?? 0) * 100) / 100,
       };
     }
 
