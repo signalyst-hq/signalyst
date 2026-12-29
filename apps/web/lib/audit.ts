@@ -34,9 +34,12 @@ const LABEL: Record<string, string> = {
   deleteFunnel: "deleted a funnel",
 };
 
-/** Tell plugins (Enterprise audit log) what happened. Never throws. */
+/**
+ * Tell plugins (Enterprise audit log) what happened. Never throws. `action` is
+ * a core action id, or a plugin's own wording ("changed single sign-on").
+ */
 export async function audit(user: Viewer, action: string, form?: FormData) {
-  const label = LABEL[action];
+  const label = LABEL[action] ?? (action.includes(" ") ? action.slice(0, 80) : undefined);
   if (!label) return;
   try {
     const { runHook } = await import("@/lib/plugins");
