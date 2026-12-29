@@ -15,7 +15,7 @@ export { type Community, communityState, type Effort } from "@/lib/ai/community"
 export { aiStatus, askAi, parseJson } from "@/lib/ai/engine";
 export { actionStatuses, jobState, type ProductProfile, visibility } from "@/lib/ai/jobs";
 export { rivalState } from "@/lib/ai/rivals";
-export { requireAdmin, requireUser, startSession, type Viewer } from "@/lib/auth";
+export { hashPassword, requireAdmin, requireUser, startSession, type Viewer } from "@/lib/auth";
 export { eventLabels, sendBriefToSlack, slackWebhook } from "@/lib/decisions";
 export { ago } from "@/lib/format";
 export { citedWithoutYou, geoRuns } from "@/lib/geo";

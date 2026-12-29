@@ -17,7 +17,9 @@ export default async function LoginPage({
   if ((await countUsers(db())) === 0) redirect("/signup");
   const { next, error } = (await searchParams) as { next?: string; error?: string };
   // Sign-in options from plugins (Enterprise: single sign-on).
-  const providers = (await import("@/lib/plugins")).authProviders();
+  const providers = (await import("@/lib/plugins"))
+    .authProviders()
+    .filter((p) => p.ready?.() ?? true);
   return (
     <>
       <h1 className="mb-1 text-center text-2xl font-semibold tracking-tight">Welcome back</h1>

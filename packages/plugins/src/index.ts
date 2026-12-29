@@ -212,6 +212,8 @@ export interface AuthProvider {
   name: string;
   /** Where the sign-in button sends people. */
   startUrl: string;
+  /** Hide the button while this returns false (e.g. single sign-on is off). */
+  ready?: () => boolean;
 }
 
 export type Action = "read" | "write" | "manage" | "billing";
