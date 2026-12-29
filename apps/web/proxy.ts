@@ -17,6 +17,8 @@ const PUBLIC = [
   // The free competitor report and its share links.
   /^\/report$/,
   /^\/r\/[A-Za-z0-9_-]+$/,
+  // Read-only dashboard links.
+  /^\/s\/[A-Za-z0-9_-]+$/,
   // Plugin routes that are public by design (read-only share links).
   /^\/api\/x\/public\//,
 ];

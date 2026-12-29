@@ -883,3 +883,26 @@ export async function sendAlertsSlackAction(_: FormState, form: FormData): Promi
     return { error: err instanceof Error ? err.message : "Couldn't reach Slack." };
   }
 }
+
+/** Settings → This project: turn the read-only dashboard link on or off. */
+export async function toggleShareDashboardAction(form: FormData): Promise<void> {
+  await requireAdmin();
+  const project = await ownProject(String(form.get("projectId") ?? ""));
+  await (await import("@/lib/share")).toggleShareToken(project);
+  revalidatePath("/settings");
+}
+
+export async function saveReportScheduleAction(_: FormState, form: FormData): Promise<FormState> {
+  await requireAdmin();
+  const project = await ownProject(String(form.get("projectId") ?? ""));
+  const raw = String(form.get("every") ?? "off");
+  const every = raw === "week" || raw === "month" ? raw : "off";
+  await (await import("@/lib/share")).setReportSchedule(project, every);
+  revalidatePath("/settings");
+  return {
+    ok:
+      every === "off"
+        ? "Saved. No scheduled report."
+        : `Saved. The KPI report goes to Slack every ${every} while automatic refresh is on.`,
+  };
+}

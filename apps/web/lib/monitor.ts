@@ -13,6 +13,8 @@ export async function monitorProject(p: typeof schema.projects.$inferSelect) {
     const { refreshStale } = await import("@/lib/ai/rivals");
     await refreshStale(p, 7, 2);
     await refreshWeekly(p);
+    // Scheduled KPI report to Slack, when due.
+    await (await import("@/lib/share")).sendScheduledReport(p).catch(() => false);
     // New alerts to Slack, if a webhook is set.
     await (await import("@/lib/alerts")).sendNewAlertsToSlack(p).catch(() => 0);
     // AI answers once a week (each question × assistant is a web-search call).

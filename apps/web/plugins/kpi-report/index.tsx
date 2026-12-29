@@ -1,13 +1,10 @@
-import { breakdownTotals, competitorFeed } from "@signalyst/db";
 import { type RenderCtx, registerPlugin } from "@signalyst/plugins";
-import { addDays, METRICS, type MetricKey, todayIso } from "@signalyst/shared";
+import { METRICS, type MetricKey } from "@signalyst/shared";
 import { ArrowDownRight, ArrowUpRight, Minus } from "lucide-react";
 import Link from "next/link";
 import { CopyText } from "@/components/copy-text";
 import { PageHeader } from "@/components/ui";
-import { metricWithPrevious, type Period } from "@/lib/data";
-import { eventLabels } from "@/lib/decisions";
-import { db } from "@/lib/server";
+import { fmtKpi, kpiSnapshot } from "@/lib/kpi";
 
 /**
  * KPI report: the numbers that matter for a week or a month next to the period
@@ -15,79 +12,16 @@ import { db } from "@/lib/server";
  * no AI call, so opening it costs nothing.
  */
 
-const ROWS: { metric: MetricKey; label?: string }[] = [
-  { metric: "product.signups", label: "Signups" },
-  { metric: "product.active_users", label: "Active users" },
-  { metric: "revenue.amount", label: "Revenue" },
-  { metric: "revenue.mrr", label: "MRR" },
-  { metric: "revenue.churned_subs", label: "Churned subscriptions" },
-  { metric: "traffic.visits", label: "Website visits" },
-  { metric: "search.clicks", label: "Google search clicks" },
-  { metric: "search.impressions", label: "Google search impressions" },
-];
-
-function periodOf(kind: string): Period {
-  const days = kind === "month" ? 30 : 7;
-  const to = todayIso();
-  const from = addDays(to, -(days - 1));
-  const prevTo = addDays(from, -1);
-  return { days, from, to, prevTo, prevFrom: addDays(prevTo, -(days - 1)) };
-}
-
-function fmt(v: number, metric: MetricKey, currency: string) {
-  const unit = METRICS[metric].unit;
-  if (unit === "money")
-    return new Intl.NumberFormat("en", {
-      style: "currency",
-      currency,
-      maximumFractionDigits: 0,
-    }).format(v);
-  if (unit === "position") return v.toFixed(1);
-  return Math.round(v).toLocaleString("en");
-}
-
 async function KpiReport({ project, searchParams }: RenderCtx) {
   const kind = searchParams?.period === "month" ? "month" : "week";
-  const per = periodOf(kind);
-  const currency = (project as RenderCtx["project"] & { currency?: string }).currency ?? "USD";
-  const [kpis, channels, feed, labels] = await Promise.all([
-    Promise.all(ROWS.map((r) => metricWithPrevious(project.id, r.metric, per))),
-    breakdownTotals(db(), {
-      projectId: project.id,
-      source: "ga4",
-      metric: "traffic.visits",
-      dimensionType: "channel",
-      from: per.from,
-      to: per.to,
-      limit: 6,
-    }),
-    competitorFeed(db(), project.id, per.from, 200),
-    eventLabels(project),
-  ]);
-  const rows = ROWS.flatMap((r, i) => {
-    const k = kpis[i];
-    return k ? [{ ...r, k }] : [];
-  });
-  const highlights = feed
-    .map((e) => ({ e, l: labels[e.id] }))
-    .filter((x) => x.l && x.l.d !== "ignore")
-    .slice(0, 6);
-  const title = `${project.name}: ${kind === "month" ? "monthly" : "weekly"} KPI report, ${per.from} to ${per.to}`;
-  const md = [
-    `# ${title}`,
-    "",
-    ...rows.map((r) => {
-      const k = r.k;
-      const ch = k.change === null ? "new" : `${k.change > 0 ? "+" : ""}${k.change.toFixed(0)}%`;
-      return `- ${r.label}: ${fmt(k.current, r.metric, currency)} (${ch} vs ${fmt(k.previous, r.metric, currency)})`;
-    }),
-    channels.length
-      ? `\nTop channels: ${channels.map((c) => `${c.label} ${c.value}`).join(", ")}`
-      : "",
-    highlights.length
-      ? `\nCompetitors:\n${highlights.map((x) => `- ${x.e.competitor}: ${x.e.title} (${x.l?.d})`).join("\n")}`
-      : "",
-  ].join("\n");
+  const {
+    currency,
+    rows,
+    channels,
+    highlights,
+    markdown: md,
+  } = await kpiSnapshot(project as RenderCtx["project"] & { currency?: string }, kind);
+  const fmt = (v: number, m: MetricKey) => fmtKpi(v, m, currency);
 
   return (
     <div className="flex flex-col gap-5">
@@ -136,10 +70,10 @@ async function KpiReport({ project, searchParams }: RenderCtx) {
                     <span className="ml-1.5 text-xs text-text-2">{k.source}</span>
                   </td>
                   <td className="num px-3 py-2.5 text-right font-medium">
-                    {fmt(k.current, r.metric, currency)}
+                    {fmt(k.current, r.metric)}
                   </td>
                   <td className="num px-3 py-2.5 text-right text-text-2">
-                    {fmt(k.previous, r.metric, currency)}
+                    {fmt(k.previous, r.metric)}
                   </td>
                   <td
                     className={`num px-5 py-2.5 text-right ${good === null ? "text-text-2" : good ? "text-good" : "text-bad"}`}
