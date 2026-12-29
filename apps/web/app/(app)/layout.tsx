@@ -1,4 +1,4 @@
-import { listConnections, listInsights } from "@signalyst/db";
+import { listCompetitors, listConnections, listInsights } from "@signalyst/db";
 import { addDays, todayIso } from "@signalyst/shared";
 import { cookies } from "next/headers";
 import { AppShell, type ShellProject } from "@/components/app-shell";
@@ -40,6 +40,10 @@ export default async function AppLayout({ children }: { children: React.ReactNod
             : null,
         demo: p.demo,
         sources: [...new Set(conns.map((c) => c.source))],
+        mustLeft:
+          Number(!conns.some((c) => c.source === "ga4")) +
+          Number(!conns.some((c) => c.source === "gsc")) +
+          Number((await listCompetitors(db(), p.id)).length === 0),
         platforms: p.demo ? [] : await projectPlatforms(p.id),
         unread: insights.filter((i) => !i.feedback && i.periodEnd >= weekAgo).length,
         status: p.demo ? sampleStatus : undefined,

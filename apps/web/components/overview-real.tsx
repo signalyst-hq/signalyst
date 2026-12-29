@@ -1,5 +1,5 @@
-import { getSetting, listCompetitors } from "@signalyst/db";
-import type { MetricKey } from "@signalyst/shared";
+import { competitorFeed, listCompetitors, listConnections } from "@signalyst/db";
+import { addDays, type MetricKey, shareOfVoice, todayIso } from "@signalyst/shared";
 import { ArrowRight, Check, Circle, Lightbulb } from "lucide-react";
 import Link from "next/link";
 import { ActionOpen } from "@/components/action-open";
@@ -8,20 +8,17 @@ import { ProjectInputsForm } from "@/components/project-inputs-form";
 import { KpiGrid, KpiTile } from "@/components/ui";
 import { collectActions } from "@/lib/actions";
 import { aiStatus } from "@/lib/ai/engine";
-import { type FoundCompetitor, jobState, visibility } from "@/lib/ai/jobs";
-import { projectStatus } from "@/lib/ai/stage";
-import { connectedSources, kpis, type Period } from "@/lib/data";
-import { ago } from "@/lib/format";
+import { kpis, type Period } from "@/lib/data";
+import { eventLabels } from "@/lib/decisions";
+import { geoRuns } from "@/lib/geo";
 import type { PlatformId } from "@/lib/platform";
 import { INPUT_FIELDS, projectInputs } from "@/lib/project-inputs";
 import { db } from "@/lib/server";
-import { scanHistory, siteScan } from "@/lib/site-scan";
-import { templateOf } from "@/lib/stage-templates";
 
 type P = { id: string; workspaceId: string; name: string; url: string | null; currency: string };
 
 /** The numbers worth a glance, each linked to the page that explains it. */
-const TILES: { metric: MetricKey; label: string; href: string }[] = [
+const _TILES: { metric: MetricKey; label: string; href: string }[] = [
   { metric: "traffic.users", label: "Visitors", href: "/discovery?tab=visitors" },
   { metric: "search.impressions", label: "Seen in Google", href: "/discovery?tab=search" },
   { metric: "search.clicks", label: "Clicks from Google", href: "/discovery?tab=search" },
@@ -73,204 +70,224 @@ export async function TodayView({
   platform?: PlatformId;
 }) {
   const base = `/p/${p.id}`;
-  const [ai, ks, scan, hist, vis, found, tracked, sources] = await Promise.all([
+  const [ai, ks, tracked, runs, feed, labels] = await Promise.all([
     aiStatus(p.workspaceId),
-    kpis(
-      p.id,
-      TILES.map((t) => t.metric),
-      per,
-      platform,
-    ),
-    siteScan(p.workspaceId, p.id),
-    scanHistory(p.workspaceId, p.id),
-    visibility(p),
-    jobState<FoundCompetitor>(p, "competitor_suggestions"),
+    kpis(p.id, ["traffic.users", "product.signups", "search.impressions"], per, platform),
     listCompetitors(db(), p.id),
-    connectedSources(p.id),
+    geoRuns(p),
+    competitorFeed(db(), p.id, addDays(todayIso(), -7), 100),
+    eventLabels(p),
   ]);
-  // The stage template decides which numbers lead.
-  const tpl = templateOf(
-    await getSetting<string | null>(db(), p.workspaceId, `stage_template:${p.id}`),
-  );
-  const rank = (m: MetricKey) => {
-    const i = tpl.tiles.indexOf(m);
-    return i === -1 ? 99 : i;
-  };
-  const tiles = TILES.map((t) => ({ t, k: ks.find((k) => k.metric === t.metric) }))
-    .filter((x) => x.k && (x.k.current || x.k.previous))
-    .sort((a, b) => rank(a.t.metric) - rank(b.t.metric))
-    .slice(0, 4);
-  const s = scan?.scan;
-  const prevScore = hist.length > 1 ? hist[hist.length - 2]?.score : undefined;
-  const v = vis.v;
 
-  const geoSaved = await getSetting<string[] | null>(db(), p.workspaceId, `geo_prompts:${p.id}`);
-  const doneOf = (d?: string) =>
-    d === "competitors"
-      ? tracked.length > 0
-      : d === "geo"
-        ? Boolean(geoSaved?.length)
-        : d === "amplitude"
-          ? sources.has("amplitude") || sources.has("posthog")
-          : d
-            ? sources.has(d)
-            : false;
-  const steps = [
-    { done: Boolean(p.url), label: "Add your website", href: "/settings" },
-    { done: ai.ready, label: "Connect AI", href: "/settings?tab=ai" },
-    ...tpl.steps.map((s) => ({ done: doneOf(s.done), label: s.label, href: `${base}${s.path}` })),
+  // 1. Must-have setup: the three things every other page needs.
+  const conns = await listConnections(db(), p.id);
+  const has = (src: string) => conns.some((c) => c.source === src);
+  const must = [
+    {
+      done: has("ga4"),
+      label: "Google Analytics",
+      why: "who visits and from where",
+      href: `${base}/connect/ga4`,
+    },
+    {
+      done: has("gsc"),
+      label: "Search Console",
+      why: "what people search to find you",
+      href: `${base}/connect/gsc`,
+    },
+    {
+      done: tracked.length > 0,
+      label: "One competitor",
+      why: "who you're up against",
+      href: `${base}/competitors?tab=competitors#add`,
+    },
   ];
-  const left = steps.filter((x) => !x.done);
+  const mustDone = must.filter((m) => m.done).length;
+
+  // 2. Headline numbers.
+  const visitors = ks.find((k) => k.metric === "traffic.users");
+  const signups = ks.find((k) => k.metric === "product.signups");
+  const seen = ks.find((k) => k.metric === "search.impressions");
+  const last = runs.at(-1);
+  const sov = last
+    ? shareOfVoice(
+        last.answers.filter((a) => !a.error).map((a) => a.named),
+        [p.name],
+      )[p.name]
+    : null;
+
+  // 4. Competitors this week: changes labelled Act or Watch.
+  const moves = feed
+    .map((e) => ({ e, l: labels[e.id] }))
+    .filter((x) => x.l && x.l.d !== "ignore")
+    .slice(0, 3);
 
   return (
     <div className="flex flex-col gap-5">
-      {left.length > 0 && (
-        <section className="card flex flex-wrap items-center gap-x-5 gap-y-2 px-5 py-3">
-          <span className="text-sm font-medium">
-            Finish setup{" "}
-            <span className="num text-text-2">
-              {steps.length - left.length}/{steps.length}
+      {mustDone < must.length && (
+        <section className="card px-5 py-4">
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <h2 className="text-sm font-semibold">
+              Must-have setup · {mustDone} of {must.length} done
+            </h2>
+            <span className="text-xs text-text-2">
+              Optional later: Stripe, Amplitude, Cloudflare
             </span>
-          </span>
-          {steps.map((x) => (
-            <Link
-              key={x.label}
-              href={x.href}
-              className={`flex items-center gap-1.5 text-sm ${x.done ? "text-text-2" : "hover:text-brand"}`}
-            >
-              {x.done ? (
-                <Check size={14} className="text-good" />
-              ) : (
-                <Circle size={14} className="text-text-2" />
-              )}
-              {x.label}
-            </Link>
-          ))}
+          </div>
+          <ul className="mt-3 grid gap-2 sm:grid-cols-3">
+            {must.map((m) => (
+              <li key={m.label}>
+                {m.done ? (
+                  <span className="flex items-center gap-2 rounded-lg border border-border px-3 py-2 text-sm text-text-2">
+                    <Check size={15} className="text-good" /> {m.label}
+                  </span>
+                ) : (
+                  <Link
+                    href={m.href}
+                    className="flex items-center gap-2 rounded-lg border border-brand/40 bg-brand/5 px-3 py-2 text-sm hover:bg-brand/10"
+                  >
+                    <Circle size={15} className="text-brand" />
+                    <span>
+                      <span className="font-medium">Connect {m.label}</span>
+                      <span className="block text-xs text-text-2">{m.why}</span>
+                    </span>
+                  </Link>
+                )}
+              </li>
+            ))}
+          </ul>
         </section>
       )}
 
-      <ProjectInputsCard p={p} />
+      <KpiGrid cols={3}>
+        {visitors ? (
+          <KpiTile
+            kpi={{ ...visitors, label: "Visitors" }}
+            currency={p.currency}
+            compareLabel={compareLabel}
+            href={`${base}/discovery?tab=visitors`}
+          />
+        ) : (
+          <EmptyTile
+            label="Visitors"
+            text="Connect Google Analytics to see visitors."
+            href={`${base}/connect/ga4`}
+          />
+        )}
+        {signups ? (
+          <KpiTile
+            kpi={{ ...signups, label: "Signups" }}
+            currency={p.currency}
+            compareLabel={compareLabel}
+            href={`${base}/conversion`}
+          />
+        ) : (
+          <EmptyTile
+            label="Signups"
+            text="Connect Amplitude or PostHog to count signups."
+            href={`${base}/sources/add`}
+          />
+        )}
+        {seen ? (
+          <KpiTile
+            kpi={{
+              ...seen,
+              label: "Google & AI visibility",
+              scopeNote: sov != null ? `AI answers name you ${sov}%` : undefined,
+            }}
+            currency={p.currency}
+            compareLabel={compareLabel}
+            href={`${base}/discovery?tab=search`}
+          />
+        ) : (
+          <EmptyTile
+            label="Google & AI visibility"
+            text="Connect Search Console to see how often Google shows you."
+            href={`${base}/connect/gsc`}
+          />
+        )}
+      </KpiGrid>
 
-      <Panel title="Do these first" href={`${base}/actions`} link="All actions">
+      <Panel title="Do these 3 this week" href={`${base}/opportunities`} link="All opportunities">
         {!ai.ready ? (
           <p className="text-sm text-text-2">
             <Link href="/settings?tab=ai" className="text-brand hover:underline">
               Connect an AI
             </Link>{" "}
-            and Signalyst writes what changed and what to do, from all your tools.
+            and Signalyst finds threads to answer, posts to write and places to get listed.
           </p>
         ) : (
           <TopActions p={p} />
         )}
       </Panel>
 
-      {tiles.length > 0 && (
-        <KpiGrid cols={tiles.length === 3 ? 3 : 4}>
-          {tiles.map(({ t, k }) =>
-            k ? (
-              <KpiTile
-                key={t.metric}
-                kpi={{ ...k, label: t.label }}
-                currency={p.currency}
-                compareLabel={compareLabel}
-                href={`${base}${t.href}`}
-              />
-            ) : null,
-          )}
-        </KpiGrid>
-      )}
+      <Panel
+        title="Competitors this week"
+        href={`${base}/competitors?tab=changes`}
+        link="All changes"
+      >
+        {moves.length ? (
+          <ul className="flex flex-col gap-2 text-sm">
+            {moves.map(({ e, l }) => (
+              <li key={e.id}>
+                <span className="font-medium">{e.competitor}</span>: {e.title}{" "}
+                <span className={l?.d === "act" ? "text-bad" : "text-warn"}>
+                  · {l?.d === "act" ? "act this week" : "watch"}
+                </span>
+                {l?.move && <div className="text-xs text-text-2">Move: {l.move}</div>}
+              </li>
+            ))}
+          </ul>
+        ) : tracked.length ? (
+          <p className="text-sm text-text-2">
+            Nothing to act on from{" "}
+            {tracked
+              .slice(0, 4)
+              .map((t) => t.name)
+              .join(", ")}
+            {tracked.length > 4 ? " and others" : ""} this week.
+          </p>
+        ) : (
+          <p className="text-sm text-text-2">
+            Add a competitor to see their price changes, launches and where you're behind.
+          </p>
+        )}
+      </Panel>
 
-      <div className="grid gap-5 lg:grid-cols-2">
-        <Panel
-          title="How visible you are"
-          href={`${base}/discovery?tab=visibility`}
-          link="Visibility"
-        >
-          {!s && !v ? (
-            <p className="text-sm text-text-2">No scan yet. Discovery → Site scan.</p>
-          ) : (
-            <div className="flex flex-col gap-3 text-sm">
-              {s && (
-                <div className="flex items-baseline gap-3">
-                  <span className="num text-3xl font-semibold">{s.score}</span>
-                  <span className="text-text-2">
-                    site score
-                    {prevScore != null && prevScore !== s.score && (
-                      <span className={s.score > prevScore ? "text-good" : "text-bad"}>
-                        {" "}
-                        ({s.score > prevScore ? "+" : ""}
-                        {s.score - prevScore} since last scan)
-                      </span>
-                    )}
-                    {` · scanned ${ago(s.finishedAt)}`}
-                  </span>
-                </div>
-              )}
-              {v && (
-                <ul className="flex flex-col gap-1 text-text-2">
-                  <li>
-                    Ranks on Google page 1 for{" "}
-                    <span className="text-text">
-                      {v.searches.filter((x) => x.youRank != null).length} of {v.searches.length}
-                    </span>{" "}
-                    buyer searches
-                  </li>
-                  <li>
-                    Listed on{" "}
-                    <span className="text-text">
-                      {v.listings.filter((x) => x.listed).length} of {v.listings.length}
-                    </span>{" "}
-                    key sites · <span className="text-text">{v.gaps.length}</span> pages list rivals
-                    but not you
-                  </li>
-                </ul>
-              )}
-            </div>
-          )}
-        </Panel>
-        <Panel title="Competitors" href={`${base}/competitors`} link="Competitors">
-          {tracked.length ? (
-            <p className="text-sm text-text-2">
-              Watching <span className="text-text">{tracked.map((t) => t.name).join(", ")}</span>.
-            </p>
-          ) : found?.items?.length ? (
-            <div className="text-sm">
-              <p className="text-text-2">Found from your site, not added yet:</p>
-              <p className="mt-1">
-                {found.items
-                  .slice(0, 6)
-                  .map((c) => c.name)
-                  .join(", ")}
-              </p>
-              <Link
-                href={`${base}/competitors`}
-                className="mt-2 inline-flex items-center gap-1 text-brand hover:underline"
-              >
-                <Lightbulb size={13} /> Review and add
-              </Link>
-            </div>
-          ) : (
-            <p className="text-sm text-text-2">No competitors yet.</p>
-          )}
-        </Panel>
-      </div>
+      <ProjectInputsCard p={p} />
     </div>
   );
 }
 
-/** The three most important open to-dos, straight from Actions. */
+function EmptyTile({ label, text, href }: { label: string; text: string; href: string }) {
+  return (
+    <Link href={href} className="card flex flex-col gap-1 px-4 py-3.5 hover:border-brand/40">
+      <span className="text-sm text-text-2">{label}</span>
+      <span className="text-sm">{text}</span>
+    </Link>
+  );
+}
+
+/** Top 3 open opportunities, each with the data behind it. */
 async function TopActions({ p }: { p: P }) {
-  const open = (await collectActions(p)).filter((a) => a.status === "open");
+  const open = (await collectActions(p)).filter(
+    (a) => a.status === "open" && a.source === "opportunities",
+  );
   if (!open.length)
     return (
       <p className="text-sm text-text-2">
-        Nothing open. New to-dos appear as Signalyst reads your tools, site and competitors.
+        Open Opportunities and click Find opportunities: threads to answer, posts to write and
+        places to get listed.
       </p>
     );
+  const why = (h: string) => {
+    const first = h.split(/(?<=[.!?])\s/)[0] ?? h;
+    return first.length > 150 ? `${first.slice(0, 147)}…` : first;
+  };
   return (
     <ul className="flex flex-col divide-y divide-border">
       {open.slice(0, 3).map((a) => (
-        <li key={a.k} className="flex items-center gap-3 py-2.5 first:pt-0 last:pb-0">
+        <li key={a.k} className="flex items-center gap-3 py-3 first:pt-0 last:pb-0">
           <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-border">
             {a.domain ? (
               <Favicon domain={a.domain} size={16} />
@@ -279,19 +296,20 @@ async function TopActions({ p }: { p: P }) {
             )}
           </span>
           <div className="min-w-0 flex-1">
-            <ActionOpen
-              projectId={p.id}
-              k={a.k}
-              title={a.title}
-              hint={a.hint}
-              className="text-sm font-medium"
-            >
-              {a.title}
-            </ActionOpen>
+            <div className="text-sm font-medium">{a.title}</div>
             <div className="text-xs text-text-2">
-              {[a.from, ...a.also.map((x) => x.from)].join(" · ")}
+              <span className="font-medium text-text">Why:</span> {a.from}: {why(a.hint)}
             </div>
           </div>
+          <ActionOpen
+            projectId={p.id}
+            k={a.k}
+            title={a.title}
+            hint={a.hint}
+            className="btn btn-secondary btn-sm shrink-0"
+          >
+            Do it
+          </ActionOpen>
           <DoneToggle projectId={p.id} k={a.k} />
         </li>
       ))}
@@ -299,39 +317,23 @@ async function TopActions({ p }: { p: P }) {
   );
 }
 
-/**
- * A few optional questions Signalyst can't answer from data. Saving them rebuilds
- * Opportunities, which also read the project's stage from its numbers.
- */
+/** The optional project questions, as a one-line tip at the bottom. */
 async function ProjectInputsCard({ p }: { p: P }) {
-  const [inputs, status] = await Promise.all([projectInputs(p), projectStatus(p)]);
+  const inputs = await projectInputs(p);
   const answered = INPUT_FIELDS.filter((f) => inputs[f.key]?.trim()).length;
-  const all = answered === INPUT_FIELDS.length;
-  const head = (
-    <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-      <h2 className="text-sm font-semibold">{all ? "About this project" : "Pending inputs"}</h2>
-      <span className="text-xs text-text-2">
-        Stage: <span className="font-medium text-text">{status.stage}</span> · {answered} of{" "}
-        {INPUT_FIELDS.length} answered. Answers shape Opportunities to where you are now.
-      </span>
-    </div>
-  );
-  const form = (
-    <ProjectInputsForm
-      projectId={p.id}
-      fields={INPUT_FIELDS}
-      values={inputs as Record<string, string | undefined>}
-    />
-  );
-  return all ? (
-    <details className="card px-5 py-4">
-      <summary className="cursor-pointer list-none">{head}</summary>
-      <div className="mt-4">{form}</div>
+  if (answered === INPUT_FIELDS.length) return null;
+  return (
+    <details className="px-1 text-sm">
+      <summary className="cursor-pointer list-none text-text-2 hover:text-text">
+        💡 Answer {INPUT_FIELDS.length - answered} quick questions for sharper tips →
+      </summary>
+      <div className="card mt-3 p-5">
+        <ProjectInputsForm
+          projectId={p.id}
+          fields={INPUT_FIELDS}
+          values={inputs as Record<string, string | undefined>}
+        />
+      </div>
     </details>
-  ) : (
-    <section className="card flex flex-col gap-4 px-5 py-4">
-      {head}
-      {form}
-    </section>
   );
 }

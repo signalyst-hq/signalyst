@@ -42,7 +42,7 @@ registerPlugin({
       label: "Battlecards",
       hint: "One page per competitor for sales calls",
       icon: "Shield",
-      group: "more",
+      group: "hidden",
       feature: "battlecards",
     },
   ],

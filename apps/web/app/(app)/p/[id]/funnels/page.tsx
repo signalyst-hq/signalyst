@@ -2,6 +2,7 @@ import { overallConversion } from "@signalyst/shared";
 import Link from "next/link";
 import { addFunnelTemplateAction, deleteFunnelAction } from "@/app/actions";
 import { FunnelBuilder } from "@/components/funnel-builder";
+import { Tabs } from "@/components/tabs";
 import { PageHeader } from "@/components/ui";
 import {
   type FunnelStep,
@@ -41,8 +42,16 @@ export default async function FunnelsPage(props: PageProps) {
   return (
     <div className="flex flex-col gap-5">
       <PageHeader
-        title="Funnels"
+        title="Conversion & funnels"
         description="Steps from any connected tool, with conversion, drop-off and the change vs the period before."
+      />
+      <Tabs
+        base={`/p/${p.id}`}
+        active="funnels"
+        tabs={[
+          { id: "conversion", label: "Conversion", href: `/p/${p.id}/conversion` },
+          { id: "funnels", label: "Funnels", href: `/p/${p.id}/funnels` },
+        ]}
       />
       <div className="flex flex-wrap items-center gap-1.5">
         {list.map((x) => (

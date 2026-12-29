@@ -776,7 +776,7 @@ export async function generateBriefAction(form: FormData): Promise<void> {
   const project = await ownProject(String(form.get("projectId") ?? ""));
   const b = await (await import("@/lib/decisions")).saveBrief(project);
   revalidatePath("/", "layout");
-  redirect(`/p/${project.id}/brief?b=${b.id}`);
+  redirect(`/p/${project.id}?tab=brief&b=${b.id}`);
 }
 
 export async function sendBriefSlackAction(_: FormState, form: FormData): Promise<FormState> {

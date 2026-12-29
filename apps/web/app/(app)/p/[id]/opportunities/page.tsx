@@ -9,6 +9,7 @@ import {
   Send,
 } from "lucide-react";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { refreshGrowthPlanAction } from "@/app/actions";
 import { SectionActions } from "@/components/action-list";
 import { ActionOpen } from "@/components/action-open";
@@ -99,6 +100,8 @@ export default async function OpportunitiesPage({
   const sp = await searchParams;
   const extra = opportunityTabs(p.workspaceId);
   const pluginTab = extra.find((t) => t.id === sp.tab);
+  // To-dos live in one place now: old Actions links go to the to-do list.
+  if (sp.tab === "actions") redirect(`/p/${id}/actions`);
   const tab = pickTab([...TABS, { id: "actions" as const }], LEGACY[sp.tab ?? ""] ?? sp.tab);
   const f: Filters = { pl: sp.pl, ef: sp.ef, st: sp.st };
   const [ai, comm, vis, status, scan, runs] = await Promise.all([
@@ -334,7 +337,6 @@ export default async function OpportunitiesPage({
         tabs={[
           ...TABS.map((t) => ({ id: t.id, label: t.label, badge: String(counts[t.id]) })),
           ...extra.map((t) => ({ id: t.id, label: t.label })),
-          { id: "actions", label: "Actions" },
         ]}
       />
 

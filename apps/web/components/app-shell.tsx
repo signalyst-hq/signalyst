@@ -6,6 +6,8 @@ import {
   Bell,
   Boxes,
   Check,
+  ChevronsLeft,
+  ChevronsRight,
   ChevronsUpDown,
   DollarSign,
   FileText,
@@ -18,10 +20,7 @@ import {
   LogOut,
   Megaphone,
   Menu,
-  MoreHorizontal,
   Newspaper,
-  PanelLeftClose,
-  PanelLeftOpen,
   Plug,
   Plus,
   Puzzle,
@@ -44,6 +43,8 @@ import { LogoMark } from "@/components/logo";
 import { parseRange, RANGES } from "@/lib/range";
 
 export interface ShellProject {
+  /** Must-have setup steps left: GA4, Search Console, one competitor. */
+  mustLeft?: number;
   id: string;
   name: string;
   /** Website domain: the switcher shows its icon. */
@@ -59,6 +60,7 @@ export interface ShellProject {
 
 interface NavItem {
   hint?: string;
+  activeOn?: string[];
   sampleOnly?: boolean;
   group?: NavData["group"];
   path: string;
@@ -75,8 +77,9 @@ export interface NavData {
   path: string;
   label: string;
   icon: string;
-  group: "main" | "grow" | "keep" | "watch" | "plan" | "more" | "data" | "hidden";
+  group: "main" | "grow" | "keep" | "watch" | "plan" | "more" | "data" | "bottom" | "hidden";
   hint?: string;
+  activeOn?: string[];
   needs?: string[];
   badge?: "unread";
   dataPage?: boolean;
@@ -228,8 +231,10 @@ function NavLink({
   unread,
   status,
   connected,
+  mustLeft,
 }: {
   connected?: number;
+  mustLeft?: number;
   item: NavItem;
   base: string;
   active: boolean;
@@ -242,19 +247,27 @@ function NavLink({
   return (
     <Link
       href={dim && !active && item.needs ? `${base}/sources/add` : `${base}${item.path}`}
-      className={`nav-link relative ${collapsed ? "justify-center" : ""} ${dim && !active ? "opacity-55" : ""}`}
+      className={`nav-link relative ${collapsed ? "justify-center" : ""}`}
       aria-current={active ? "page" : undefined}
       title={`${item.label}${item.hint ? `: ${item.hint}` : ""}${dim ? " (not connected yet)" : ""}`}
     >
       <Icon size={17} strokeWidth={1.75} className="shrink-0" />
       {!collapsed && <span className="flex-1 truncate">{item.label}</span>}
-      {!collapsed && dim && !active && (
+      {/* Long names keep the reason in the tooltip instead of a tag. */}
+      {!collapsed && dim && !active && item.label.length <= 14 && (
         <span className="shrink-0 rounded border border-border px-1 text-[10px] text-text-2">
           Connect
         </span>
       )}
+      {collapsed && item.path === "/sources" && (mustLeft ?? 0) > 0 && (
+        <span className="absolute top-1 right-1 h-2 w-2 rounded-full bg-warn" />
+      )}
       {!collapsed && item.path === "/sources" && connected !== undefined && (
-        <span className="shrink-0 text-xs text-text-2">{connected} connected</span>
+        <span
+          className={`shrink-0 text-xs ${(mustLeft ?? 0) > 0 ? "rounded bg-warn/15 px-1.5 text-warn" : "text-text-2"}`}
+        >
+          {(mustLeft ?? 0) > 0 ? `${mustLeft} to set up` : `${connected} connected`}
+        </span>
       )}
       {status && (
         <span
@@ -300,7 +313,10 @@ function Sidebar({
   const base = current ? `/p/${current.id}` : "";
   const sources = new Set(current?.sources ?? []);
   const isActive = (item: NavItem) =>
-    item.path === "" ? pathname === base : pathname.startsWith(base + item.path);
+    item.path === ""
+      ? pathname === base
+      : pathname.startsWith(base + item.path) ||
+        Boolean(item.activeOn?.some((x) => pathname.startsWith(base + x)));
   const group = (title: string | null, items: NavItem[]) => (
     <div className="flex flex-col gap-0.5">
       {title === "" && <div className="mx-2 my-2 border-t border-border" />}
@@ -324,6 +340,7 @@ function Sidebar({
             unread={current?.unread ?? 0}
             status={current?.status?.[item.path.slice(1)]}
             connected={current?.demo ? undefined : current?.sources.length}
+            mustLeft={current?.mustLeft}
           />
         ))}
     </div>
@@ -357,31 +374,26 @@ function Sidebar({
 
         <nav className="mt-3 flex min-h-0 flex-1 flex-col overflow-y-auto">
           {current ? (
-            <>
-              {group(null, inGroup(nav, "main"))}
-              {inGroup(nav, "grow").length > 0 && group("Grow", inGroup(nav, "grow"))}
-              {inGroup(nav, "keep").length > 0 && group("Product", inGroup(nav, "keep"))}
-              {inGroup(nav, "watch").length > 0 && group("Competition", inGroup(nav, "watch"))}
-              {inGroup(nav, "plan").length > 0 && group("Plan", inGroup(nav, "plan"))}
-              {(() => {
-                const more = inGroup(nav, "more");
-                if (!more.length) return null;
-                const inside = more.some(isActive);
-                return (
-                  <details className="mt-2" open={inside || undefined}>
-                    <summary
-                      className={`nav-link cursor-pointer list-none text-text-2 ${collapsed ? "justify-center" : ""}`}
-                      title="More: launch plan, features, app errors, revenue, alerts, to-do list, briefs and reports"
-                    >
-                      <MoreHorizontal size={17} strokeWidth={1.75} className="shrink-0" />
-                      {!collapsed && <span className="flex-1">More</span>}
-                    </summary>
-                    {group(null, more)}
-                  </details>
-                );
-              })()}
-              <div className="mt-auto pt-2">{group("", inGroup(nav, "data"))}</div>
-            </>
+            (() => {
+              // Sources stays near the top until the must-haves are connected.
+              const main = inGroup(nav, "main");
+              const sources = inGroup(nav, "data");
+              const setup = !current?.demo && (current?.mustLeft ?? 0) > 0;
+              const top = setup ? [...main.slice(0, 1), ...sources, ...main.slice(1)] : main;
+              return (
+                <>
+                  {group(null, top)}
+                  {inGroup(nav, "watch").length > 0 && group("Competition", inGroup(nav, "watch"))}
+                  {inGroup(nav, "grow").length > 0 && group("Grow", inGroup(nav, "grow"))}
+                  {inGroup(nav, "keep").length > 0 && group("Product", inGroup(nav, "keep"))}
+                  {inGroup(nav, "plan").length > 0 && group("Plan", inGroup(nav, "plan"))}
+                  {inGroup(nav, "more").length > 0 && group("More", inGroup(nav, "more"))}
+                  <div className="mt-auto pt-2">
+                    {group("", [...(setup ? [] : sources), ...inGroup(nav, "bottom")])}
+                  </div>
+                </>
+              );
+            })()
           ) : (
             <p className="px-2 text-sm text-text-2">
               {collapsed ? "" : "Create a project to start."}
@@ -402,19 +414,16 @@ function Sidebar({
           <button
             type="button"
             onClick={onToggle}
-            className={`nav-link hidden md:flex ${collapsed ? "justify-center" : ""}`}
-            title={collapsed ? "Expand sidebar  [" : "Collapse sidebar  ["}
+            className={`nav-link hidden text-text-2 md:flex ${collapsed ? "justify-center" : ""}`}
+            title={collapsed ? "Expand sidebar (shortcut: [ )" : "Collapse sidebar (shortcut: [ )"}
+            aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
           >
             {collapsed ? (
-              <PanelLeftOpen size={17} strokeWidth={1.75} />
+              <ChevronsRight size={17} strokeWidth={1.75} className="shrink-0" />
             ) : (
-              <PanelLeftClose size={17} strokeWidth={1.75} />
+              <ChevronsLeft size={17} strokeWidth={1.75} className="shrink-0" />
             )}
-            {!collapsed && (
-              <span className="flex flex-1 justify-between">
-                Collapse <kbd className="text-xs text-text-2">[</kbd>
-              </span>
-            )}
+            {!collapsed && <span className="flex-1 text-left">Collapse</span>}
           </button>
         </div>
       </aside>

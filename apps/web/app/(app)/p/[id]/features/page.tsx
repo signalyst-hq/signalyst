@@ -1,7 +1,7 @@
 import { Boxes, Bug, Eye, MousePointerClick, RefreshCw, Target } from "lucide-react";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { refreshGrowthPlanAction } from "@/app/actions";
-import { openActionCount, SectionActions } from "@/components/action-list";
 import { ActionOpen } from "@/components/action-open";
 import { AutoRefresh } from "@/components/auto-refresh";
 import { DoneToggle, IconTile, keyOf } from "@/components/bits";
@@ -67,10 +67,7 @@ function Stat({
   );
 }
 
-const TABS = [
-  { id: "features", label: "Features" },
-  { id: "actions", label: "Actions" },
-] as const;
+const TABS = [{ id: "features", label: "Features" }] as const;
 
 export default async function FeaturesPage({
   params,
@@ -87,34 +84,16 @@ export default async function FeaturesPage({
     sp.platform ??
       (await (await import("next/headers")).cookies()).get("signalyst_platform")?.value,
   );
-  const openN = await openActionCount(project.id, ["features"]);
   const header = (
     <>
       <PageHeader
         title="Features"
         description="How each part of your product is doing: usage, visits, errors and the loose ends behind them, from your analytics, Sentry and Google Analytics."
       />
-      <Tabs
-        base={`/p/${project.id}/features`}
-        active={tab}
-        tabs={TABS.map((t) => ({
-          ...t,
-          badge: t.id === "actions" && openN ? String(openN) : undefined,
-        }))}
-      />
+      <Tabs base={`/p/${project.id}/features`} active={tab} tabs={[...TABS]} />
     </>
   );
-  if (tab === "actions")
-    return (
-      <div className="flex flex-col gap-5">
-        {header}
-        <SectionActions
-          projectId={project.id}
-          sources={["features"]}
-          goal="the health of your product: loose ends in each feature and the next step for each"
-        />
-      </div>
-    );
+  if (sp.tab === "actions") redirect(`/p/${project.id}/actions`);
   const [ai, state] = await Promise.all([aiStatus(project.workspaceId), featuresState(project)]);
   const features = state?.items ?? [];
   const stats = await featureStats(project.id, features, 28, platform);

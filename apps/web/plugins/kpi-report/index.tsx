@@ -3,7 +3,6 @@ import { METRICS, type MetricKey } from "@signalyst/shared";
 import { ArrowDownRight, ArrowUpRight, Minus } from "lucide-react";
 import Link from "next/link";
 import { CopyText } from "@/components/copy-text";
-import { PageHeader } from "@/components/ui";
 import { fmtKpi, kpiSnapshot } from "@/lib/kpi";
 
 /**
@@ -25,16 +24,12 @@ async function KpiReport({ project, searchParams }: RenderCtx) {
 
   return (
     <div className="flex flex-col gap-5">
-      <PageHeader
-        title="Reports"
-        description="The numbers that matter this week or month next to the period before. Built from synced data with no AI call."
-      />
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex gap-1.5">
           {(["week", "month"] as const).map((x) => (
             <Link
               key={x}
-              href={`/p/${project.id}/x/kpi-report${x === "month" ? "?period=month" : ""}`}
+              href={`/p/${project.id}?tab=kpi${x === "month" ? "&period=month" : ""}`}
               className={`rounded-full border px-3 py-1 text-sm ${kind === x ? "border-brand bg-brand/10 font-medium" : "border-border text-text-2"}`}
             >
               {x === "week" ? "Last 7 days" : "Last 30 days"}
@@ -149,7 +144,7 @@ registerPlugin({
       label: "Reports",
       hint: "This week or month vs the one before, ready to share",
       icon: "BarChart3",
-      group: "more",
+      group: "hidden",
       feature: "kpi-report",
     },
   ],

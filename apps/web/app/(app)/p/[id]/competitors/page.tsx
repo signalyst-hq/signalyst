@@ -3,7 +3,6 @@ import { SCOPES } from "@signalyst/shared";
 import { Plus } from "lucide-react";
 import Link from "next/link";
 import { checkPagesAction, labelChangesAction, saveWatchScopesAction } from "@/app/actions";
-import { openActionCount, SectionActions } from "@/components/action-list";
 import { AutoRefresh } from "@/components/auto-refresh";
 import { AddCompetitorForm } from "@/components/competitor-form";
 import { FoundCompetitors } from "@/components/found-competitors";
@@ -25,6 +24,7 @@ import { Lead } from "@/components/viz";
 import { eventLabels, labelsState } from "@/lib/decisions";
 import { ago } from "@/lib/format";
 import { pageWatchState, watchScopes, watchStats } from "@/lib/page-watch";
+import { projectPage } from "@/lib/plugins";
 import { sample } from "@/lib/sample";
 import { competitorSample } from "@/lib/sample-competitors";
 import { SECTION_BY_KEY } from "@/lib/sections";
@@ -33,9 +33,9 @@ import { db, projectOr404 } from "@/lib/server";
 const TABS = [
   { id: "gap", label: "Gap" },
   { id: "compare", label: "Compare" },
+  { id: "battlecards", label: "Battlecards" },
   { id: "competitors", label: "Competitors" },
-  { id: "changes", label: "Monitoring" },
-  { id: "actions", label: "Actions" },
+  { id: "changes", label: "Changes" },
 ] as const;
 
 export default async function CompetitorsPage({
@@ -48,8 +48,11 @@ export default async function CompetitorsPage({
   const { id } = await params;
   const sp = await searchParams;
   const project = await projectOr404(id);
-  // The sample project has no Gap tab: start it on Compare.
-  const tab = pickTab(project.demo ? TABS.slice(1) : TABS, sp.tab);
+  // The sample project has no Gap or Battlecards tab: start it on Compare.
+  const tab = pickTab(
+    project.demo ? TABS.filter((t) => t.id !== "gap" && t.id !== "battlecards") : TABS,
+    sp.tab,
+  );
   const base = `/p/${project.id}/competitors`;
   const header = (
     <>
@@ -136,10 +139,9 @@ export default async function CompetitorsPage({
     );
   }
 
-  const [data, openN] = await Promise.all([
-    loadCompetitors(project.id),
-    openActionCount(project.id, ["competitors"]),
-  ]);
+  const data = await loadCompetitors(project.id);
+  // Battlecards come from their plugin; the tab only shows when it's installed and on.
+  const battle = projectPage("battlecards", project.workspaceId);
   const found = <FoundCompetitors project={project} />;
   if (data.rivals.length === 0)
     return (
@@ -158,23 +160,22 @@ export default async function CompetitorsPage({
         tabs={[
           { id: "gap", label: "Gap" },
           { id: "compare", label: "Compare" },
-          { id: "competitors", label: "Competitors", badge: String(data.rivals.length) },
+          ...(battle ? [{ id: "battlecards", label: "Battlecards" }] : []),
+          { id: "competitors", label: "Competitors list", badge: String(data.rivals.length) },
           {
             id: "changes",
-            label: "Monitoring",
+            label: "Changes",
             badge: data.feed.length ? String(data.feed.length) : undefined,
           },
-          { id: "actions", label: "Actions", badge: openN ? String(openN) : undefined },
         ]}
       />
-      {tab === "actions" && (
-        <SectionActions
-          projectId={project.id}
-          sources={["competitors"]}
-          goal="your position against each competitor: answers to their moves and the gaps they expose"
-        />
-      )}
       {tab === "gap" && <GapTab p={project} cid={sp.c} />}
+      {tab === "battlecards" &&
+        battle &&
+        (battle.render({
+          project,
+          searchParams: sp as Record<string, string | undefined>,
+        }) as React.ReactNode)}
       {tab === "compare" && <RivalBoard p={project} />}
       {tab === "competitors" && (
         <>
@@ -246,7 +247,7 @@ async function LabelBar({
             Label new changes
           </button>
         </form>
-        <Link href={`/p/${p.id}/brief`} className="btn btn-secondary btn-sm">
+        <Link href={`/p/${p.id}?tab=brief`} className="btn btn-secondary btn-sm">
           Weekly brief
         </Link>
       </div>

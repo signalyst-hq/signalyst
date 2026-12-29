@@ -1,3 +1,4 @@
+import { BriefView } from "@/components/brief-view";
 import { SyncAllButton, SyncAllProgress } from "@/components/full-sync";
 import { GrowthLog } from "@/components/growth-plan";
 import { InsightsPanel } from "@/components/insights-panel";
@@ -9,10 +10,13 @@ import { type PageProps, projectPage } from "@/lib/page";
 import { sample } from "@/lib/sample";
 
 const REAL_TABS = [
-  { id: "today", label: "Key numbers" },
-  { id: "insights", label: "Insights" },
+  { id: "today", label: "This week" },
+  { id: "brief", label: "Weekly brief" },
+  { id: "kpi", label: "KPI report" },
   { id: "log", label: "Growth log" },
 ] as const;
+/** Still reachable by link (AI insights also show on the Alerts page). */
+const ALL_TABS = [...REAL_TABS, { id: "insights", label: "Insights" }] as const;
 
 function greeting() {
   const h = new Date().getHours();
@@ -39,7 +43,7 @@ export default async function OverviewPage(props: PageProps) {
       </>
     );
   }
-  const tab = pickTab(REAL_TABS, sp.tab);
+  const tab = pickTab(ALL_TABS, sp.tab);
   return (
     <div className="flex flex-col gap-5">
       <PageHeader
@@ -47,9 +51,13 @@ export default async function OverviewPage(props: PageProps) {
         description={`${project.name} · ${
           tab === "today"
             ? range.label.toLowerCase()
-            : tab === "insights"
-              ? "what to do next, from every tool"
-              : "your numbers week by week"
+            : tab === "brief"
+              ? "competitor moves worth acting on, each week"
+              : tab === "kpi"
+                ? "this week or month vs the one before, ready to share"
+                : tab === "insights"
+                  ? "what to do next, from every tool"
+                  : "your numbers week by week"
         }`}
         actions={<SyncAllButton p={project} />}
       />
@@ -57,6 +65,17 @@ export default async function OverviewPage(props: PageProps) {
       <Tabs base={`/p/${project.id}`} active={tab} tabs={[...REAL_TABS]} />
       {tab === "today" ? (
         <TodayView p={project} per={p} compareLabel={compareLabel} platform={platform} />
+      ) : tab === "brief" ? (
+        <BriefView
+          project={project}
+          selected={(sp as Record<string, string | undefined>).b}
+          hrefFor={(b) => `/p/${project.id}?tab=brief&b=${b}`}
+        />
+      ) : tab === "kpi" ? (
+        (((await import("@/lib/plugins")).projectPage("kpi-report", project.workspaceId)?.render({
+          project,
+          searchParams: sp as Record<string, string | undefined>,
+        }) as React.ReactNode) ?? null)
       ) : tab === "insights" ? (
         <InsightsPanel project={project} />
       ) : (

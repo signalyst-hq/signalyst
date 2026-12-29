@@ -134,16 +134,42 @@ export async function MetricPage({
               }
               bodyClass="px-2 pt-4 pb-2"
             >
-              <TrendChart
-                id={`main-${selected.metric}`}
-                data={bucket(selected.points, selected.metric)}
-                kind={kind}
-                unit={selected.unit}
-                currency={project.currency}
-                compare={compare}
-                markers={markers}
-                height={300}
-              />
+              {(() => {
+                // A handful of events reads better as a sentence than as a near-empty chart.
+                const active = selected.points.filter((pt) => pt.value > 0);
+                const tiny =
+                  METRICS[selected.metric].kind === "flow" &&
+                  selected.unit === "count" &&
+                  selected.current > 0 &&
+                  selected.current < 25;
+                if (!tiny)
+                  return (
+                    <TrendChart
+                      id={`main-${selected.metric}`}
+                      data={bucket(selected.points, selected.metric)}
+                      kind={kind}
+                      unit={selected.unit}
+                      currency={project.currency}
+                      compare={compare}
+                      markers={markers}
+                      height={300}
+                    />
+                  );
+                const first = active[0]?.date;
+                return (
+                  <p className="px-3 py-6 text-[15px] leading-relaxed">
+                    <span className="num font-semibold">{Math.round(selected.current)}</span>{" "}
+                    {selected.label.toLowerCase()} in{" "}
+                    {range.label.toLowerCase().replace("last ", "the last ")}
+                    {active.length > 0 &&
+                      `, on ${active.length} day${active.length === 1 ? "" : "s"}${first ? `, all since ${first.slice(5).replace("-", "/")}` : ""}`}
+                    {selected.previous > 0
+                      ? ` (${Math.round(selected.previous)} the period before).`
+                      : " (none the period before)."}{" "}
+                    <span className="text-text-2">A chart is shown once there's more to draw.</span>
+                  </p>
+                );
+              })()}
               <div className="-mx-2 -mb-2 mt-2">
                 <EventList events={markers} />
               </div>

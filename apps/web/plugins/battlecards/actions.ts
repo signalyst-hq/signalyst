@@ -21,7 +21,7 @@ export async function generateBattlecardAction(_: BcState, form: FormData): Prom
   } catch (err) {
     return { error: err instanceof Error ? err.message : "Couldn't build the battlecard." };
   }
-  revalidatePath(`/p/${p.id}/x/battlecards`);
+  revalidatePath(`/p/${p.id}/competitors`);
   return { ok: "Battlecard updated." };
 }
 
@@ -32,12 +32,12 @@ export async function saveBattlecardAction(_: BcState, form: FormData): Promise<
   b.markdown = String(form.get("markdown") ?? "").slice(0, 20000);
   b.editedAt = new Date().toISOString();
   await saveBattlecard(p, b);
-  revalidatePath(`/p/${p.id}/x/battlecards`);
+  revalidatePath(`/p/${p.id}/competitors`);
   return { ok: "Saved." };
 }
 
 export async function toggleShareAction(form: FormData): Promise<void> {
   const { p, cid } = await own(form);
   await toggleShare(p, cid);
-  revalidatePath(`/p/${p.id}/x/battlecards`);
+  revalidatePath(`/p/${p.id}/competitors`);
 }

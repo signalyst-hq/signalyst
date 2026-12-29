@@ -7,7 +7,8 @@
  * renders (React nodes in the web app), typed here as `unknown`.
  */
 
-export type NavGroup = "main" | "grow" | "keep" | "watch" | "plan" | "more" | "data" | "hidden";
+export type NavGroup =
+  "main" | "grow" | "keep" | "watch" | "plan" | "more" | "data" | "bottom" | "hidden";
 
 /** A sidebar entry. `path` is relative to /p/<project>; `icon` is a lucide icon name. */
 export interface NavEntry {
@@ -24,6 +25,8 @@ export interface NavEntry {
   dataPage?: boolean;
   /** Only on the sample project (no live version yet). */
   sampleOnly?: boolean;
+  /** Other paths that light this entry up (e.g. /funnels under Conversion). */
+  activeOn?: string[];
   /** Hidden unless isEnabled(feature) says yes. */
   feature?: string;
 }

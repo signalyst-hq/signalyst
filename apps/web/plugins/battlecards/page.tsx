@@ -5,7 +5,6 @@ import Link from "next/link";
 import { Favicon } from "@/components/bits";
 import { CopyText } from "@/components/copy-text";
 import { Markdown } from "@/components/markdown";
-import { PageHeader } from "@/components/ui";
 import { ago } from "@/lib/format";
 import { db } from "@/lib/server";
 import { toggleShareAction } from "./actions";
@@ -18,18 +17,18 @@ export async function BattlecardsPage({ project, searchParams }: RenderCtx) {
   const rival = rivals.find((r) => r.id === cid);
   const card = rival ? await battlecard(project, rival.id) : null;
   const editing = searchParams?.edit === "1";
-  const base = `/p/${project.id}/x/battlecards`;
+  // Shown as a tab inside Competitors; links stay on that tab.
+  const base = `/p/${project.id}/competitors?tab=battlecards`;
   const h = await headers();
   const origin = `${h.get("x-forwarded-proto") ?? "http"}://${h.get("host") ?? ""}`;
 
   return (
     <div className="flex flex-col gap-5">
-      <div className="print:hidden">
-        <PageHeader
-          title="Battlecards"
-          description="One page per competitor for sales calls: what they sell, where you win, questions to ask and answers to the usual objections. Generated on click from what Signalyst already knows; edit anything."
-        />
-      </div>
+      <p className="text-sm text-text-2 print:hidden">
+        One page per competitor for sales calls: what they sell, where you win, questions to ask and
+        answers to the usual objections. Generated on click from what Signalyst already knows; edit
+        anything.
+      </p>
       {!rivals.length ? (
         <p className="card px-5 py-8 text-sm text-text-2">
           Add competitors first, under{" "}
@@ -44,7 +43,7 @@ export async function BattlecardsPage({ project, searchParams }: RenderCtx) {
             {rivals.map((r) => (
               <Link
                 key={r.id}
-                href={`${base}?c=${r.id}`}
+                href={`${base}&c=${r.id}`}
                 scroll={false}
                 className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-sm ${r.id === cid ? "border-brand bg-brand/10 font-medium" : "border-border text-text-2 hover:text-text"}`}
               >
@@ -69,7 +68,7 @@ export async function BattlecardsPage({ project, searchParams }: RenderCtx) {
                   {card && (
                     <>
                       <Link
-                        href={editing ? `${base}?c=${rival.id}` : `${base}?c=${rival.id}&edit=1`}
+                        href={editing ? `${base}&c=${rival.id}` : `${base}&c=${rival.id}&edit=1`}
                         className="btn btn-secondary btn-sm"
                       >
                         {editing ? "Done" : "Edit"}

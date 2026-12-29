@@ -1,6 +1,8 @@
 import Link from "next/link";
 
 export interface TabDef {
+  /** Link somewhere else instead of ?tab= (tabs that are separate pages). */
+  href?: string;
   id: string;
   label: string;
   /** Small count or "new" next to the label. */
@@ -33,7 +35,7 @@ export function Tabs({
             key={t.id}
             role="tab"
             aria-selected={on}
-            href={`${base}${qs ? `?${qs}` : ""}`}
+            href={t.href ?? `${base}${qs ? `?${qs}` : ""}`}
             scroll={false}
             className={`-mb-px inline-flex shrink-0 items-center gap-1.5 border-b-2 px-0.5 py-2.5 text-sm ${
               on

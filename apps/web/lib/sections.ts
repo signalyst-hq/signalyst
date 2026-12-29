@@ -44,7 +44,7 @@ export const SECTIONS: SectionDef[] = [
       { id: "funnel", label: "Funnel" },
       { id: "pages", label: "Landing pages" },
     ],
-    label: "Conversion",
+    label: "Conversion & funnels",
     group: "Grow",
     purpose:
       "Which places send people who sign up and pay, and where the rest drop off. Joins your analytics, product events and Stripe, so you see revenue per source, not just clicks.",

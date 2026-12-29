@@ -1,4 +1,4 @@
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { requireUser } from "@/lib/auth";
 import { projectPage } from "@/lib/plugins";
 import { projectOr404 } from "@/lib/server";
@@ -14,6 +14,9 @@ export default async function PluginPage({
   const { id, slug } = await params;
   const [user, project] = await Promise.all([requireUser(), projectOr404(id)]);
   const [name, ...rest] = slug;
+  // These now live as tabs elsewhere.
+  if (name === "kpi-report") redirect(`/p/${id}?tab=kpi`);
+  if (name === "battlecards") redirect(`/p/${id}/competitors?tab=battlecards`);
   const page = name ? projectPage(name, user.workspaceId) : undefined;
   if (!page) notFound();
   return page.render({
