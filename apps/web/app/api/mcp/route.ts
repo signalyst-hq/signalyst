@@ -27,7 +27,32 @@ export async function POST(req: NextRequest) {
       { status: 400 },
     );
   }
-  const ctx = { db: db(), workspaceId: who.workspaceId };
+  const ctx = {
+    db: db(),
+    workspaceId: who.workspaceId,
+    origin: req.nextUrl.origin,
+    // Health check with the stored (encrypted) credentials; nothing secret leaves the app.
+    testConnection: async (connectionId: string) => {
+      const { getConnection } = await import("@signalyst/db");
+      const { getConnector } = await import("@signalyst/connectors");
+      const { decryptJson } = await import("@signalyst/shared");
+      const { key } = await import("@/lib/server");
+      const c = await getConnection(db(), connectionId);
+      const connector = c ? getConnector(c.source) : null;
+      if (!c || c.workspaceId !== who.workspaceId || !connector)
+        return { ok: false, error: "Not found" };
+      try {
+        const cfg = connector.configSchema.parse(await decryptJson(await key(), c.credentials));
+        const r = await connector.test(cfg);
+        return { ok: r.ok, account: r.account, error: r.error };
+      } catch (err) {
+        return {
+          ok: false,
+          error: err instanceof Error ? err.message.slice(0, 200) : "Check failed",
+        };
+      }
+    },
+  };
   const batch = Array.isArray(body);
   const msgs = (batch ? body : [body]) as RpcMessage[];
   const extra = mcpTools() as unknown as ExtraTool[];

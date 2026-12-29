@@ -1,7 +1,9 @@
 import {
+  addCompetitor,
   breakdownTotals,
   competitorFeed,
   type Db,
+  deleteConnection,
   getSetting,
   listCompetitors,
   listConnections,
@@ -15,7 +17,24 @@ import { listOpportunities, type Opportunity, setOpportunityStatus } from "./opp
 export interface Ctx {
   db: Db;
   workspaceId: string;
+  /** Where the app is reached, for connect links (e.g. http://127.0.0.1:4500). */
+  origin?: string;
+  /** Health check for one connection, run by the app (it holds the encryption key). */
+  testConnection?: (
+    connectionId: string,
+  ) => Promise<{ ok: boolean; account?: string; error?: string }>;
 }
+
+const SOURCES: Record<string, { name: string; auth: "google" | "key" }> = {
+  ga4: { name: "Google Analytics 4", auth: "google" },
+  gsc: { name: "Search Console", auth: "google" },
+  stripe: { name: "Stripe", auth: "key" },
+  amplitude: { name: "Amplitude", auth: "key" },
+  posthog: { name: "PostHog", auth: "key" },
+  cloudflare: { name: "Cloudflare Web Analytics", auth: "key" },
+  sentry: { name: "Sentry", auth: "key" },
+  hn: { name: "Hacker News", auth: "key" },
+};
 
 type Args = Record<string, unknown>;
 type Project = Awaited<ReturnType<typeof listProjects>>[number];
@@ -378,6 +397,182 @@ export const TOOLS = [
         project: p.name,
         answered: Object.fromEntries(fields.filter((f) => got[f]).map((f) => [f, got[f]])),
         missing: fields.filter((f) => !got[f]),
+      };
+    },
+  },
+  {
+    name: "list_sources",
+    description:
+      "The tools connected to a project (GA4, Search Console, Stripe, Amplitude, Cloudflare…) with status, account and last sync, plus its competitors. Never returns keys or tokens.",
+    inputSchema: { type: "object", properties: { ...PROJECT } },
+    readOnly: true,
+    async run(ctx: Ctx, a: Args) {
+      const p = await project(ctx, a);
+      const [conns, rivals] = await Promise.all([
+        listConnections(ctx.db, p.id),
+        listCompetitors(ctx.db, p.id),
+      ]);
+      return {
+        project: p.name,
+        sources: conns.map((c) => ({
+          source: c.source,
+          name: SOURCES[c.source]?.name ?? c.source,
+          account: c.accountRef,
+          status: c.status,
+          lastSyncAt: c.lastSyncAt,
+          lastError: c.lastError?.slice(0, 160) ?? null,
+        })),
+        available: Object.entries(SOURCES)
+          .filter(([id]) => !conns.some((c) => c.source === id))
+          .map(([id, s]) => ({ source: id, name: s.name })),
+        competitors: rivals.map((r) => ({ name: r.name, domain: r.domain })),
+      };
+    },
+  },
+  {
+    name: "add_source",
+    description:
+      "Start connecting a tool to a project. Returns a link to open in the browser (signed in to Signalyst): Google sources (ga4, gsc) go through Sign in with Google; key-based ones (stripe, amplitude, posthog, cloudflare, sentry) open a form where the key is typed and stored encrypted. Never send keys or tokens here: this tool doesn't accept them.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        ...PROJECT,
+        type: { type: "string", enum: Object.keys(SOURCES), description: "Which tool to connect." },
+      },
+      required: ["type"],
+    },
+    readOnly: true,
+    async run(ctx: Ctx, a: Args) {
+      const p = await project(ctx, a);
+      const type = str(a, "type");
+      const s = SOURCES[type];
+      if (!s)
+        throw new ToolError(`Unknown source. Use one of: ${Object.keys(SOURCES).join(", ")}.`);
+      const warning =
+        a.config !== undefined ||
+        a.key !== undefined ||
+        a.apiKey !== undefined ||
+        a.token !== undefined
+          ? "Ignored the key or config you sent: Signalyst never takes secrets over MCP. Enter it in the browser form."
+          : undefined;
+      const base = ctx.origin ?? "http://127.0.0.1:4500";
+      const already = (await listConnections(ctx.db, p.id)).find((c) => c.source === type);
+      return {
+        project: p.name,
+        source: type,
+        name: s.name,
+        link: `${base}/p/${p.id}/connect/${type}`,
+        how:
+          s.auth === "google"
+            ? "Open the link, click Connect with Google, approve read-only access, then pick the property or site."
+            : "Open the link and paste a read-only key into the form; it's stored encrypted and never shown again.",
+        alreadyConnected: already ? { status: already.status, account: already.accountRef } : null,
+        ...(warning ? { warning } : {}),
+      };
+    },
+  },
+  {
+    name: "test_source",
+    description:
+      "Health check one connected tool: tries its credentials and reports ok or the error.",
+    inputSchema: {
+      type: "object",
+      properties: { ...PROJECT, source: { type: "string", description: "e.g. ga4, gsc, stripe" } },
+      required: ["source"],
+    },
+    readOnly: true,
+    async run(ctx: Ctx, a: Args) {
+      const p = await project(ctx, a);
+      const c = (await listConnections(ctx.db, p.id)).find((x) => x.source === str(a, "source"));
+      if (!c) throw new ToolError(`${str(a, "source")} isn't connected to ${p.name}.`);
+      if (!ctx.testConnection)
+        throw new ToolError("Health checks run only through the Signalyst app.");
+      const r = await ctx.testConnection(c.id);
+      return {
+        project: p.name,
+        source: c.source,
+        ok: r.ok,
+        account: r.account ?? c.accountRef,
+        error: r.error?.slice(0, 200) ?? null,
+        lastSyncAt: c.lastSyncAt,
+      };
+    },
+  },
+  {
+    name: "remove_source",
+    description:
+      "Disconnect a tool from a project and delete its stored credentials. Synced numbers stay. Requires confirm: true.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        ...PROJECT,
+        source: { type: "string" },
+        confirm: { type: "boolean", description: "Must be true; anything else refuses." },
+      },
+      required: ["source", "confirm"],
+    },
+    readOnly: false,
+    async run(ctx: Ctx, a: Args) {
+      const p = await project(ctx, a);
+      const c = (await listConnections(ctx.db, p.id)).find((x) => x.source === str(a, "source"));
+      if (!c) throw new ToolError(`${str(a, "source")} isn't connected to ${p.name}.`);
+      if (a.confirm !== true)
+        throw new ToolError(
+          `Not removed. This disconnects ${SOURCES[c.source]?.name ?? c.source} (${c.accountRef ?? "no account"}) from ${p.name}. Call again with confirm: true if that's what you want.`,
+        );
+      await deleteConnection(ctx.db, c.id);
+      return { project: p.name, removed: c.source, account: c.accountRef };
+    },
+  },
+  {
+    name: "add_competitor",
+    description: "Track a competitor for a project by its website URL or domain.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        ...PROJECT,
+        url: { type: "string", description: "e.g. https://freshersworld.com or freshersworld.com" },
+        name: { type: "string", description: "Optional display name." },
+      },
+      required: ["url"],
+    },
+    readOnly: false,
+    async run(ctx: Ctx, a: Args) {
+      const p = await project(ctx, a);
+      let domain: string;
+      try {
+        const raw = str(a, "url");
+        domain = new URL(/^https?:\/\//i.test(raw) ? raw : `https://${raw}`).hostname
+          .replace(/^www\./, "")
+          .toLowerCase();
+      } catch {
+        throw new ToolError("That doesn't look like a website address.");
+      }
+      if (!domain.includes(".")) throw new ToolError("That doesn't look like a website address.");
+      const rivals = await listCompetitors(ctx.db, p.id);
+      const have = rivals.find((r) => r.domain === domain);
+      if (have)
+        return {
+          project: p.name,
+          competitor: have.name,
+          domain,
+          added: false,
+          note: "Already tracked.",
+        };
+      const label =
+        str(a, "name") || (domain.split(".")[0] ?? domain).replace(/^./, (c) => c.toUpperCase());
+      await addCompetitor(ctx.db, {
+        workspaceId: ctx.workspaceId,
+        projectId: p.id,
+        name: label.slice(0, 60),
+        domain,
+      });
+      return {
+        project: p.name,
+        competitor: label,
+        domain,
+        added: true,
+        note: "Open Competitors in Signalyst to pull its profile (that step uses AI).",
       };
     },
   },

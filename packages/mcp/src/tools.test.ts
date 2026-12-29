@@ -2,6 +2,7 @@
 import { join } from "node:path";
 import {
   addCompetitor,
+  createConnection,
   createProject,
   type Db,
   ensureWorkspace,
@@ -141,8 +142,15 @@ describe("protocol", () => {
       "update_opportunity_status",
       "list_competitors",
       "get_pending_inputs",
+      "list_sources",
+      "add_source",
+      "test_source",
+      "remove_source",
+      "add_competitor",
     ]);
-    expect(list.result.tools.filter((t: any) => !t.annotations.readOnlyHint)).toHaveLength(1);
+    expect(
+      list.result.tools.filter((t: any) => !t.annotations.readOnlyHint).map((t: any) => t.name),
+    ).toEqual(["update_opportunity_status", "remove_source", "add_competitor"]);
     expect(
       await handleRpc({ jsonrpc: "2.0", method: "notifications/initialized" }, ctx),
     ).toBeNull();
@@ -240,5 +248,80 @@ describe("tokens", () => {
     expect(await verifyToken(ctx.db, `${token}x`)).toBeNull();
     await revokeToken(ctx.db, ctx.workspaceId, id);
     expect(await verifyToken(ctx.db, token)).toBeNull();
+  });
+});
+
+describe("source tools", () => {
+  beforeEach(async () => {
+    await createConnection(ctx.db, {
+      workspaceId: ctx.workspaceId,
+      projectId: pid,
+      source: "gsc",
+      accountRef: "sc-domain:meetinkapp.com",
+      credentials: "encrypted-secret-blob",
+    });
+    ctx.origin = "http://127.0.0.1:4500";
+  });
+
+  it("list_sources shows status, never credentials", async () => {
+    const r = await call("list_sources", { project: "MeetInk" });
+    expect(r.structuredContent.sources[0]).toMatchObject({
+      source: "gsc",
+      account: "sc-domain:meetinkapp.com",
+    });
+    expect(JSON.stringify(r.structuredContent)).not.toContain("encrypted-secret-blob");
+    expect(r.structuredContent.available.map((x: any) => x.source)).toContain("ga4");
+  });
+
+  it("add_source returns a browser link and refuses secrets", async () => {
+    const g = await call("add_source", { project: "MeetInk", type: "ga4" });
+    expect(g.structuredContent.link).toBe(`http://127.0.0.1:4500/p/${pid}/connect/ga4`);
+    expect(g.structuredContent.how).toContain("Connect with Google");
+    const k = await call("add_source", {
+      project: "MeetInk",
+      type: "stripe",
+      config: { apiKey: "sk_live_SECRET123" },
+    });
+    expect(k.structuredContent.warning).toContain("never takes secrets");
+    expect(JSON.stringify(k)).not.toContain("sk_live_SECRET123");
+    expect((await call("add_source", { project: "MeetInk", type: "nope" })).isError).toBe(true);
+  });
+
+  it("test_source uses the app's health check", async () => {
+    ctx.testConnection = async () => ({ ok: false, error: "invalid_grant" });
+    const r = await call("test_source", { project: "MeetInk", source: "gsc" });
+    expect(r.structuredContent).toMatchObject({ ok: false, error: "invalid_grant" });
+    ctx.testConnection = undefined;
+  });
+
+  it("remove_source needs confirm: true", async () => {
+    const no = await call("remove_source", { project: "MeetInk", source: "gsc" });
+    expect(no.isError).toBe(true);
+    expect(no.content[0]?.text).toContain("confirm: true");
+    expect(
+      (await call("list_sources", { project: "MeetInk" })).structuredContent.sources,
+    ).toHaveLength(1);
+    const yes = await call("remove_source", { project: "MeetInk", source: "gsc", confirm: true });
+    expect(yes.structuredContent.removed).toBe("gsc");
+    expect(
+      (await call("list_sources", { project: "MeetInk" })).structuredContent.sources,
+    ).toHaveLength(0);
+  });
+
+  it("add_competitor adds by URL once", async () => {
+    const a = await call("add_competitor", {
+      project: "MeetInk",
+      url: "https://www.granola.ai/pricing",
+    });
+    expect(a.structuredContent).toMatchObject({
+      domain: "granola.ai",
+      added: true,
+      competitor: "Granola",
+    });
+    const b = await call("add_competitor", { project: "MeetInk", url: "granola.ai" });
+    expect(b.structuredContent.added).toBe(false);
+    expect((await call("add_competitor", { project: "MeetInk", url: "not a url" })).isError).toBe(
+      true,
+    );
   });
 });

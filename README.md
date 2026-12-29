@@ -199,8 +199,13 @@ Signalyst has to be running for either one. The tools:
 | `update_opportunity_status` | Marks one done, skipped or back to todo, with a note. The only tool that writes |
 | `list_competitors` | Competitors and their latest changes |
 | `get_pending_inputs` | The Overview questions: what's answered and what's missing |
+| `list_sources` | Connected tools with status and last sync, tools not yet connected, and competitors. No keys or tokens |
+| `add_source` | A link to open in your browser to connect a tool: Sign in with Google for GA4 and Search Console, an encrypted key form for the rest |
+| `test_source` | Health check for one connected tool |
+| `remove_source` | Disconnects a tool; refuses unless called with `confirm: true` |
+| `add_competitor` | Starts tracking a competitor by URL |
 
-Nothing over MCP starts a sync or an AI check.
+Keys never travel over MCP: `add_source` doesn't accept them and says so if you send one. The tools that change something are `update_opportunity_status`, `remove_source` and `add_competitor`. Nothing over MCP starts a sync or an AI check.
 
 ## How it's built
 
