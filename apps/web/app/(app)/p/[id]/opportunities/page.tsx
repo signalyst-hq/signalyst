@@ -6,6 +6,7 @@ import {
   PenLine,
   RefreshCw,
   Search,
+  Send,
 } from "lucide-react";
 import Link from "next/link";
 import { refreshGrowthPlanAction } from "@/app/actions";
@@ -24,6 +25,8 @@ import {
   MediaCard,
   type Platform,
   platformOf,
+  REACH_GROUP,
+  ReachCard,
   RedditGuide,
   RedditPostCard,
   type Status,
@@ -55,6 +58,7 @@ const TABS = [
   { id: "seo", label: "SEO", icon: Search },
   { id: "media", label: "Video & social", icon: Clapperboard },
   { id: "links", label: "Backlinks", icon: Link2 },
+  { id: "reach", label: "Reach out", icon: Send },
 ] as const;
 type Tab = (typeof TABS)[number]["id"];
 
@@ -68,6 +72,8 @@ const BLURB: Record<Tab, string> = {
   seo: "Searches you already show up for, what people type, pages worth improving, and on-page fixes from the site scan. New blog posts for these searches are under Posts to write.",
   media:
     "YouTube videos and Shorts from what people search on YouTube, plus Reels and other channels that bring visits, each with a hook, beats and the best time.",
+  reach:
+    "Where to launch, lists to get into, communities to join and people to contact, picked for your stage, each with a ready-to-send draft.",
   links:
     "Places to earn links: directories you aren't on, lists that name competitors but not you, awesome lists, newsletters, podcasts and roundups, with how to apply.",
 };
@@ -219,7 +225,14 @@ export default async function OpportunitiesPage({
     })),
   ];
 
-  const all: Record<Tab, Item[]> = { help, posts, seo, media, links };
+  const reach: Item[] = (c?.reach ?? []).map((x) => ({
+    k: keyOf("reach", x.url || x.name),
+    platform: { key: x.group, label: REACH_GROUP[x.group] },
+    effort: x.effort ?? "quick",
+    node: <ReachCard key={x.url + x.name} x={x} projectId={p.id} />,
+  }));
+
+  const all: Record<Tab, Item[]> = { help, posts, seo, media, links, reach };
   const counts = Object.fromEntries(
     TABS.map((t) => [t.id, all[t.id].filter((i) => st(i.k) === "open").length]),
   ) as Record<Tab, number>;
@@ -256,7 +269,7 @@ export default async function OpportunitiesPage({
     key,
     n: items.filter((i) => st(i.k) === key).length,
   }));
-  const asCards = tab === "posts" || tab === "media" || tab === "seo";
+  const asCards = tab === "posts" || tab === "media" || tab === "seo" || tab === "reach";
   const showReddit =
     c?.reddit && (tab === "help" || tab === "posts") && (!f.pl || f.pl === "reddit");
 
@@ -268,7 +281,7 @@ export default async function OpportunitiesPage({
         description={`Places to show up and bring visitors, picked for where ${p.name} is now${c?.stage ? ` (${c.stage})` : ""}. Signalyst finds them and drafts the words. You do the posting.`}
       />
 
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-5">
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-6">
         {TABS.map((t) => (
           <Link
             key={t.id}
@@ -325,7 +338,7 @@ export default async function OpportunitiesPage({
               {runningNow
                 ? "Searching now, 3 to 8 minutes."
                 : state?.finishedAt
-                  ? `Checked ${ago(state.finishedAt)}. Signalyst looks again every week.`
+                  ? `Checked ${ago(state.finishedAt)}.`
                   : ""}
               {state?.status === "error" && (
                 <span className="text-bad"> Last try failed: {state.error}</span>
@@ -380,7 +393,7 @@ export default async function OpportunitiesPage({
                   ? "Nothing yet. Click Find opportunities."
                   : items.length
                     ? "Nothing matches these filters."
-                    : tab === "media" || (tab === "posts" && !c?.channels)
+                    : tab === "media" || tab === "reach" || (tab === "posts" && !c?.channels)
                       ? "Click Search again to get these ideas: this tab is new."
                       : "Nothing open here right now."}
               </Empty>

@@ -10,6 +10,7 @@ import {
   linkTodo,
   mediaTodo,
   postTodo,
+  reachTodo,
   redditTodo,
   threadTodo,
 } from "@/lib/ai/community";
@@ -263,6 +264,15 @@ export async function collectActions(p: P): Promise<ActionItem[]> {
       from: `Video & social · ${x.platform}`,
       href: `${opp}?tab=media`,
       priority: "low",
+    });
+  for (const x of c?.reach ?? [])
+    out.push({
+      k: keyOf("reach", x.url || x.name),
+      ...reachTodo(x),
+      source: "opportunities",
+      from: `Reach out · ${x.kind || x.group}`,
+      href: `${opp}?tab=reach`,
+      priority: x.group === "launch" || x.effort === "quick" ? "medium" : "low",
     });
   for (const x of c?.links ?? [])
     out.push({

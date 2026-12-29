@@ -12,8 +12,10 @@ import {
   linkTodo,
   type MediaIdea,
   mediaTodo,
+  type ReachItem,
   type RedditPlan,
   type RedditPost,
+  reachTodo,
   redditTodo,
   type Subreddit,
 } from "@/lib/ai/community";
@@ -513,5 +515,56 @@ export function RedditGuide({ plan }: { plan: RedditPlan }) {
         </details>
       )}
     </section>
+  );
+}
+
+export const REACH_GROUP: Record<ReachItem["group"], string> = {
+  launch: "Launch sites",
+  list: "Lists & directories",
+  community: "Communities",
+  people: "People",
+};
+
+export function ReachCard({ x, projectId }: { x: ReachItem; projectId: string }) {
+  const k = keyOf("reach", x.url || x.name);
+  const where = platformOf(x.name, x.url);
+  return (
+    <li className="card flex flex-col gap-2.5 p-4">
+      <div className="flex items-start gap-2">
+        <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <PlatformBadge
+              p={{ ...where, label: REACH_GROUP[x.group] }}
+              domain={where.domain}
+              detail={x.kind}
+            />
+            <EffortChip e={x.effort} />
+          </div>
+          <Title projectId={projectId} k={k} todo={reachTodo(x)}>
+            {x.name}
+          </Title>
+          <a
+            href={x.url}
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex max-w-full items-center gap-1 truncate text-xs text-brand hover:underline"
+          >
+            {x.url.replace(/^https?:\/\//, "").slice(0, 80)} <ExternalLink size={10} />
+          </a>
+        </div>
+        <DoneToggle projectId={projectId} k={k} />
+      </div>
+      <p className="text-sm text-text-2">{x.why}</p>
+      <When when={x.when} />
+      <details className="rounded-lg border border-border bg-muted px-3 py-2">
+        <summary className="cursor-pointer text-xs font-medium text-text-2">
+          Draft (make it yours before sending)
+        </summary>
+        <p className="mt-2 text-sm leading-relaxed whitespace-pre-line">{x.draft}</p>
+        <div className="mt-2">
+          <CopyText text={x.draft} label="Copy draft" />
+        </div>
+      </details>
+    </li>
   );
 }

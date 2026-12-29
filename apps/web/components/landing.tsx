@@ -58,7 +58,7 @@ const PILLARS = [
     title: "Know every move your competitors make, and answer it first.",
     body: "Signalyst finds your competitors and keeps watching them around the clock: pricing, launches, hiring, reviews, listings and search. It scores you against each one in eight areas, so you stop competing blind, and turns every move into an action that helps you win the deal.",
     points: [
-      "Checks in every 6 hours, full re-research every week",
+      "Re-checks on the schedule you pick, or when you click",
       "Monitoring feed with links: price cuts, launches, new pages, sales hires",
       "Ahead or behind, area by area, with what to do about each",
     ],
