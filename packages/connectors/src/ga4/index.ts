@@ -52,6 +52,8 @@ const BREAKDOWNS: [dimension: string, label: string][] = [
   ["landingPage", "landing_page"],
   ["country", "country"],
   ["deviceCategory", "device"],
+  // Where a session came from (e.g. chatgpt.com, perplexity.ai), for AI-referral counts.
+  ["sessionSource", "source"],
 ];
 
 export const ga4Connector: Connector<Ga4Config> = {

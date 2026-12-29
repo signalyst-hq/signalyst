@@ -610,7 +610,7 @@ export function AppShell({
     i.path === "" ? pathname === base : pathname.startsWith(base + i.path),
   );
   const tabParam = searchParams.get("tab");
-  const NO_DATES = ["visibility", "scan", "insights", "log"];
+  const NO_DATES = ["visibility", "ai", "scan", "insights", "log"];
   const showDates = Boolean(
     current && item?.dataPage && !(tabParam && NO_DATES.includes(tabParam)),
   );

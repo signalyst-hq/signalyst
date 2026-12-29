@@ -13,6 +13,10 @@ export async function monitorProject(p: typeof schema.projects.$inferSelect) {
     const { refreshStale } = await import("@/lib/ai/rivals");
     await refreshStale(p, 7, 2);
     await refreshWeekly(p);
+    // AI answers once a week (each question × assistant is a web-search call).
+    const geo = await import("@/lib/geo");
+    const lastGeo = (await geo.geoRuns(p)).at(-1);
+    if (!lastGeo || Date.now() - Date.parse(lastGeo.at) > 7 * 86400_000) await geo.startGeoRun(p);
     // Page text diffs (noise dropped), then labels, then the weekly brief once a week.
     await (await import("@/lib/page-watch")).startPageWatch(p);
     const d = await import("@/lib/decisions");

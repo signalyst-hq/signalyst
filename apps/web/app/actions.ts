@@ -836,3 +836,21 @@ export async function generateGapActionsAction(_: FormState, form: FormData): Pr
   revalidatePath(`/p/${project.id}/competitors`);
   return { ok: "Updated." };
 }
+
+/** Discovery → AI answers: the questions to ask AI assistants (10–30). */
+export async function saveGeoPromptsAction(_: FormState, form: FormData): Promise<FormState> {
+  await requireUser();
+  const project = await ownProject(String(form.get("projectId") ?? ""));
+  const { saveGeoPrompts } = await import("@/lib/geo");
+  const list = await saveGeoPrompts(project, String(form.get("prompts") ?? "").split("\n"));
+  revalidatePath(`/p/${project.id}/discovery`);
+  return { ok: `Saved ${list.length} questions.` };
+}
+
+/** Ask every connected AI assistant every question now. */
+export async function runGeoAction(form: FormData): Promise<void> {
+  await requireUser();
+  const project = await ownProject(String(form.get("projectId") ?? ""));
+  await (await import("@/lib/geo")).startGeoRun(project);
+  revalidatePath(`/p/${project.id}/discovery`);
+}

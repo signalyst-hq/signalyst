@@ -49,6 +49,7 @@ import { communityState } from "@/lib/ai/community";
 import { aiStatus } from "@/lib/ai/engine";
 import { actionStatuses, visibility } from "@/lib/ai/jobs";
 import { ago } from "@/lib/format";
+import { citedWithoutYou, geoRuns } from "@/lib/geo";
 import { opportunityTabs } from "@/lib/plugins";
 import { projectOr404 } from "@/lib/server";
 import { siteScan } from "@/lib/site-scan";
@@ -100,13 +101,15 @@ export default async function OpportunitiesPage({
   const pluginTab = extra.find((t) => t.id === sp.tab);
   const tab = pickTab([...TABS, { id: "actions" as const }], LEGACY[sp.tab ?? ""] ?? sp.tab);
   const f: Filters = { pl: sp.pl, ef: sp.ef, st: sp.st };
-  const [ai, comm, vis, status, scan] = await Promise.all([
+  const [ai, comm, vis, status, scan, runs] = await Promise.all([
     aiStatus(p.workspaceId),
     communityState(p),
     visibility(p),
     actionStatuses(p),
     siteScan(p.workspaceId, p.id),
+    geoRuns(p),
   ]);
+  const aiCited = citedWithoutYou(runs.at(-1), p.name).slice(0, 15);
   const c = comm?.items?.[0];
   const v = vis.v;
   const st = (k: string): Status => (status.get(k) as Status | undefined) ?? "open";
@@ -219,6 +222,26 @@ export default async function OpportunitiesPage({
       platform: { key: "gap", label: "Lists without you" },
       effort: "medium" as Effort,
       node: <GapRow key={g.url} g={g} projectId={p.id} />,
+    })),
+    ...aiCited.map((x) => ({
+      k: keyOf("link", x.url),
+      platform: { key: "ai-cited", label: "AI cites them, not you" },
+      effort: "medium" as Effort,
+      node: (
+        <LinkTargetRow
+          key={x.url}
+          projectId={p.id}
+          x={{
+            type: "other",
+            name: x.url.replace(/^https?:\/\/(www\.)?/, "").slice(0, 80),
+            url: x.url,
+            why: `AI answers cite this page and name ${x.competitors.join(", ")}, not you (${x.prompts.length} question${x.prompts.length === 1 ? "" : "s"}).`,
+            how: "Ask the author to add you, or publish a page that answers the same question better.",
+            effort: "medium",
+            proof: "search",
+          }}
+        />
+      ),
     })),
     ...(c?.links ?? []).map((x) => ({
       k: keyOf("link", x.url),

@@ -1,4 +1,5 @@
 import { openActionCount, SectionActions } from "@/components/action-list";
+import { GeoPanel } from "@/components/geo-panel";
 import { Funnel } from "@/components/growth";
 import { MentionsPanel } from "@/components/mentions-panel";
 import { MetricPage, type MetricPageDef } from "@/components/metric-page";
@@ -12,6 +13,7 @@ const DISCOVERY_TABS = [
   { id: "visitors", label: "Visitors" },
   { id: "search", label: "Search" },
   { id: "visibility", label: "Visibility" },
+  { id: "ai", label: "AI answers" },
   { id: "mentions", label: "Mentions" },
   { id: "scan", label: "Site scan" },
   { id: "actions", label: "Actions" },
@@ -176,7 +178,13 @@ export async function SectionRoute({
             }))}
           />
         );
-        if (tab === "scan" || tab === "visibility" || tab === "mentions" || tab === "actions")
+        if (
+          tab === "scan" ||
+          tab === "visibility" ||
+          tab === "ai" ||
+          tab === "mentions" ||
+          tab === "actions"
+        )
           return (
             <div className="flex flex-col gap-5">
               <PageHeader title={def.label} description={def.purpose} />
@@ -192,6 +200,8 @@ export async function SectionRoute({
                 <SiteScanPanel project={project} />
               ) : tab === "mentions" ? (
                 <MentionsPanel p={project} />
+              ) : tab === "ai" ? (
+                <GeoPanel p={project} />
               ) : (
                 <VisibilityPanel p={project} />
               )}
