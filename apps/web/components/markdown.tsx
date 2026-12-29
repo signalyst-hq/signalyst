@@ -1,16 +1,37 @@
-/** Tiny markdown for briefs: headings, lists, bold, paragraphs. No HTML passes through. */
+/** Tiny markdown for briefs: headings, lists, bold, italic, links, paragraphs. No HTML passes through. */
 function inline(text: string) {
-  const parts = text.split(/(\*\*[^*]+\*\*)/g);
-  return parts.map((part, i) =>
-    part.startsWith("**") && part.endsWith("**") ? (
-      // biome-ignore lint/suspicious/noArrayIndexKey: static text
-      <strong key={i} className="font-semibold text-text">
-        {part.slice(2, -2)}
-      </strong>
-    ) : (
-      part
-    ),
-  );
+  const parts = text.split(/(\*\*[^*]+\*\*|\[[^\]]+\]\(https?:\/\/[^)\s]+\)|\*[^*\s][^*]*\*)/g);
+  return parts.map((part, i) => {
+    const link = /^\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)$/.exec(part);
+    if (link)
+      return (
+        <a
+          // biome-ignore lint/suspicious/noArrayIndexKey: static text
+          key={i}
+          href={link[2]}
+          target="_blank"
+          rel="noreferrer"
+          className="text-text underline decoration-border underline-offset-2 hover:text-brand"
+        >
+          {link[1]}
+        </a>
+      );
+    if (part.startsWith("**") && part.endsWith("**"))
+      return (
+        // biome-ignore lint/suspicious/noArrayIndexKey: static text
+        <strong key={i} className="font-semibold text-text">
+          {part.slice(2, -2)}
+        </strong>
+      );
+    if (part.length > 2 && part.startsWith("*") && part.endsWith("*"))
+      return (
+        // biome-ignore lint/suspicious/noArrayIndexKey: static text
+        <em key={i} className="text-text">
+          {part.slice(1, -1)}
+        </em>
+      );
+    return part;
+  });
 }
 
 export function Markdown({ source }: { source: string }) {
@@ -59,6 +80,18 @@ export function Markdown({ source }: { source: string }) {
         <h3 key={blocks.length} className="mt-6 mb-2 text-base font-semibold">
           {line.slice(3)}
         </h3>,
+      );
+    else if (line.startsWith("### "))
+      blocks.push(
+        <h4 key={blocks.length} className="mt-5 mb-2 text-sm font-semibold tracking-wide uppercase">
+          {line.slice(4)}
+        </h4>,
+      );
+    else if (/^_.+_$/.test(line))
+      blocks.push(
+        <p key={blocks.length} className="mb-3 text-sm text-text-2 italic">
+          {line.slice(1, -1)}
+        </p>,
       );
     else
       blocks.push(

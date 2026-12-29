@@ -22,6 +22,7 @@ import {
 import { AiConnect } from "@/components/ai-connect";
 import { AppearanceForm } from "@/components/appearance-form";
 import { AutoRefreshForm } from "@/components/auto-refresh-form";
+import { SlackWebhookForm } from "@/components/brief-forms";
 import { GoogleClientForm } from "@/components/google-forms";
 import { McpTokenForm } from "@/components/mcp-token-form";
 import { InviteForm, ProjectSettingsForm, WorkspaceForm } from "@/components/settings-forms";
@@ -29,6 +30,7 @@ import { PageHeader } from "@/components/ui";
 import { aiChoices } from "@/lib/ai/engine";
 import { requireUser } from "@/lib/auth";
 import { autoRefresh, lastAutoRefresh, projectRefresh, REFRESH_OPTIONS } from "@/lib/auto-refresh";
+import { slackWebhook } from "@/lib/decisions";
 import { shortDate } from "@/lib/format";
 import { googleClient, googleGrant } from "@/lib/google";
 import { DEFAULT_GOOGLE_CLIENT } from "@/lib/google-default";
@@ -145,6 +147,12 @@ export default async function SettingsPage({
                 ]}
                 disabled={!admin}
               />
+            </Section>
+            <Section
+              title="Slack"
+              description="An incoming webhook for the channel that should get this project's weekly brief. Create one in Slack under Apps → Incoming Webhooks."
+            >
+              <SlackWebhookForm projectId={project.id} hasUrl={!!(await slackWebhook(project))} />
             </Section>
             <Section
               title="Sources"

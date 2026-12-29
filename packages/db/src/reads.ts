@@ -126,3 +126,18 @@ export async function deleteProject(db: Db, projectId: string) {
       .where(and(eq(settings.workspaceId, p.workspaceId), sql`${settings.key} like ${`%:${id}`}`));
   await db.delete(projects).where(eq(projects.id, projectId));
 }
+
+export async function insertBrief(
+  db: Db,
+  row: {
+    workspaceId: string;
+    projectId: string;
+    periodStart: string;
+    periodEnd: string;
+    content: string;
+  },
+) {
+  const [r] = await db.insert(briefs).values(row).returning();
+  if (!r) throw new Error("Could not save brief");
+  return r;
+}

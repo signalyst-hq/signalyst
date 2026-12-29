@@ -753,3 +753,48 @@ export async function revokeMcpTokenAction(form: FormData): Promise<void> {
   );
   revalidatePath("/settings");
 }
+
+/** Competitors → Monitoring: label recent changes Ignore / Watch / Act this week. */
+export async function labelChangesAction(form: FormData): Promise<void> {
+  await requireUser();
+  const project = await ownProject(String(form.get("projectId") ?? ""));
+  await (await import("@/lib/decisions")).startLabelling(project);
+  revalidatePath("/", "layout");
+}
+
+/** Weekly brief: build it now from the labelled changes (no AI). */
+export async function generateBriefAction(form: FormData): Promise<void> {
+  await requireUser();
+  const project = await ownProject(String(form.get("projectId") ?? ""));
+  const b = await (await import("@/lib/decisions")).saveBrief(project);
+  revalidatePath("/", "layout");
+  redirect(`/p/${project.id}/brief?b=${b.id}`);
+}
+
+export async function sendBriefSlackAction(_: FormState, form: FormData): Promise<FormState> {
+  await requireUser();
+  const project = await ownProject(String(form.get("projectId") ?? ""));
+  const { slackWebhook, sendBriefToSlack } = await import("@/lib/decisions");
+  const url = await slackWebhook(project);
+  if (!url) return { error: "Add a Slack webhook in Settings → This project first." };
+  const { listBriefs } = await import("@signalyst/db");
+  const brief = (await listBriefs(db(), project.id)).find((b) => b.id === form.get("briefId"));
+  if (!brief) return { error: "Brief not found." };
+  try {
+    await sendBriefToSlack(url, brief.content);
+    return { ok: "Sent to Slack." };
+  } catch (err) {
+    return { error: err instanceof Error ? err.message : "Couldn't reach Slack." };
+  }
+}
+
+export async function saveSlackWebhookAction(_: FormState, form: FormData): Promise<FormState> {
+  await requireAdmin();
+  const project = await ownProject(String(form.get("projectId") ?? ""));
+  const url = String(form.get("url") ?? "").trim();
+  if (url && !/^https:\/\/hooks\.slack\.com\/services\/[A-Za-z0-9/_-]+$/.test(url))
+    return { error: "That isn't a Slack incoming webhook URL (https://hooks.slack.com/services/…)." };
+  await (await import("@/lib/decisions")).setSlackWebhook(project, url);
+  revalidatePath("/settings");
+  return { ok: url ? "Saved. Briefs can be sent to Slack." : "Removed." };
+}

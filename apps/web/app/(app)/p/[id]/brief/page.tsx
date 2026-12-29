@@ -1,8 +1,11 @@
 import { listBriefs } from "@signalyst/db";
-import { Mail, Newspaper, Sparkles } from "lucide-react";
+import { Newspaper, Sparkles } from "lucide-react";
 import Link from "next/link";
+import { generateBriefAction } from "@/app/actions";
+import { SendToSlack } from "@/components/brief-forms";
 import { Markdown } from "@/components/markdown";
 import { PageHeader } from "@/components/ui";
+import { slackWebhook } from "@/lib/decisions";
 import { shortDate } from "@/lib/format";
 import { db, projectOr404 } from "@/lib/server";
 
@@ -18,21 +21,24 @@ export default async function BriefPage({
   const project = await projectOr404(id);
   const briefs = await listBriefs(db(), project.id);
   const brief = briefs.find((x) => x.id === b) ?? briefs[0];
+  const slack = await slackWebhook(project);
 
   return (
     <div>
       <PageHeader
         title="Weekly brief"
-        description="What changed, why, and what to do. Written every Monday from all your tools."
+        description="Competitor changes worth acting on or watching this week, grouped by pricing, positioning, product and hiring. Made when you click, or weekly if automatic refresh is on."
         actions={
-          <button
-            type="button"
-            className="btn btn-secondary"
-            disabled
-            title="Email delivery comes later"
-          >
-            <Mail size={15} /> Email me weekly
-          </button>
+          <form action={generateBriefAction}>
+            <input type="hidden" name="projectId" value={project.id} />
+            <button
+              type="submit"
+              className="btn btn-primary"
+              title="Built from labelled changes; no AI call"
+            >
+              Generate brief
+            </button>
+          </form>
         }
       />
       {!brief ? (
@@ -40,9 +46,9 @@ export default async function BriefPage({
           <span className="icon-tile mb-4">
             <Newspaper size={16} />
           </span>
-          <h2 className="text-lg font-semibold">Your first brief arrives on Monday</h2>
+          <h2 className="text-lg font-semibold">No brief yet</h2>
           <p className="mt-1 max-w-md text-sm text-text-2">
-            It needs a week of numbers from at least one source and an AI key in Settings.
+            Label competitor changes under Competitors → Monitoring, then click Generate brief.
           </p>
         </div>
       ) : (
@@ -55,7 +61,14 @@ export default async function BriefPage({
             <div className="max-w-2xl">
               <Markdown source={brief.content} />
             </div>
-            <div className="mt-6 flex flex-wrap gap-2 border-t border-border pt-5">
+            <div className="mt-6 flex flex-wrap items-center gap-2 border-t border-border pt-5">
+              {slack ? (
+                <SendToSlack projectId={project.id} briefId={brief.id} />
+              ) : (
+                <Link href={`/settings?project=${project.id}`} className="text-xs text-brand">
+                  Add a Slack webhook to send briefs
+                </Link>
+              )}
               <Link href={`/p/${project.id}/ask`} className="btn btn-secondary btn-sm">
                 Ask a follow-up
               </Link>

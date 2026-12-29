@@ -331,17 +331,25 @@ export async function MonitoringFeed({
   p,
   competitorId,
   limit = 60,
+  decision,
 }: {
   p: P;
   competitorId?: string;
   limit?: number;
+  /** Show only changes labelled this way. */
+  decision?: string;
 }) {
-  const [feed, rivals] = await Promise.all([
+  const { eventLabels, DECISION_LABEL, AREA_LABEL } = await import("@/lib/decisions");
+  const [feed, rivals, labels] = await Promise.all([
     competitorFeed(db(), p.id, addDays(todayIso(), -180), 200),
     listCompetitors(db(), p.id),
+    eventLabels(p),
   ]);
   const domain = new Map(rivals.map((r) => [r.id, r.domain]));
-  const rows = feed.filter((e) => !competitorId || e.competitorId === competitorId).slice(0, limit);
+  const rows = feed
+    .filter((e) => !competitorId || e.competitorId === competitorId)
+    .filter((e) => !decision || labels[e.id]?.d === decision)
+    .slice(0, limit);
   if (!rows.length)
     return (
       <p className="py-8 text-center text-sm text-text-2">
@@ -388,9 +396,37 @@ export async function MonitoringFeed({
                       ) : (
                         <span>{e.title}</span>
                       )}
-                      {e.importance === "high" && <Chip tone="bad">Important</Chip>}
+                      {labels[e.id] ? (
+                        <Chip
+                          tone={
+                            labels[e.id]?.d === "act"
+                              ? "bad"
+                              : labels[e.id]?.d === "watch"
+                                ? "warn"
+                                : "neutral"
+                          }
+                        >
+                          {DECISION_LABEL[labels[e.id]?.d ?? "ignore"]} ·{" "}
+                          {AREA_LABEL[labels[e.id]?.area ?? "other"]}
+                        </Chip>
+                      ) : (
+                        e.importance === "high" && <Chip tone="bad">Important</Chip>
+                      )}
                     </div>
-                    {e.note && <p className="mt-0.5 text-xs text-text-2">{e.note}</p>}
+                    {labels[e.id] && labels[e.id]?.d !== "ignore" ? (
+                      <p className="mt-0.5 text-xs text-text-2">
+                        {labels[e.id]?.why}
+                        {labels[e.id]?.move && (
+                          <>
+                            {" "}
+                            <span className="font-medium text-text">Move:</span>{" "}
+                            {labels[e.id]?.move}
+                          </>
+                        )}
+                      </p>
+                    ) : (
+                      e.note && <p className="mt-0.5 text-xs text-text-2">{e.note}</p>
+                    )}
                   </div>
                 </li>
               );

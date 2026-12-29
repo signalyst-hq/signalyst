@@ -1,5 +1,6 @@
 import "server-only";
 import type { schema } from "@signalyst/db";
+import { db } from "@/lib/server";
 
 /**
  * The AI checks an automatic refresh runs for a project: re-pull competitors whose
@@ -12,6 +13,12 @@ export async function monitorProject(p: typeof schema.projects.$inferSelect) {
     const { refreshStale } = await import("@/lib/ai/rivals");
     await refreshStale(p, 7, 2);
     await refreshWeekly(p);
+    // Label new competitor changes, and write the weekly brief once a week.
+    const d = await import("@/lib/decisions");
+    await d.startLabelling(p);
+    const { listBriefs } = await import("@signalyst/db");
+    const last = (await listBriefs(db(), p.id, 1))[0];
+    if (!last || Date.now() - Date.parse(last.createdAt) > 7 * 86400_000) await d.saveBrief(p);
     await (await import("@/lib/actions")).collectActions(p);
   } catch (err) {
     console.error("[signalyst] monitor", err);

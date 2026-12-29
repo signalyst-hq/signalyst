@@ -1,7 +1,9 @@
 import { listCompetitors } from "@signalyst/db";
 import { Plus } from "lucide-react";
 import Link from "next/link";
+import { labelChangesAction } from "@/app/actions";
 import { openActionCount, SectionActions } from "@/components/action-list";
+import { AutoRefresh } from "@/components/auto-refresh";
 import { AddCompetitorForm } from "@/components/competitor-form";
 import { FoundCompetitors } from "@/components/found-competitors";
 import { MonitoringFeed, RivalBoard } from "@/components/rivals";
@@ -18,6 +20,8 @@ import {
 } from "@/components/sections/competitors-real";
 import { pickTab, Tabs } from "@/components/tabs";
 import { Lead } from "@/components/viz";
+import { eventLabels, labelsState } from "@/lib/decisions";
+import { ago } from "@/lib/format";
 import { sample } from "@/lib/sample";
 import { competitorSample } from "@/lib/sample-competitors";
 import { SECTION_BY_KEY } from "@/lib/sections";
@@ -35,7 +39,7 @@ export default async function CompetitorsPage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ tab?: string; show?: string }>;
+  searchParams: Promise<{ tab?: string; show?: string; d?: string }>;
 }) {
   const { id } = await params;
   const sp = await searchParams;
@@ -172,10 +176,72 @@ export default async function CompetitorsPage({
         </>
       )}
       {tab === "changes" && (
-        <section className="card px-5 py-5">
-          <MonitoringFeed p={project} />
-        </section>
+        <>
+          <LabelBar p={project} d={sp.d} />
+          <section className="card px-5 py-5">
+            <MonitoringFeed p={project} decision={sp.d} />
+          </section>
+        </>
       )}
     </>
+  );
+}
+
+/** Label changes with AI, filter by decision, and open the weekly brief. */
+async function LabelBar({
+  p,
+  d,
+}: {
+  p: { id: string; workspaceId: string; name: string; url: string | null; currency: string };
+  d?: string;
+}) {
+  const [labels, state] = await Promise.all([eventLabels(p), labelsState(p)]);
+  const all = Object.values(labels);
+  const n = (x: string) => all.filter((l) => l.d === x).length;
+  const on = state?.status === "running";
+  const base = `/p/${p.id}/competitors?tab=changes`;
+  const chip = (id: string | undefined, label: string) => (
+    <Link
+      key={label}
+      href={id ? `${base}&d=${id}` : base}
+      scroll={false}
+      className={`rounded-full border px-2.5 py-1 text-xs ${d === id ? "border-brand bg-brand/10 font-medium" : "border-border text-text-2 hover:text-text"}`}
+    >
+      {label}
+    </Link>
+  );
+  return (
+    <section className="card flex flex-wrap items-center justify-between gap-3 px-4 py-3">
+      {on && <AutoRefresh every={5000} />}
+      <div className="flex flex-wrap items-center gap-1.5">
+        {chip(undefined, "All")}
+        {chip("act", `Act this week ${n("act")}`)}
+        {chip("watch", `Watch ${n("watch")}`)}
+        {chip("ignore", `Ignore ${n("ignore")}`)}
+      </div>
+      <div className="flex items-center gap-2">
+        <span className="text-xs text-text-2">
+          {on
+            ? "Labelling…"
+            : state?.finishedAt
+              ? `Labelled ${ago(state.finishedAt)}`
+              : "Not labelled yet"}
+        </span>
+        <form action={labelChangesAction}>
+          <input type="hidden" name="projectId" value={p.id} />
+          <button
+            type="submit"
+            className="btn btn-secondary btn-sm"
+            disabled={on}
+            title="One AI call: labels up to 60 new changes from the last 60 days"
+          >
+            Label new changes
+          </button>
+        </form>
+        <Link href={`/p/${p.id}/brief`} className="btn btn-secondary btn-sm">
+          Weekly brief
+        </Link>
+      </div>
+    </section>
   );
 }
