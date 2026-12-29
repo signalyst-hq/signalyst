@@ -49,6 +49,7 @@ import { communityState } from "@/lib/ai/community";
 import { aiStatus } from "@/lib/ai/engine";
 import { actionStatuses, visibility } from "@/lib/ai/jobs";
 import { ago } from "@/lib/format";
+import { opportunityTabs } from "@/lib/plugins";
 import { projectOr404 } from "@/lib/server";
 import { siteScan } from "@/lib/site-scan";
 
@@ -95,6 +96,8 @@ export default async function OpportunitiesPage({
   const { id } = await params;
   const p = await projectOr404(id);
   const sp = await searchParams;
+  const extra = opportunityTabs(p.workspaceId);
+  const pluginTab = extra.find((t) => t.id === sp.tab);
   const tab = pickTab([...TABS, { id: "actions" as const }], LEGACY[sp.tab ?? ""] ?? sp.tab);
   const f: Filters = { pl: sp.pl, ef: sp.ef, st: sp.st };
   const [ai, comm, vis, status, scan] = await Promise.all([
@@ -304,14 +307,20 @@ export default async function OpportunitiesPage({
 
       <Tabs
         base={base}
-        active={tab}
+        active={pluginTab?.id ?? tab}
         tabs={[
           ...TABS.map((t) => ({ id: t.id, label: t.label, badge: String(counts[t.id]) })),
+          ...extra.map((t) => ({ id: t.id, label: t.label })),
           { id: "actions", label: "Actions" },
         ]}
       />
 
-      {tab === "actions" ? (
+      {pluginTab ? (
+        (pluginTab.render({
+          project: p,
+          searchParams: sp as Record<string, string | undefined>,
+        }) as React.ReactNode)
+      ) : tab === "actions" ? (
         <SectionActions
           projectId={p.id}
           sources={["opportunities"]}

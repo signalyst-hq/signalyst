@@ -1,5 +1,6 @@
-import { handleRpc, type RpcMessage, verifyToken } from "@signalyst/mcp";
+import { type ExtraTool, handleRpc, type RpcMessage, verifyToken } from "@signalyst/mcp";
 import { type NextRequest, NextResponse } from "next/server";
+import { mcpTools } from "@/lib/plugins";
 import { db } from "@/lib/server";
 
 /**
@@ -29,7 +30,10 @@ export async function POST(req: NextRequest) {
   const ctx = { db: db(), workspaceId: who.workspaceId };
   const batch = Array.isArray(body);
   const msgs = (batch ? body : [body]) as RpcMessage[];
-  const out = (await Promise.all(msgs.map((m) => handleRpc(m, ctx)))).filter((r) => r !== null);
+  const extra = mcpTools() as unknown as ExtraTool[];
+  const out = (await Promise.all(msgs.map((m) => handleRpc(m, ctx, extra)))).filter(
+    (r) => r !== null,
+  );
   if (!out.length) return new NextResponse(null, { status: 202 });
   return NextResponse.json(batch ? out : out[0]);
 }

@@ -117,7 +117,8 @@ export async function requireUser(): Promise<Viewer> {
 
 export async function requireAdmin(): Promise<Viewer> {
   const user = await requireUser();
-  if (user.role === "member") throw new Error("Only owners and admins can do this.");
+  const { can } = await import("@/lib/plugins");
+  if (!can(user, "manage")) throw new Error("Only owners and admins can do this.");
   return user;
 }
 

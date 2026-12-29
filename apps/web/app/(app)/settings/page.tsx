@@ -32,18 +32,19 @@ import { autoRefresh, lastAutoRefresh, projectRefresh, REFRESH_OPTIONS } from "@
 import { shortDate } from "@/lib/format";
 import { googleClient, googleGrant } from "@/lib/google";
 import { DEFAULT_GOOGLE_CLIENT } from "@/lib/google-default";
+import { settingsSections, settingsTabs } from "@/lib/plugins";
 import { appearance, currentProject, db, projectsList } from "@/lib/server";
 
-/** Two levels: settings for the project you're on, then organization-wide ones. */
-const TABS = [
-  { id: "project", label: "This project", group: "project" },
-  { id: "general", label: "Organization", group: "org" },
-  { id: "projects", label: "Projects", group: "org" },
-  { id: "members", label: "Members", group: "org" },
-  { id: "appearance", label: "Appearance", group: "org" },
-  { id: "ai", label: "AI", group: "org" },
-  { id: "google", label: "Google", group: "org" },
-] as const;
+/** Two levels: settings for the project you're on, then organization-wide ones (from the plugin registry). */
+const BUILT_IN = new Set([
+  "project",
+  "general",
+  "projects",
+  "members",
+  "appearance",
+  "ai",
+  "google",
+]);
 
 function Section({
   title,
@@ -71,8 +72,11 @@ export default async function SettingsPage({
   searchParams: Promise<{ tab?: string; project?: string }>;
 }) {
   const { tab: tabParam, project: projectParam } = await searchParams;
-  const tab = TABS.find((t) => t.id === tabParam)?.id ?? "project";
   const user = await requireUser();
+  const TABS = [...settingsTabs(user.workspaceId)].sort(
+    (a, b) => Number(a.group === "org") - Number(b.group === "org"),
+  );
+  const tab = TABS.find((t) => t.id === tabParam)?.id ?? "project";
   const admin = user.role !== "member";
   const [refreshEvery, lastRefresh] = await Promise.all([
     autoRefresh(user.workspaceId),
@@ -201,6 +205,15 @@ export default async function SettingsPage({
             </div>
           </Section>
         </>
+      )}
+
+      {settingsSections(tab, user.workspaceId).map((x) => (
+        <Section key={x.id} title={x.title} description={x.description}>
+          {x.render({ user, project: project ?? undefined }) as React.ReactNode}
+        </Section>
+      ))}
+      {!BUILT_IN.has(tab) && settingsSections(tab, user.workspaceId).length === 0 && (
+        <p className="py-8 text-sm text-text-2">Nothing here yet.</p>
       )}
 
       {tab === "projects" && <Projects admin={admin} current={project?.id} />}

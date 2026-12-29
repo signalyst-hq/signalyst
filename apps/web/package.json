@@ -6,6 +6,7 @@
   "license": "AGPL-3.0-only",
   "scripts": {
     "dev": "next dev -H 127.0.0.1 -p 4500",
+    "prebuild": "node ../../scripts/plugins.mjs",
     "build": "next build",
     "start": "next start -H 127.0.0.1 -p 4500",
     "typecheck": "tsc --noEmit"
@@ -16,6 +17,7 @@
     "@signalyst/db": "workspace:*",
     "@signalyst/jobs": "workspace:*",
     "@signalyst/mcp": "workspace:*",
+    "@signalyst/plugins": "workspace:*",
     "@signalyst/shared": "workspace:*",
     "lucide-react": "^1.92.0",
     "next": "^16.5.2",

@@ -92,6 +92,7 @@ export async function createProjectAction(_: FormState, form: FormData): Promise
   const parsed = projectInput.safeParse(Object.fromEntries(form));
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Check the form" };
   const project = await createProject(db(), { workspaceId: user.workspaceId, ...parsed.data });
+  await (await import("@/lib/plugins")).runHook("onProjectCreate", project);
   // Read the site right away, so Discovery has something real before any tool is connected.
   await startSiteScan(project);
   revalidatePath("/", "layout");
@@ -110,6 +111,7 @@ export async function skipSetupAction(form: FormData): Promise<void> {
     timezone,
     currency: /^[A-Z]{3}$/.test(currency) ? currency : "USD",
   });
+  await (await import("@/lib/plugins")).runHook("onProjectCreate", project);
   revalidatePath("/", "layout");
   redirect(`/p/${project.id}`);
 }

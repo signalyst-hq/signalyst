@@ -6,6 +6,7 @@ import { DemoGuard } from "@/components/demo-guard";
 import { requireUser } from "@/lib/auth";
 import { projectPlatforms } from "@/lib/data";
 import { demoMode } from "@/lib/demo";
+import { navEntries } from "@/lib/plugins";
 import { sample } from "@/lib/sample";
 import { db, PROJECT_COOKIE, projectsList } from "@/lib/server";
 
@@ -47,6 +48,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   );
   return (
     <AppShell
+      nav={navEntries(user.workspaceId)}
       user={{ name: user.name, email: user.email, role: user.role }}
       projects={projects}
       lastProjectId={jar.get("signalyst_open_project")?.value ?? jar.get(PROJECT_COOKIE)?.value}

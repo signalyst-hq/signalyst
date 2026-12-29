@@ -2,11 +2,13 @@
 
 import type { LucideIcon } from "lucide-react";
 import {
+  BarChart3,
   Bell,
   Boxes,
   Check,
   ChevronsUpDown,
   DollarSign,
+  FileText,
   FlaskConical,
   Globe,
   LayoutDashboard,
@@ -20,9 +22,11 @@ import {
   PanelLeftOpen,
   Plug,
   Plus,
+  Puzzle,
   Rocket,
   Server,
   Settings,
+  Shield,
   Sparkles,
   Swords,
   Target,
@@ -52,6 +56,8 @@ export interface ShellProject {
 }
 
 interface NavItem {
+  sampleOnly?: boolean;
+  group?: NavData["group"];
   path: string;
   label: string;
   icon: LucideIcon;
@@ -61,68 +67,42 @@ interface NavItem {
   dataPage?: boolean;
 }
 
-const SAMPLE_ONLY = new Set(["/ads", "/impact"]);
+/** Sidebar entries from the plugin registry (serializable: icons by name). */
+export interface NavData {
+  path: string;
+  label: string;
+  icon: string;
+  group: "main" | "grow" | "keep" | "watch" | "data" | "hidden";
+  needs?: string[];
+  badge?: "unread";
+  dataPage?: boolean;
+  sampleOnly?: boolean;
+}
 
-const MAIN: NavItem[] = [
-  { path: "", label: "Overview", icon: LayoutDashboard, dataPage: true },
-  { path: "/actions", label: "Actions", icon: ListChecks },
-  { path: "/ask", label: "Ask AI", icon: Sparkles },
-  { path: "/strategy", label: "GTM", icon: Target },
-];
+const ICONS: Record<string, LucideIcon> = {
+  LayoutDashboard,
+  ListChecks,
+  Sparkles,
+  Target,
+  Globe,
+  Lightbulb,
+  Megaphone,
+  Users,
+  Boxes,
+  DollarSign,
+  Server,
+  Swords,
+  Rocket,
+  Plug,
+  Bell,
+  Newspaper,
+  Shield,
+  FileText,
+  BarChart3,
+  Puzzle,
+};
 
-const GROW: NavItem[] = [
-  {
-    path: "/discovery",
-    label: "Discovery",
-    icon: Globe,
-    needs: ["gsc", "ga4", "cloudflare"],
-    dataPage: true,
-  },
-  { path: "/opportunities", label: "Opportunities", icon: Lightbulb },
-  {
-    path: "/ads",
-    label: "Ads",
-    icon: Megaphone,
-    needs: ["google_ads", "meta_ads"],
-    dataPage: true,
-  },
-];
-const KEEP: NavItem[] = [
-  {
-    path: "/conversion",
-    label: "Conversion",
-    icon: Users,
-    needs: ["ga4", "amplitude", "posthog", "stripe"],
-    dataPage: true,
-  },
-  {
-    path: "/features",
-    label: "Features",
-    icon: Boxes,
-    needs: ["amplitude", "posthog", "sentry", "ga4"],
-  },
-  { path: "/revenue", label: "Revenue", icon: DollarSign, needs: ["stripe"], dataPage: true },
-  {
-    path: "/health",
-    label: "Health",
-    icon: Server,
-    needs: ["sentry", "cloudflare"],
-    dataPage: true,
-  },
-];
-const WATCH: NavItem[] = [
-  { path: "/competitors", label: "Competitors", icon: Swords },
-  { path: "/impact", label: "Impact", icon: Rocket, needs: ["ga4", "stripe"], dataPage: true },
-];
-
-const DATA_NAV: NavItem[] = [{ path: "/sources", label: "Sources", icon: Plug }];
-/** Older pages, still reachable by link; not in the sidebar. */
-const HIDDEN: NavItem[] = [
-  { path: "/alerts", label: "Alerts", icon: Bell },
-  { path: "/brief", label: "Weekly brief", icon: Newspaper },
-];
-
-const ALL = [...MAIN, ...GROW, ...KEEP, ...WATCH, ...DATA_NAV, ...HIDDEN];
+const toNav = (d: NavData[]): NavItem[] => d.map((n) => ({ ...n, icon: ICONS[n.icon] ?? Puzzle }));
 
 function initial(name: string) {
   return name.trim().charAt(0).toUpperCase() || "?";
@@ -285,6 +265,7 @@ function NavLink({
 }
 
 function Sidebar({
+  nav,
   projects,
   current,
   collapsed,
@@ -292,6 +273,7 @@ function Sidebar({
   mobileOpen,
   onCloseMobile,
 }: {
+  nav: NavItem[];
   projects: ShellProject[];
   current: ShellProject | null;
   collapsed: boolean;
@@ -315,7 +297,7 @@ function Sidebar({
         ))}
       {items
         // Ads and Impact have no live version yet: shown on the sample project only.
-        .filter((item) => current?.demo || !SAMPLE_ONLY.has(item.path))
+        .filter((item) => current?.demo || !item.sampleOnly)
         .map((item) => (
           <NavLink
             key={item.path}
@@ -360,11 +342,11 @@ function Sidebar({
         <nav className="mt-3 flex min-h-0 flex-1 flex-col overflow-y-auto">
           {current ? (
             <>
-              {group(null, MAIN)}
-              {group("Get found", GROW)}
-              {group("Product", KEEP)}
-              {group("Competition", WATCH)}
-              {group("", DATA_NAV)}
+              {group(null, inGroup(nav, "main"))}
+              {group("Get found", inGroup(nav, "grow"))}
+              {group("Product", inGroup(nav, "keep"))}
+              {group("Competition", inGroup(nav, "watch"))}
+              {group("", inGroup(nav, "data"))}
             </>
           ) : (
             <p className="px-2 text-sm text-text-2">
@@ -539,13 +521,15 @@ function UserMenu({
   );
 }
 
-function pageLabel(pathname: string, base: string) {
+const inGroup = (nav: NavItem[], g: NavData["group"]) => nav.filter((n) => n.group === g);
+
+function pageLabel(pathname: string, base: string, all: NavItem[]) {
   if (pathname.startsWith("/settings")) return "Settings";
   if (pathname.startsWith("/setup/ai")) return "Connect AI";
   if (pathname.startsWith("/setup")) return "New project";
   if (pathname.includes("/connect")) return "Connect source";
   if (pathname.includes("/sources/add")) return "Add source";
-  const item = ALL.find((i) =>
+  const item = all.find((i) =>
     i.path === "" ? pathname === base : pathname.startsWith(base + i.path),
   );
   return item?.label ?? "";
@@ -556,8 +540,10 @@ export function AppShell({
   projects,
   lastProjectId,
   initialCollapsed,
+  nav,
   children,
 }: {
+  nav: NavData[];
   user: { name: string; email: string; role: string };
   projects: ShellProject[];
   lastProjectId?: string;
@@ -566,6 +552,7 @@ export function AppShell({
 }) {
   const pathname = usePathname();
   const searchParams = useSearchParams();
+  const navItems = toNav(nav);
   const fromPath = /^\/p\/([^/]+)/.exec(pathname)?.[1];
   // The layout doesn't re-render on client navigation, so lastProjectId goes stale:
   // remember the last project page opened here instead.
@@ -618,8 +605,8 @@ export function AppShell({
     return () => window.removeEventListener("keydown", onKey);
   }, [toggle]);
 
-  const label = pageLabel(pathname, base);
-  const item = ALL.find((i) =>
+  const label = pageLabel(pathname, base, navItems);
+  const item = navItems.find((i) =>
     i.path === "" ? pathname === base : pathname.startsWith(base + i.path),
   );
   const tabParam = searchParams.get("tab");
@@ -640,6 +627,7 @@ export function AppShell({
   return (
     <div className="flex min-h-screen">
       <Sidebar
+        nav={navItems}
         projects={projects}
         current={current}
         collapsed={collapsed}

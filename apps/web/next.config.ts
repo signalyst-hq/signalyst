@@ -7,6 +7,7 @@ const config: NextConfig = {
     "@signalyst/connectors",
     "@signalyst/jobs",
     "@signalyst/mcp",
+    "@signalyst/plugins",
   ],
   serverExternalPackages: ["better-sqlite3", "puppeteer-core"],
   poweredByHeader: false,

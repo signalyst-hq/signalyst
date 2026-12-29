@@ -80,6 +80,10 @@ async function refreshProject(p: typeof schema.projects.$inferSelect) {
   if (!(await aiStatus(p.workspaceId)).ready) return;
   const { monitorProject } = await import("@/lib/monitor");
   await monitorProject(p);
+  // Plugin jobs run only here, so they also stay off unless refresh is on.
+  const { jobs } = await import("@/lib/plugins");
+  for (const j of jobs())
+    await j.run(p).catch((err) => console.error(`[signalyst] plugin job ${j.id}`, err));
 }
 
 let ticking = false;
