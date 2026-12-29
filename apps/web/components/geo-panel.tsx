@@ -4,18 +4,13 @@ import { ExternalLink } from "lucide-react";
 import { runGeoAction } from "@/app/actions";
 import { AutoRefresh } from "@/components/auto-refresh";
 import { GeoPromptsForm } from "@/components/geo-forms";
+import { LockedInline } from "@/components/locked-inline";
 import { ago, shortDate } from "@/lib/format";
-import { brandsFor, citedWithoutYou, ENGINES, geoPrompts, geoRuns, geoState } from "@/lib/geo";
+import { allEngines, brandsFor, citedWithoutYou, geoPrompts, geoRuns, geoState } from "@/lib/geo";
+import { lockedFeature } from "@/lib/plugins";
 import { db } from "@/lib/server";
 
 type P = { id: string; workspaceId: string; name: string; url: string | null; currency: string };
-
-const KEYS: Record<string, string> = {
-  perplexity: "PERPLEXITY_API_KEY",
-  chatgpt: "OPENAI_API_KEY",
-  gemini: "GEMINI_API_KEY",
-  aio: "SERPAPI_KEY",
-};
 
 /** Discovery → AI answers. */
 export async function GeoPanel({ p }: { p: P }) {
@@ -52,7 +47,9 @@ export async function GeoPanel({ p }: { p: P }) {
     if (ai) refs.set(ai, (refs.get(ai) ?? 0) + r.value);
   }
   const on = state?.status === "running";
-  const ready = ENGINES.filter((e) => e.ready());
+  const engines = allEngines();
+  const ready = engines.filter((e) => e.ready());
+  const moreLocked = lockedFeature("ai-engines");
   const last = runs.at(-1);
   const names = brands.map((b) => b.name);
   const sovNow = last
@@ -82,8 +79,9 @@ export async function GeoPanel({ p }: { p: P }) {
         <div className="text-sm">
           <div className="font-medium">Asking {ready.map((e) => e.name).join(", ")}</div>
           <div className="text-xs text-text-2">
-            {ENGINES.filter((e) => !e.ready())
-              .map((e) => `${e.name}: set ${KEYS[e.id]}`)
+            {engines
+              .filter((e) => !e.ready())
+              .map((e) => `${e.name}: set ${e.keyName ?? "its key"}`)
               .join(" · ")}
           </div>
         </div>
@@ -104,6 +102,13 @@ export async function GeoPanel({ p }: { p: P }) {
           </form>
         </div>
       </section>
+
+      {moreLocked && (
+        <LockedInline
+          feature={moreLocked}
+          text="Perplexity, ChatGPT, Gemini and Google AI Overviews are in Signalyst Enterprise. Your connected AI stays free."
+        />
+      )}
 
       {sovNow && (
         <section className="card p-5">

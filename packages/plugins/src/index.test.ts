@@ -1,14 +1,17 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import {
+  aiEngines,
   apiRoute,
   can,
   declareFeature,
   isEnabled,
   isProvided,
   lockedFeature,
+  lockedSettings,
   navEntries,
   plugins,
   projectPage,
+  publicPages,
   registerPlugin,
   resetPlugins,
   runHook,
@@ -126,5 +129,27 @@ describe("declared features", () => {
   });
   it("unknown features are never locked", () => {
     expect(lockedFeature("nope")).toBeNull();
+  });
+});
+
+describe("enterprise hooks", () => {
+  it("locked settings sections disappear once provided", () => {
+    declareFeature({ id: "sso", name: "Single sign-on", description: "", settingsTab: "general" });
+    expect(lockedSettings("general").map((f) => f.id)).toEqual(["sso"]);
+    expect(lockedSettings("project")).toEqual([]);
+    registerPlugin({ id: "ee", provides: ["sso"] });
+    expect(lockedSettings("general")).toEqual([]);
+  });
+  it("collects AI engines and public pages", async () => {
+    registerPlugin({
+      id: "ee2",
+      aiEngines: [
+        { id: "x", name: "X", ready: () => true, ask: async () => ({ text: "", sources: [] }) },
+      ],
+      publicPages: [{ id: "share", render: async (t) => (t === "ok" ? "page" : null) }],
+    });
+    expect(aiEngines().map((e) => e.id)).toEqual(["x"]);
+    expect(await publicPages()[0]?.render("ok", {})).toBe("page");
+    expect(await publicPages()[0]?.render("no", {})).toBeNull();
   });
 });

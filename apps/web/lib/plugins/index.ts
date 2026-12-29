@@ -8,7 +8,9 @@ import "./installed";
  * ship in this repo (apps/web/plugins) and outside ones (SIGNALYST_PLUGINS).
  */
 export {
+  aiEngines,
   apiRoute,
+  authProviders,
   can,
   competitorTabs,
   featureDecl,
@@ -16,12 +18,14 @@ export {
   isProvided,
   jobs,
   lockedFeature,
+  lockedSettings,
   mcpOpportunityProviders,
   mcpTools,
   navEntries,
   opportunitySteps,
   opportunityTabs,
   projectPage,
+  publicPages,
   runHook,
   settingsSections,
   settingsTabs,

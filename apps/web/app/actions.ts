@@ -35,7 +35,6 @@ import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import { projectContext } from "@/lib/ai/context";
 import { askAi, findClaudeCode, findGeminiCli, localMode, pickGeminiModel } from "@/lib/ai/engine";
 import {
   dismissCompetitor,
@@ -49,7 +48,7 @@ import {
   startVisibility,
   toggleDone,
 } from "@/lib/ai/jobs";
-import { hoursFromNow, newToken, requireAdmin, requireUser } from "@/lib/auth";
+import { hoursFromNow, newToken, requireAdmin, requireUser, requireWriter } from "@/lib/auth";
 import { googleGrant, parseClientJson, saveGoogleClient, saveGoogleGrant } from "@/lib/google";
 import { db, deps, key, PROJECT_COOKIE, projectsList } from "@/lib/server";
 import { startSiteScan } from "@/lib/site-scan";
@@ -88,7 +87,7 @@ const projectInput = z.object({
 });
 
 export async function createProjectAction(_: FormState, form: FormData): Promise<FormState> {
-  const user = await requireAdmin();
+  const user = await requireAdmin("createProject", form);
   const parsed = projectInput.safeParse(Object.fromEntries(form));
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Check the form" };
   const project = await createProject(db(), { workspaceId: user.workspaceId, ...parsed.data });
@@ -109,7 +108,7 @@ export async function createProjectAction(_: FormState, form: FormData): Promise
 
 /** Skip setup: make a default project and go straight to it. */
 export async function skipSetupAction(form: FormData): Promise<void> {
-  const user = await requireAdmin();
+  const user = await requireAdmin("skipSetup", form);
   const name = String(form.get("name") ?? "").trim() || "My startup";
   const timezone = String(form.get("timezone") ?? "").trim() || "UTC";
   const currency = String(form.get("currency") ?? "USD").toUpperCase();
@@ -132,7 +131,7 @@ export async function openSampleAction(): Promise<void> {
 }
 
 export async function updateProjectAction(_: FormState, form: FormData): Promise<FormState> {
-  await requireAdmin();
+  await requireAdmin("updateProject", form);
   const project = await ownProject(String(form.get("projectId") ?? ""));
   const parsed = projectInput.safeParse(Object.fromEntries(form));
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Check the form" };
@@ -144,7 +143,7 @@ export async function updateProjectAction(_: FormState, form: FormData): Promise
 }
 
 export async function deleteProjectAction(form: FormData): Promise<void> {
-  await requireAdmin();
+  await requireAdmin("deleteProject", form);
   const project = await ownProject(String(form.get("projectId") ?? ""));
   if (String(form.get("confirm") ?? "").trim() !== project.name) return;
   await deleteProject(db(), project.id);
@@ -159,7 +158,7 @@ export async function deleteProjectAction(form: FormData): Promise<void> {
 
 /** Test the keys, save them encrypted, then pull history in the background. */
 export async function connectAction(_: FormState, form: FormData): Promise<FormState> {
-  await requireAdmin();
+  await requireAdmin("connect", form);
   const source = String(form.get("source") ?? "");
   const connector = getConnector(source);
   const project = await ownProject(String(form.get("projectId") ?? ""));
@@ -203,7 +202,7 @@ export async function connectAction(_: FormState, form: FormData): Promise<FormS
 }
 
 export async function updateConnectionAction(_: FormState, form: FormData): Promise<FormState> {
-  await requireAdmin();
+  await requireAdmin("updateConnection", form);
   const conn = await ownConnection(String(form.get("connectionId") ?? ""));
   const connector = getConnector(conn.source);
   if (!connector) return { error: "Unknown source." };
@@ -253,14 +252,14 @@ export async function syncNowAction(form: FormData): Promise<void> {
 }
 
 export async function removeConnectionAction(form: FormData): Promise<void> {
-  await requireAdmin();
+  await requireAdmin("removeConnection", form);
   const conn = await ownConnection(String(form.get("connectionId") ?? ""));
   await deleteConnection(db(), conn.id);
   revalidatePath("/", "layout");
 }
 
 export async function insightFeedbackAction(form: FormData): Promise<void> {
-  await requireUser();
+  await requireWriter("insightFeedback", form);
   const projectId = String(form.get("projectId") ?? "");
   await ownProject(projectId);
   const value = String(form.get("feedback") ?? "");
@@ -288,7 +287,7 @@ export async function saveAppearanceAction(_: FormState, form: FormData): Promis
 }
 
 export async function renameWorkspaceAction(_: FormState, form: FormData): Promise<FormState> {
-  const user = await requireAdmin();
+  const user = await requireAdmin("renameWorkspace", form);
   const name = String(form.get("name") ?? "").trim();
   if (!name) return { error: "Enter a name" };
   await renameWorkspace(db(), user.workspaceId, name.slice(0, 80));
@@ -297,7 +296,7 @@ export async function renameWorkspaceAction(_: FormState, form: FormData): Promi
 }
 
 export async function inviteAction(_: FormState, form: FormData): Promise<FormState> {
-  const user = await requireAdmin();
+  const user = await requireAdmin("invite", form);
   const parsed = z
     .object({
       email: z.string().trim().toLowerCase().email("Enter a valid email address"),
@@ -320,13 +319,13 @@ export async function inviteAction(_: FormState, form: FormData): Promise<FormSt
 }
 
 export async function revokeInviteAction(form: FormData): Promise<void> {
-  const user = await requireAdmin();
+  const user = await requireAdmin("revokeInvite", form);
   await revokeInvite(db(), user.workspaceId, String(form.get("inviteId") ?? ""));
   revalidatePath("/settings");
 }
 
 export async function memberRoleAction(form: FormData): Promise<void> {
-  const user = await requireAdmin();
+  const user = await requireAdmin("memberRole", form);
   const userId = String(form.get("userId") ?? "");
   const role = String(form.get("role") ?? "");
   if (userId === user.id || (role !== "admin" && role !== "member")) return;
@@ -335,7 +334,7 @@ export async function memberRoleAction(form: FormData): Promise<void> {
 }
 
 export async function removeMemberAction(form: FormData): Promise<void> {
-  const user = await requireAdmin();
+  const user = await requireAdmin("removeMember", form);
   const userId = String(form.get("userId") ?? "");
   if (userId === user.id) return;
   await removeMember(db(), user.workspaceId, userId);
@@ -414,7 +413,7 @@ async function testAi(workspaceId: string): Promise<FormState> {
 
 /** Onboarding and Settings: save the choice, then ask the AI one line to prove it works. */
 export async function connectAiAction(_: FormState, form: FormData): Promise<FormState> {
-  const user = await requireAdmin();
+  const user = await requireAdmin("connectAi", form);
   const err = await saveAi(user.workspaceId, form);
   if (err) return { error: err };
   revalidatePath("/", "layout");
@@ -428,7 +427,7 @@ export async function askAiAction(
   const user = await requireUser();
   const project = await ownProject(projectId);
   const last = history.at(-1);
-  if (!last || last.role !== "user") return { error: "Ask a question." };
+  if (last?.role !== "user") return { error: "Ask a question." };
   try {
     const { askPrompt } = await import("@/lib/ai/ask");
     const q = await askPrompt(project, history);
@@ -440,21 +439,21 @@ export async function askAiAction(
 }
 
 export async function refreshInsightsAction(form: FormData): Promise<void> {
-  await requireUser();
+  await requireWriter("refreshInsights", form);
   const project = await ownProject(String(form.get("projectId") ?? ""));
   await startInsights(project);
   revalidatePath("/", "layout");
 }
 
 export async function findCompetitorsAction(form: FormData): Promise<void> {
-  await requireUser();
+  await requireWriter("findCompetitors", form);
   const project = await ownProject(String(form.get("projectId") ?? ""));
   await startCompetitorDiscovery(project);
   revalidatePath("/", "layout");
 }
 
 export async function addFoundCompetitorAction(form: FormData): Promise<void> {
-  await requireAdmin();
+  await requireAdmin("addFoundCompetitor", form);
   const project = await ownProject(String(form.get("projectId") ?? ""));
   const name = String(form.get("name") ?? "")
     .trim()
@@ -474,14 +473,14 @@ export async function addFoundCompetitorAction(form: FormData): Promise<void> {
 }
 
 export async function dismissFoundCompetitorAction(form: FormData): Promise<void> {
-  await requireAdmin();
+  await requireAdmin("dismissFoundCompetitor", form);
   const project = await ownProject(String(form.get("projectId") ?? ""));
   await dismissCompetitor(project, String(form.get("domain") ?? ""));
   revalidatePath("/", "layout");
 }
 
 export async function addCompetitorAction(_: FormState, form: FormData): Promise<FormState> {
-  await requireAdmin();
+  await requireAdmin("addCompetitor", form);
   const project = await ownProject(String(form.get("projectId") ?? ""));
   const parsed = z
     .object({
@@ -505,7 +504,7 @@ export async function addCompetitorAction(_: FormState, form: FormData): Promise
 }
 
 export async function removeCompetitorAction(form: FormData): Promise<void> {
-  await requireAdmin();
+  await requireAdmin("removeCompetitor", form);
   const project = await ownProject(String(form.get("projectId") ?? ""));
   await removeCompetitor(db(), project.id, String(form.get("competitorId") ?? ""));
   revalidatePath(`/p/${project.id}`, "layout");
@@ -514,7 +513,7 @@ export async function removeCompetitorAction(form: FormData): Promise<void> {
 // ---------- Connect with Google ----------
 
 export async function saveGoogleClientAction(_: FormState, form: FormData): Promise<FormState> {
-  const user = await requireAdmin();
+  const user = await requireAdmin("saveGoogleClient", form);
   const client = parseClientJson(String(form.get("client") ?? ""));
   if (!client) return { error: "That isn't an OAuth client JSON from Google Cloud." };
   await saveGoogleClient(user.workspaceId, client);
@@ -523,14 +522,14 @@ export async function saveGoogleClientAction(_: FormState, form: FormData): Prom
 }
 
 export async function removeGoogleClientAction(): Promise<void> {
-  const user = await requireAdmin();
+  const user = await requireAdmin("removeGoogleClient");
   await saveGoogleClient(user.workspaceId, null);
   await saveGoogleGrant(user.workspaceId, null);
   revalidatePath("/", "layout");
 }
 
 export async function disconnectGoogleAction(form: FormData): Promise<void> {
-  const user = await requireAdmin();
+  const user = await requireAdmin("disconnectGoogle", form);
   await saveGoogleGrant(user.workspaceId, null);
   revalidatePath("/", "layout");
   const back = String(form.get("back") ?? "");
@@ -539,7 +538,7 @@ export async function disconnectGoogleAction(form: FormData): Promise<void> {
 
 /** Connect GA4 or Search Console with the Google account signed in above. */
 export async function connectGoogleAction(_: FormState, form: FormData): Promise<FormState> {
-  const user = await requireAdmin();
+  const user = await requireAdmin("connectGoogle", form);
   const source = String(form.get("source") ?? "");
   const connector = getConnector(source);
   const project = await ownProject(String(form.get("projectId") ?? ""));
@@ -572,14 +571,14 @@ export async function connectGoogleAction(_: FormState, form: FormData): Promise
 }
 
 export async function rescanSiteAction(form: FormData): Promise<void> {
-  await requireUser();
+  await requireWriter("rescanSite", form);
   const project = await ownProject(String(form.get("projectId") ?? ""));
   await startSiteScan(project);
   revalidatePath("/", "layout");
 }
 
 export async function refreshGrowthPlanAction(form: FormData): Promise<void> {
-  await requireUser();
+  await requireWriter("refreshGrowthPlan", form);
   const project = await ownProject(String(form.get("projectId") ?? ""));
   const what = String(form.get("what") ?? "");
   if (what === "profile") await startProductProfile(project);
@@ -592,7 +591,7 @@ export async function refreshGrowthPlanAction(form: FormData): Promise<void> {
 }
 
 export async function watchCompetitorsAction(form: FormData): Promise<void> {
-  await requireUser();
+  await requireWriter("watchCompetitors", form);
   const project = await ownProject(String(form.get("projectId") ?? ""));
   await startCompetitorWatch(project);
   revalidatePath("/", "layout");
@@ -600,7 +599,7 @@ export async function watchCompetitorsAction(form: FormData): Promise<void> {
 
 /** Done, ignored, or open again. */
 export async function setActionStatusAction(form: FormData): Promise<void> {
-  await requireUser();
+  await requireWriter("setActionStatus", form);
   const project = await ownProject(String(form.get("projectId") ?? ""));
   const k = String(form.get("key") ?? "").slice(0, 120);
   const st = String(form.get("status") ?? "");
@@ -611,7 +610,7 @@ export async function setActionStatusAction(form: FormData): Promise<void> {
 
 /** Pull everything public about one tracked competitor (or re-pull). */
 export async function pullCompetitorAction(form: FormData): Promise<void> {
-  await requireUser();
+  await requireWriter("pullCompetitor", form);
   const project = await ownProject(String(form.get("projectId") ?? ""));
   const cid = String(form.get("competitorId") ?? "");
   const rival = (await listCompetitors(db(), project.id)).find((r) => r.id === cid);
@@ -624,7 +623,7 @@ export async function pullCompetitorAction(form: FormData): Promise<void> {
 
 /** Track a found competitor and pull it in one click. */
 export async function pullFoundCompetitorAction(form: FormData): Promise<void> {
-  await requireAdmin();
+  await requireAdmin("pullFoundCompetitor", form);
   const project = await ownProject(String(form.get("projectId") ?? ""));
   const name = String(form.get("name") ?? "")
     .trim()
@@ -650,7 +649,7 @@ export async function pullFoundCompetitorAction(form: FormData): Promise<void> {
 
 /** Tick or untick a suggestion, task or win. */
 export async function toggleDoneAction(form: FormData): Promise<void> {
-  await requireUser();
+  await requireWriter("toggleDone", form);
   const project = await ownProject(String(form.get("projectId") ?? ""));
   const k = String(form.get("key") ?? "").slice(0, 120);
   if (k) await toggleDone(project, k);
@@ -659,7 +658,7 @@ export async function toggleDoneAction(form: FormData): Promise<void> {
 
 /** "I'm listed here" / "Not listed": the founder's word beats a web search. */
 export async function setListingAction(form: FormData): Promise<void> {
-  await requireUser();
+  await requireWriter("setListing", form);
   const project = await ownProject(String(form.get("projectId") ?? ""));
   const site = String(form.get("site") ?? "").slice(0, 80);
   const listed = form.get("listed") === "1";
@@ -671,7 +670,7 @@ export async function setListingAction(form: FormData): Promise<void> {
 
 /** Sync the whole project: tools, site scan, every AI read, then the to-do list. */
 export async function syncAllAction(form: FormData): Promise<void> {
-  await requireUser();
+  await requireWriter("syncAll", form);
   const project = await ownProject(String(form.get("projectId") ?? ""));
   if (project.demo) return;
   const { startFullSync } = await import("@/lib/full-sync");
@@ -681,7 +680,7 @@ export async function syncAllAction(form: FormData): Promise<void> {
 
 /** Overview → About this project: save the answers and refresh Opportunities with them. */
 export async function saveProjectInputsAction(_: FormState, form: FormData): Promise<FormState> {
-  await requireUser();
+  await requireWriter("saveProjectInputs", form);
   const project = await ownProject(String(form.get("projectId") ?? ""));
   const { INPUT_FIELDS, projectInputs, saveProjectInputs } = await import("@/lib/project-inputs");
   const before = await projectInputs(project);
@@ -707,7 +706,7 @@ export async function saveProjectInputsAction(_: FormState, form: FormData): Pro
 
 /** Settings: how often Signalyst refreshes on its own. Workspace default (off) or a project override. */
 export async function saveAutoRefreshAction(_: FormState, form: FormData): Promise<FormState> {
-  const user = await requireAdmin();
+  const user = await requireAdmin("saveAutoRefresh", form);
   const { REFRESH_OPTIONS, setAutoRefresh, setProjectRefresh } = await import("@/lib/auto-refresh");
   const raw = String(form.get("every") ?? "");
   const projectId = String(form.get("projectId") ?? "");
@@ -741,7 +740,7 @@ export async function saveAutoRefreshAction(_: FormState, form: FormData): Promi
 
 /** Settings → Organization → API tokens: a personal token for the MCP server, shown once. */
 export async function createMcpTokenAction(_: FormState, form: FormData): Promise<FormState> {
-  const user = await requireUser();
+  const user = await requireWriter("createMcpToken", form);
   const { createToken } = await import("@signalyst/mcp");
   const name = String(form.get("name") ?? "").trim() || "Claude";
   const { token } = await createToken(db(), user.workspaceId, user.id, name);
@@ -750,7 +749,7 @@ export async function createMcpTokenAction(_: FormState, form: FormData): Promis
 }
 
 export async function revokeMcpTokenAction(form: FormData): Promise<void> {
-  const user = await requireUser();
+  const user = await requireWriter("revokeMcpToken", form);
   const { revokeToken } = await import("@signalyst/mcp");
   const admin = user.role !== "member";
   await revokeToken(
@@ -764,7 +763,7 @@ export async function revokeMcpTokenAction(form: FormData): Promise<void> {
 
 /** Competitors → Monitoring: label recent changes Ignore / Watch / Act this week. */
 export async function labelChangesAction(form: FormData): Promise<void> {
-  await requireUser();
+  await requireWriter("labelChanges", form);
   const project = await ownProject(String(form.get("projectId") ?? ""));
   await (await import("@/lib/decisions")).startLabelling(project);
   revalidatePath("/", "layout");
@@ -772,7 +771,7 @@ export async function labelChangesAction(form: FormData): Promise<void> {
 
 /** Weekly brief: build it now from the labelled changes (no AI). */
 export async function generateBriefAction(form: FormData): Promise<void> {
-  await requireUser();
+  await requireWriter("generateBrief", form);
   const project = await ownProject(String(form.get("projectId") ?? ""));
   const b = await (await import("@/lib/decisions")).saveBrief(project);
   revalidatePath("/", "layout");
@@ -780,7 +779,7 @@ export async function generateBriefAction(form: FormData): Promise<void> {
 }
 
 export async function sendBriefSlackAction(_: FormState, form: FormData): Promise<FormState> {
-  await requireUser();
+  await requireWriter("sendBriefSlack", form);
   const project = await ownProject(String(form.get("projectId") ?? ""));
   const { slackWebhook, sendBriefToSlack } = await import("@/lib/decisions");
   const url = await slackWebhook(project);
@@ -797,7 +796,7 @@ export async function sendBriefSlackAction(_: FormState, form: FormData): Promis
 }
 
 export async function saveSlackWebhookAction(_: FormState, form: FormData): Promise<FormState> {
-  await requireAdmin();
+  await requireAdmin("saveSlackWebhook", form);
   const project = await ownProject(String(form.get("projectId") ?? ""));
   const url = String(form.get("url") ?? "").trim();
   if (url && !/^https:\/\/hooks\.slack\.com\/services\/[A-Za-z0-9/_-]+$/.test(url))
@@ -811,7 +810,7 @@ export async function saveSlackWebhookAction(_: FormState, form: FormData): Prom
 
 /** Competitors → Monitoring → Page watch: check pages now (text diffs + one AI call). */
 export async function checkPagesAction(form: FormData): Promise<void> {
-  await requireUser();
+  await requireWriter("checkPages", form);
   const project = await ownProject(String(form.get("projectId") ?? ""));
   await (await import("@/lib/page-watch")).startPageWatch(project);
   revalidatePath("/", "layout");
@@ -819,7 +818,7 @@ export async function checkPagesAction(form: FormData): Promise<void> {
 
 /** Which pages to watch for one competitor. */
 export async function saveWatchScopesAction(form: FormData): Promise<void> {
-  await requireUser();
+  await requireWriter("saveWatchScopes", form);
   const project = await ownProject(String(form.get("projectId") ?? ""));
   const { SCOPES } = await import("@signalyst/shared");
   const { setWatchScopes } = await import("@/lib/page-watch");
@@ -833,7 +832,7 @@ export async function saveWatchScopesAction(form: FormData): Promise<void> {
 
 /** Competitors → Gap: five next steps against one competitor (one AI call). */
 export async function generateGapActionsAction(_: FormState, form: FormData): Promise<FormState> {
-  await requireUser();
+  await requireWriter("generateGapActions", form);
   const project = await ownProject(String(form.get("projectId") ?? ""));
   try {
     await (await import("@/lib/gap")).generateGapActions(
@@ -849,7 +848,7 @@ export async function generateGapActionsAction(_: FormState, form: FormData): Pr
 
 /** Discovery → AI answers: the questions to ask AI assistants (10–30). */
 export async function saveGeoPromptsAction(_: FormState, form: FormData): Promise<FormState> {
-  await requireUser();
+  await requireWriter("saveGeoPrompts", form);
   const project = await ownProject(String(form.get("projectId") ?? ""));
   const { saveGeoPrompts } = await import("@/lib/geo");
   const list = await saveGeoPrompts(project, String(form.get("prompts") ?? "").split("\n"));
@@ -859,7 +858,7 @@ export async function saveGeoPromptsAction(_: FormState, form: FormData): Promis
 
 /** Ask every connected AI assistant every question now. */
 export async function runGeoAction(form: FormData): Promise<void> {
-  await requireUser();
+  await requireWriter("runGeo", form);
   const project = await ownProject(String(form.get("projectId") ?? ""));
   await (await import("@/lib/geo")).startGeoRun(project);
   revalidatePath(`/p/${project.id}/discovery`);
@@ -867,7 +866,7 @@ export async function runGeoAction(form: FormData): Promise<void> {
 
 /** Alerts → Goals: one line per goal, "metric target week|month". */
 export async function saveGoalsAction(_: FormState, form: FormData): Promise<FormState> {
-  await requireUser();
+  await requireWriter("saveGoals", form);
   const project = await ownProject(String(form.get("projectId") ?? ""));
   const { isMetricKey } = await import("@signalyst/shared");
   const { saveGoals } = await import("@/lib/alerts");
@@ -884,7 +883,7 @@ export async function saveGoalsAction(_: FormState, form: FormData): Promise<For
 }
 
 export async function sendAlertsSlackAction(_: FormState, form: FormData): Promise<FormState> {
-  await requireUser();
+  await requireWriter("sendAlertsSlack", form);
   const project = await ownProject(String(form.get("projectId") ?? ""));
   try {
     const n = await (await import("@/lib/alerts")).sendNewAlertsToSlack(project);
@@ -896,32 +895,9 @@ export async function sendAlertsSlackAction(_: FormState, form: FormData): Promi
   }
 }
 
-/** Settings → This project: turn the read-only dashboard link on or off. */
-export async function toggleShareDashboardAction(form: FormData): Promise<void> {
-  await requireAdmin();
-  const project = await ownProject(String(form.get("projectId") ?? ""));
-  await (await import("@/lib/share")).toggleShareToken(project);
-  revalidatePath("/settings");
-}
-
-export async function saveReportScheduleAction(_: FormState, form: FormData): Promise<FormState> {
-  await requireAdmin();
-  const project = await ownProject(String(form.get("projectId") ?? ""));
-  const raw = String(form.get("every") ?? "off");
-  const every = raw === "week" || raw === "month" ? raw : "off";
-  await (await import("@/lib/share")).setReportSchedule(project, every);
-  revalidatePath("/settings");
-  return {
-    ok:
-      every === "off"
-        ? "Saved. No scheduled report."
-        : `Saved. The KPI report goes to Slack every ${every} while automatic refresh is on.`,
-  };
-}
-
 /** Funnels: save one (steps come as step0..step5 = "metric|key", "page|ga4|/path", "event|name"). */
 export async function saveFunnelAction(_: FormState, form: FormData): Promise<FormState> {
-  await requireUser();
+  await requireWriter("saveFunnel", form);
   const project = await ownProject(String(form.get("projectId") ?? ""));
   const { isMetricKey } = await import("@signalyst/shared");
   const { saveFunnel } = await import("@/lib/funnels");
@@ -946,7 +922,7 @@ export async function saveFunnelAction(_: FormState, form: FormData): Promise<Fo
 }
 
 export async function deleteFunnelAction(form: FormData): Promise<void> {
-  await requireUser();
+  await requireWriter("deleteFunnel", form);
   const project = await ownProject(String(form.get("projectId") ?? ""));
   await (await import("@/lib/funnels")).deleteFunnel(project, String(form.get("funnelId") ?? ""));
   revalidatePath(`/p/${project.id}/funnels`);
@@ -954,7 +930,7 @@ export async function deleteFunnelAction(form: FormData): Promise<void> {
 }
 
 export async function addFunnelTemplateAction(form: FormData): Promise<void> {
-  await requireUser();
+  await requireWriter("addFunnelTemplate", form);
   const project = await ownProject(String(form.get("projectId") ?? ""));
   const { TEMPLATES, saveFunnel } = await import("@/lib/funnels");
   const t = TEMPLATES[Number(form.get("template") ?? 0)];
@@ -973,7 +949,7 @@ export async function dismissInputsAction(form: FormData): Promise<void> {
 }
 
 export async function renameMcpTokenAction(form: FormData): Promise<void> {
-  const user = await requireUser();
+  const user = await requireWriter("renameMcpToken", form);
   const { renameToken } = await import("@signalyst/mcp");
   const admin = user.role !== "member";
   await renameToken(

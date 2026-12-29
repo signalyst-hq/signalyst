@@ -21,6 +21,9 @@ A private repo can build on Signalyst without forking it: add this repo as a git
 | `opportunitySteps` | An extra step in the Opportunities job; its result is saved under its id | `communityState(p).items[0].extras[<id>]` |
 | `todos` | Extra to-dos for a project | The to-do list and Overview |
 | `mcpOpportunities` | Extra items for the MCP `list_opportunities` tool | `/api/mcp` |
+| `aiEngines` | More assistants for AI answers | Discovery → AI answers |
+| `publicPages` | A page anyone with the token can open | `/s/<token>` |
+| `hooks.onAudit` | Every settings, source, member, token and project change | Your audit log |
 | `authProviders` | A sign-in option | Exposed through `authProviders()` |
 | `permissions` | Your rules for `can(user, action, resource)` | Every admin check |
 | `entitlements` | Your rules for `isEnabled(feature, workspaceId)` | Hides entries whose `feature` is off |
@@ -33,7 +36,7 @@ Two helpers decide access everywhere:
 
 ## Declared features and the locked screen
 
-The core declares places it has room for, with `declareFeature({ id, name, description, learnMoreUrl })` in `apps/web/lib/plugins/core.ts`: today `reach` and `backlinks` (Opportunities tabs) and `battlecards` (a Competitors tab). When no plugin lists the id in `provides`, the tab shows a short "in Enterprise" screen with **Learn more** (`SIGNALYST_ENTERPRISE_URL`). A plugin that provides it registers the tab under the same id (`opportunityTabs` id `reach` or `links`, `competitorTabs` id `battlecards`).
+The core declares places it has room for, with `declareFeature({ id, name, description, learnMoreUrl })` in `apps/web/lib/plugins/core.ts`: today `reach` and `backlinks` (Opportunities tabs), `battlecards` (a Competitors tab), `ai-engines` (AI answers), and Settings sections `share-links`, `scheduled-reports`, `sso`, `audit-log` and `roles` (declared with `settingsTab`, shown locked until provided). Actions that change something call `requireWriter()`, which asks `can(user, "write")`, so a plugin's role rules (a Viewer role) apply everywhere. When no plugin lists the id in `provides`, the tab shows a short "in Enterprise" screen with **Learn more** (`SIGNALYST_ENTERPRISE_URL`). A plugin that provides it registers the tab under the same id (`opportunityTabs` id `reach` or `links`, `competitorTabs` id `battlecards`).
 
 ## The plugin SDK
 

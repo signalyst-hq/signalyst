@@ -115,10 +115,23 @@ export async function requireUser(): Promise<Viewer> {
   return user;
 }
 
-export async function requireAdmin(): Promise<Viewer> {
+export async function requireAdmin(action?: string, form?: FormData): Promise<Viewer> {
   const user = await requireUser();
   const { can } = await import("@/lib/plugins");
   if (!can(user, "manage")) throw new Error("Only owners and admins can do this.");
+  if (action) await (await import("@/lib/audit")).audit(user, action, form);
+  return user;
+}
+
+/**
+ * For actions that change something. Members can (default rules); a plugin's
+ * role rules can say no (Enterprise Viewer role). Logged for the audit log.
+ */
+export async function requireWriter(action: string, form?: FormData): Promise<Viewer> {
+  const user = await requireUser();
+  const { can } = await import("@/lib/plugins");
+  if (!can(user, "write")) throw new Error("You have view-only access.");
+  await (await import("@/lib/audit")).audit(user, action, form);
   return user;
 }
 

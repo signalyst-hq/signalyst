@@ -209,7 +209,7 @@ Keys never travel over MCP: `add_source` doesn't accept them and says so if you 
 
 ## Enterprise
 
-Signalyst is open core. Everything above is open source under AGPL-3.0. A few features are in Signalyst Enterprise: Reach out and Backlinks under Opportunities, and Battlecards under Competitors. In the open-source app their tabs show what they do and a Learn more link. Enterprise adds them through the same plugin system anyone can use (see [docs/PLUGINS.md](docs/PLUGINS.md)), on top of this repo, with no fork.
+Signalyst is open core. Everything above is open source under AGPL-3.0. A few features are in Signalyst Enterprise: Reach out and Backlinks under Opportunities, Battlecards under Competitors, more AI assistants in AI answers (Perplexity, ChatGPT, Gemini, Google AI Overviews; the AI you connect stays free), read-only dashboard links and scheduled Slack reports, and team features (single sign-on, a Viewer role, an audit log). In the open-source app each one shows what it does and a Learn more link. Enterprise adds them through the same plugin system anyone can use (see [docs/PLUGINS.md](docs/PLUGINS.md)), on top of this repo, with no fork.
 
 ## How it's built
 

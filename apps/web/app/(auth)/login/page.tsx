@@ -15,7 +15,9 @@ export default async function LoginPage({
 }) {
   if (await currentUser()) redirect("/app");
   if ((await countUsers(db())) === 0) redirect("/signup");
-  const { next } = await searchParams;
+  const { next, error } = (await searchParams) as { next?: string; error?: string };
+  // Sign-in options from plugins (Enterprise: single sign-on).
+  const providers = (await import("@/lib/plugins")).authProviders();
   return (
     <>
       <h1 className="mb-1 text-center text-2xl font-semibold tracking-tight">Welcome back</h1>
@@ -23,6 +25,15 @@ export default async function LoginPage({
         Log in to see how your startup is doing.
       </p>
       <div className="card p-6">
+        {error && <p className="mb-4 text-sm text-bad">{error.slice(0, 160)}</p>}
+        {providers.map((p) => (
+          <a key={p.id} href={p.startUrl} className="btn btn-secondary mb-3 w-full justify-center">
+            {p.name}
+          </a>
+        ))}
+        {providers.length > 0 && (
+          <p className="mb-3 text-center text-xs text-text-2">or with email and password</p>
+        )}
         <LoginForm next={next} />
         <SkipLogin />
       </div>

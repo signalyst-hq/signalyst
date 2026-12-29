@@ -17,17 +17,15 @@ import {
   removeGoogleClientAction,
   removeMemberAction,
   revokeInviteAction,
-  toggleShareDashboardAction,
 } from "@/app/actions";
 import { AiConnect } from "@/components/ai-connect";
 import { AppearanceForm } from "@/components/appearance-form";
 import { AutoRefreshForm } from "@/components/auto-refresh-form";
 import { SlackWebhookForm } from "@/components/brief-forms";
-import { CopyText } from "@/components/copy-text";
 import { GoogleClientForm } from "@/components/google-forms";
+import { LockedInline } from "@/components/locked-inline";
 import { McpTokenForm, TokenRow } from "@/components/mcp-token-form";
 import { ProjectInputsForm } from "@/components/project-inputs-form";
-import { ReportScheduleForm } from "@/components/report-schedule-form";
 import { InviteForm, ProjectSettingsForm, WorkspaceForm } from "@/components/settings-forms";
 import { PageHeader } from "@/components/ui";
 import { aiChoices } from "@/lib/ai/engine";
@@ -37,10 +35,9 @@ import { slackWebhook } from "@/lib/decisions";
 import { shortDate } from "@/lib/format";
 import { googleClient, googleGrant } from "@/lib/google";
 import { DEFAULT_GOOGLE_CLIENT } from "@/lib/google-default";
-import { settingsSections, settingsTabs } from "@/lib/plugins";
+import { lockedSettings, settingsSections, settingsTabs } from "@/lib/plugins";
 import { INPUT_FIELDS, projectInputs } from "@/lib/project-inputs";
 import { appearance, currentProject, db, projectsList } from "@/lib/server";
-import { reportSchedule, shareToken } from "@/lib/share";
 
 /** Two levels: settings for the project you're on, then organization-wide ones (from the plugin registry). */
 const BUILT_IN = new Set([
@@ -170,42 +167,6 @@ export default async function SettingsPage({
               <SlackWebhookForm projectId={project.id} hasUrl={!!(await slackWebhook(project))} />
             </Section>
             <Section
-              title="Read-only dashboard link"
-              description="Anyone with the link sees this project's KPI snapshot (last 7 or 30 days vs before) and top channels, nothing else. Turn it off to revoke the link."
-            >
-              {
-                await (async () => {
-                  const t = await shareToken(project);
-                  return (
-                    <div className="flex flex-wrap items-center gap-2">
-                      <form action={toggleShareDashboardAction}>
-                        <input type="hidden" name="projectId" value={project.id} />
-                        <button
-                          type="submit"
-                          className="btn btn-secondary btn-sm"
-                          disabled={!admin}
-                        >
-                          {t ? "Turn off link" : "Create link"}
-                        </button>
-                      </form>
-                      {t && (
-                        <>
-                          <code className="rounded bg-muted px-2 py-1 text-xs">{`${origin}/s/${t}`}</code>
-                          <CopyText text={`${origin}/s/${t}`} label="Copy" />
-                        </>
-                      )}
-                    </div>
-                  );
-                })()
-              }
-            </Section>
-            <Section
-              title="Scheduled report"
-              description="Post the KPI report to this project's Slack channel every week or month. Runs with automatic refresh, so it stays off while refresh is off."
-            >
-              <ReportScheduleForm projectId={project.id} value={await reportSchedule(project)} />
-            </Section>
-            <Section
               title="Sources"
               description="The tools this project pulls numbers from, and their sync status."
             >
@@ -271,6 +232,11 @@ export default async function SettingsPage({
       {settingsSections(tab, user.workspaceId).map((x) => (
         <Section key={x.id} title={x.title} description={x.description}>
           {x.render({ user, project: project ?? undefined }) as React.ReactNode}
+        </Section>
+      ))}
+      {lockedSettings(tab).map((f) => (
+        <Section key={f.id} title={f.name} description={f.description}>
+          <LockedInline feature={f} />
         </Section>
       ))}
       {!BUILT_IN.has(tab) && settingsSections(tab, user.workspaceId).length === 0 && (

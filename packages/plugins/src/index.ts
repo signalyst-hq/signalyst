@@ -100,6 +100,40 @@ export interface FeatureDecl {
   description: string;
   /** Where to read more or get it. */
   learnMoreUrl?: string;
+  /** Show a locked section on this Settings tab ("project", "general"…) until provided. */
+  settingsTab?: string;
+}
+
+/** An extra AI assistant for the AI answers tracker. */
+export interface AiEngine {
+  id: string;
+  name: string;
+  /** False when its key isn't set: listed, then skipped. */
+  ready: () => boolean;
+  /** Env var to set, shown when not ready. */
+  keyName?: string;
+  ask: (question: string, workspaceId: string) => Promise<{ text: string; sources: string[] }>;
+}
+
+/** A public page at /s/<token> (no sign-in), e.g. read-only dashboards. */
+export interface PublicPage {
+  id: string;
+  /** Returns null when the token isn't theirs, so the next plugin can try. */
+  render: (
+    token: string,
+    searchParams: Record<string, string | undefined>,
+  ) => Promise<unknown | null>;
+}
+
+/** Something a person did, for the audit log. */
+export interface AuditEvent {
+  at: string;
+  workspaceId: string;
+  userId: string;
+  userEmail?: string;
+  action: string;
+  target?: string;
+  detail?: string;
 }
 
 /** Context the Opportunities job hands to plugin steps. */
@@ -188,6 +222,8 @@ export interface Plugin {
   /** Feature ids from the core's declarations this plugin provides (unlocks). */
   provides?: string[];
   competitorTabs?: CompetitorTab[];
+  aiEngines?: AiEngine[];
+  publicPages?: PublicPage[];
   opportunitySteps?: OpportunityStep[];
   /** Extra to-dos for a project. */
   todos?: (project: ProjectRef & { currency: string }) => Promise<TodoItem[]>;
@@ -214,6 +250,8 @@ export interface Plugin {
   hooks?: {
     onProjectCreate?: (project: ProjectRef) => Promise<void> | void;
     onSignup?: (user: Viewer) => Promise<void> | void;
+    /** Called after settings, sources, members, tokens and projects change. */
+    onAudit?: (event: AuditEvent) => Promise<void> | void;
   };
 }
 
@@ -329,6 +367,11 @@ export const competitorTabs = (ws: string) =>
     ws,
   );
 export const opportunitySteps = () => plugins().flatMap((p) => p.opportunitySteps ?? []);
+export const aiEngines = () => plugins().flatMap((p) => p.aiEngines ?? []);
+export const publicPages = () => plugins().flatMap((p) => p.publicPages ?? []);
+/** Declared features shown as locked sections on a Settings tab. */
+export const lockedSettings = (tab: string) =>
+  [...decls.values()].filter((f) => f.settingsTab === tab && !isProvided(f.id));
 export const todoProviders = () => plugins().flatMap((p) => (p.todos ? [p.todos] : []));
 export const mcpOpportunityProviders = () =>
   plugins().flatMap((p) => (p.mcpOpportunities ? [p.mcpOpportunities] : []));

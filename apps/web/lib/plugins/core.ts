@@ -33,6 +33,52 @@ declareFeature({
  * Pages for these paths live in app/(app)/p/[id]/…; a plugin's pages live under
  * /p/<id>/x/<slug> (see docs/PLUGINS.md).
  */
+declareFeature({
+  id: "ai-engines",
+  name: "More AI assistants",
+  description:
+    "Ask Perplexity, ChatGPT, Gemini and Google AI Overviews too, next to the AI you connected, and compare share of voice across them.",
+  learnMoreUrl: ENTERPRISE_URL,
+});
+declareFeature({
+  id: "share-links",
+  name: "Read-only dashboard link",
+  description:
+    "A link anyone can open to see this project's key numbers vs the period before, nothing else. Revoke it any time.",
+  learnMoreUrl: ENTERPRISE_URL,
+  settingsTab: "project",
+});
+declareFeature({
+  id: "scheduled-reports",
+  name: "Scheduled report",
+  description: "The KPI report posted to your Slack channel every week or month.",
+  learnMoreUrl: ENTERPRISE_URL,
+  settingsTab: "project",
+});
+declareFeature({
+  id: "sso",
+  name: "Single sign-on",
+  description:
+    "People sign in with their company Google account; anyone from your allowed domains joins the workspace automatically.",
+  learnMoreUrl: ENTERPRISE_URL,
+  settingsTab: "general",
+});
+declareFeature({
+  id: "audit-log",
+  name: "Audit log",
+  description: "Who changed what and when: sources, members, tokens, settings and projects.",
+  learnMoreUrl: ENTERPRISE_URL,
+  settingsTab: "general",
+});
+declareFeature({
+  id: "roles",
+  name: "Member roles",
+  description:
+    "Give teammates a Viewer role: they see every page but can't change sources, settings or opportunities.",
+  learnMoreUrl: ENTERPRISE_URL,
+  settingsTab: "members",
+});
+
 registerPlugin({
   id: "core",
   name: "Signalyst core",
