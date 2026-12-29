@@ -102,16 +102,25 @@ export async function composeBrief(p: P, days = 7) {
     eventLabels(p),
     allGapActions(p),
   ]);
-  return {
-    from,
-    to,
-    ...briefMarkdown(
-      p.name,
-      feed,
-      labels,
-      gaps.map((g) => ({ competitor: g.competitor, ...g.a })),
-    ),
-  };
+  const b = briefMarkdown(
+    p.name,
+    feed,
+    labels,
+    gaps.map((g) => ({ competitor: g.competitor, ...g.a })),
+  );
+  // Funnels: first-to-last conversion this week vs last week.
+  const { funnels, runFunnel } = await import("@/lib/funnels");
+  const { overallConversion } = await import("@signalyst/shared");
+  const { period } = await import("@/lib/data");
+  const fl: string[] = [];
+  for (const f of await funnels(p)) {
+    const o = overallConversion((await runFunnel(p.id, f, period("7d"))).rows);
+    if (o.now == null) continue;
+    const pc = (x: number | null) => (x == null ? "—" : `${(x * 100).toFixed(1)}%`);
+    fl.push(`- **${f.name}**: ${pc(o.now)} end to end (was ${pc(o.before)})`);
+  }
+  const content = fl.length ? `${b.content}\n\n### Funnels\n\n${fl.join("\n")}` : b.content;
+  return { from, to, ...b, content };
 }
 
 export async function saveBrief(p: P) {

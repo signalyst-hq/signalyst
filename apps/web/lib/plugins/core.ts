@@ -40,6 +40,13 @@ registerPlugin({
       dataPage: true,
     },
     {
+      path: "/funnels",
+      label: "Funnels",
+      icon: "Filter",
+      group: "keep",
+      dataPage: true,
+    },
+    {
       path: "/features",
       label: "Features",
       icon: "Boxes",

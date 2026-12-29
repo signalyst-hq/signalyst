@@ -918,3 +918,48 @@ export async function saveReportScheduleAction(_: FormState, form: FormData): Pr
         : `Saved. The KPI report goes to Slack every ${every} while automatic refresh is on.`,
   };
 }
+
+/** Funnels: save one (steps come as step0..step5 = "metric|key", "page|ga4|/path", "event|name"). */
+export async function saveFunnelAction(_: FormState, form: FormData): Promise<FormState> {
+  await requireUser();
+  const project = await ownProject(String(form.get("projectId") ?? ""));
+  const { isMetricKey } = await import("@signalyst/shared");
+  const { saveFunnel } = await import("@/lib/funnels");
+  type Step = Parameters<typeof saveFunnel>[1]["steps"][number];
+  const steps: Step[] = [];
+  for (let i = 0; i < 6; i++) {
+    const raw = String(form.get(`step${i}`) ?? "");
+    const [type, a, ...rest] = raw.split("|");
+    if (type === "metric" && a && isMetricKey(a)) steps.push({ type: "metric", metric: a });
+    else if (type === "page" && (a === "ga4" || a === "cloudflare") && rest.length)
+      steps.push({ type: "page", source: a, path: rest.join("|") });
+    else if (type === "event" && a) steps.push({ type: "event", name: [a, ...rest].join("|") });
+  }
+  if (steps.length < 2) return { error: "Pick at least two steps." };
+  const f = await saveFunnel(project, {
+    id: String(form.get("funnelId") ?? "") || undefined,
+    name: String(form.get("name") ?? "").trim() || "Funnel",
+    steps,
+  });
+  revalidatePath(`/p/${project.id}/funnels`);
+  redirect(`/p/${project.id}/funnels?f=${f.id}`);
+}
+
+export async function deleteFunnelAction(form: FormData): Promise<void> {
+  await requireUser();
+  const project = await ownProject(String(form.get("projectId") ?? ""));
+  await (await import("@/lib/funnels")).deleteFunnel(project, String(form.get("funnelId") ?? ""));
+  revalidatePath(`/p/${project.id}/funnels`);
+  redirect(`/p/${project.id}/funnels`);
+}
+
+export async function addFunnelTemplateAction(form: FormData): Promise<void> {
+  await requireUser();
+  const project = await ownProject(String(form.get("projectId") ?? ""));
+  const { TEMPLATES, saveFunnel } = await import("@/lib/funnels");
+  const t = TEMPLATES[Number(form.get("template") ?? 0)];
+  if (!t) return;
+  const f = await saveFunnel(project, t);
+  revalidatePath(`/p/${project.id}/funnels`);
+  redirect(`/p/${project.id}/funnels?f=${f.id}`);
+}

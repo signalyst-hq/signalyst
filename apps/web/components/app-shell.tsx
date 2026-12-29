@@ -9,6 +9,7 @@ import {
   ChevronsUpDown,
   DollarSign,
   FileText,
+  Filter,
   FlaskConical,
   Globe,
   LayoutDashboard,
@@ -98,6 +99,7 @@ const ICONS: Record<string, LucideIcon> = {
   Newspaper,
   Shield,
   FileText,
+  Filter,
   BarChart3,
   Puzzle,
 };

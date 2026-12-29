@@ -274,6 +274,30 @@ export async function buildAlerts(p: P): Promise<Alert[]> {
     if (causes.length) a.cause = causes.join(" ");
   }
 
+  // Funnels: steps whose conversion fell vs the week before.
+  {
+    const { funnels, runFunnel } = await import("@/lib/funnels");
+    const { funnelDrops } = await import("@signalyst/shared");
+    const { period } = await import("@/lib/data");
+    for (const f of await funnels(p)) {
+      const { rows } = await runFunnel(p.id, f, period("7d"));
+      for (const r of funnelDrops(rows)) {
+        const i = rows.indexOf(r);
+        out.push({
+          id: `funnel:${f.id}:${i}:${to}`,
+          area: "product",
+          severity: "high",
+          title: `${f.name}: ${rows[i - 1]?.label} → ${r.label} conversion fell`,
+          detail: `${((r.conversion ?? 0) * 100).toFixed(1)}% this week vs ${((r.previousConversion ?? 0) * 100).toFixed(1)}% the week before (${r.change} pts).`,
+          cause:
+            r.previous > r.count && (rows[i - 1]?.count ?? 0) >= (rows[i - 1]?.previous ?? 0)
+              ? `Same or more people reached "${rows[i - 1]?.label}" but fewer went on: look at that step's page or flow.`
+              : `Fewer people reached "${rows[i - 1]?.label}" too.`,
+        });
+      }
+    }
+  }
+
   // Goals and pace.
   for (const g of await goals(p)) {
     const source = sources.get(g.metric);
