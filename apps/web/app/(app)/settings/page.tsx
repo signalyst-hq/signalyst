@@ -5,8 +5,10 @@ import {
   listMembers,
   pendingInvites,
 } from "@signalyst/db";
+import { listTokens } from "@signalyst/mcp";
 import { ACCENT_IDS, ACCENTS, STYLE_IDS, STYLES } from "@signalyst/shared";
 import { Plus, Trash2 } from "lucide-react";
+import { headers } from "next/headers";
 import Link from "next/link";
 import {
   deleteProjectAction,
@@ -15,11 +17,13 @@ import {
   removeGoogleClientAction,
   removeMemberAction,
   revokeInviteAction,
+  revokeMcpTokenAction,
 } from "@/app/actions";
 import { AiConnect } from "@/components/ai-connect";
 import { AppearanceForm } from "@/components/appearance-form";
 import { AutoRefreshForm } from "@/components/auto-refresh-form";
 import { GoogleClientForm } from "@/components/google-forms";
+import { McpTokenForm } from "@/components/mcp-token-form";
 import { InviteForm, ProjectSettingsForm, WorkspaceForm } from "@/components/settings-forms";
 import { PageHeader } from "@/components/ui";
 import { aiChoices } from "@/lib/ai/engine";
@@ -75,6 +79,11 @@ export default async function SettingsPage({
     lastAutoRefresh(user.workspaceId),
   ]);
   const project = await currentProject(projectParam);
+  const tokens = (await listTokens(db(), user.workspaceId)).filter(
+    (t) => admin || t.userId === user.id,
+  );
+  const h = await headers();
+  const origin = `${h.get("x-forwarded-proto") ?? "http"}://${h.get("host") ?? "127.0.0.1:4500"}`;
   const [ownRefresh, lastProjectRefresh] = project
     ? await Promise.all([projectRefresh(project), lastAutoRefresh(user.workspaceId, project.id)])
     : ["inherit" as const, null];
@@ -159,6 +168,37 @@ export default async function SettingsPage({
             description={`For every project that doesn't set its own. Pulls fresh numbers from every tool and re-runs the weekly AI checks (competitors, mentions, features, opportunities). AI checks spend AI credits, so this is off by default. Sync everything and Sync now always work.${lastRefresh ? ` Last automatic refresh: ${new Date(lastRefresh).toLocaleString()}.` : ""}`}
           >
             <AutoRefreshForm value={refreshEvery} options={REFRESH_OPTIONS} disabled={!admin} />
+          </Section>
+          <Section
+            title="API tokens"
+            description="Personal tokens for the Signalyst MCP server, so Claude Code or Claude Desktop can read your projects, numbers and opportunities and mark opportunities done. A token acts as you. It is shown once; Signalyst keeps only a hash."
+          >
+            <div className="flex flex-col gap-4">
+              {tokens.length > 0 && (
+                <ul className="divide-y divide-border rounded-lg border border-border">
+                  {tokens.map((t) => (
+                    <li key={t.id} className="flex items-center gap-3 px-3 py-2 text-sm">
+                      <div className="min-w-0 flex-1">
+                        <div className="font-medium">{t.name}</div>
+                        <div className="text-xs text-text-2">
+                          {t.hint}… · made {shortDate(t.createdAt.slice(0, 10))}
+                          {t.lastUsedAt
+                            ? ` · last used ${shortDate(t.lastUsedAt.slice(0, 10))}`
+                            : " · never used"}
+                        </div>
+                      </div>
+                      <form action={revokeMcpTokenAction}>
+                        <input type="hidden" name="id" value={t.id} />
+                        <button type="submit" className="btn btn-secondary btn-sm">
+                          Revoke
+                        </button>
+                      </form>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              <McpTokenForm origin={origin} />
+            </div>
           </Section>
         </>
       )}

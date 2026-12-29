@@ -50,7 +50,7 @@ export async function setProjectRefresh(
   p: { id: string; workspaceId: string },
   every: ProjectRefresh,
 ) {
-  await setSetting(db(), p.workspaceId, `${KEY}:${p.id}`, every === "inherit" ? null : { every });
+  await setSetting(db(), p.workspaceId, `${KEY}:${p.id}`, { every });
 }
 
 /** What actually applies to a project: its override, else the workspace default. */

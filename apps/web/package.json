@@ -15,6 +15,7 @@
     "@signalyst/connectors": "workspace:*",
     "@signalyst/db": "workspace:*",
     "@signalyst/jobs": "workspace:*",
+    "@signalyst/mcp": "workspace:*",
     "@signalyst/shared": "workspace:*",
     "lucide-react": "^1.92.0",
     "next": "^16.5.2",

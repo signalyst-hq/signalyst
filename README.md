@@ -159,6 +159,49 @@ Settings live in `.env` (see `.env.example`). By default Signalyst only listens 
 
 If you were searching for Databox open source, an open-source Geckoboard or Klipfolio, or a free self-hosted take on Baremetrics, ChartMogul or the competitor side of Semrush, Signalyst is meant for you.
 
+## Use it from Claude (MCP)
+
+Signalyst is also an MCP server, so Claude Code or Claude Desktop can read a project's numbers and opportunities and work on them directly.
+
+1. In Signalyst, open **Settings → Organization → API tokens** and create a token. It's shown once; Signalyst keeps only a hash. The token acts as you.
+2. Add the server.
+
+Claude Code (talks to the running app over HTTP):
+
+```bash
+claude mcp add --transport http signalyst http://127.0.0.1:4500/api/mcp \
+  --header "Authorization: Bearer sgl_your_token"
+```
+
+Claude Desktop (starts a small local bridge; add this to `claude_desktop_config.json`):
+
+```json
+{
+  "mcpServers": {
+    "signalyst": {
+      "command": "node",
+      "args": ["/path/to/signalyst/packages/mcp/bin/signalyst-mcp.mjs"],
+      "env": { "SIGNALYST_TOKEN": "sgl_your_token", "SIGNALYST_URL": "http://127.0.0.1:4500" }
+    }
+  }
+}
+```
+
+Signalyst has to be running for either one. The tools:
+
+| Tool | What it returns |
+| --- | --- |
+| `list_projects` | Projects with their website and connected tools |
+| `get_project_overview` | Key numbers for a date range next to the period before, plus each tool's sync status |
+| `get_traffic` | Channels, landing pages, countries, devices, referrers and top pages |
+| `get_search_console` | Clicks, impressions, position, top queries and pages |
+| `list_opportunities` | Every opportunity with its drafts and details, filtered by tab (including Reach out), status, platform and effort |
+| `update_opportunity_status` | Marks one done, skipped or back to todo, with a note. The only tool that writes |
+| `list_competitors` | Competitors and their latest changes |
+| `get_pending_inputs` | The Overview questions: what's answered and what's missing |
+
+Nothing over MCP starts a sync or an AI check.
+
 ## How it's built
 
 A pnpm and Turborepo monorepo:

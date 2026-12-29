@@ -1,0 +1,28 @@
+{
+  "name": "@signalyst/mcp",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "AGPL-3.0-only",
+  "description": "Signalyst as an MCP server: read a project's numbers and opportunities from Claude Code or Claude Desktop.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "bin": {
+    "signalyst-mcp": "./bin/signalyst-mcp.mjs"
+  },
+  "scripts": {
+    "typecheck": "tsc -p .",
+    "test": "vitest run --passWithNoTests"
+  },
+  "dependencies": {
+    "@signalyst/db": "workspace:*",
+    "@signalyst/shared": "workspace:*",
+    "drizzle-orm": "^0.45.4"
+  },
+  "devDependencies": {
+    "@types/better-sqlite3": "^7.6.13",
+    "@types/node": "^24.0.0",
+    "better-sqlite3": "^13.2.0"
+  }
+}

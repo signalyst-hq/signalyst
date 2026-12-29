@@ -698,14 +698,13 @@ export async function saveProjectInputsAction(_: FormState, form: FormData): Pro
 /** Settings: how often Signalyst refreshes on its own. Workspace default (off) or a project override. */
 export async function saveAutoRefreshAction(_: FormState, form: FormData): Promise<FormState> {
   const user = await requireAdmin();
-  const { REFRESH_OPTIONS, setAutoRefresh, setProjectRefresh } = await import(
-    "@/lib/auto-refresh"
-  );
+  const { REFRESH_OPTIONS, setAutoRefresh, setProjectRefresh } = await import("@/lib/auto-refresh");
   const raw = String(form.get("every") ?? "");
   const projectId = String(form.get("projectId") ?? "");
   if (projectId) {
     const project = await ownProject(projectId);
-    const every = raw === "inherit" ? "inherit" : REFRESH_OPTIONS.find((o) => o.value === raw)?.value;
+    const every =
+      raw === "inherit" ? "inherit" : REFRESH_OPTIONS.find((o) => o.value === raw)?.value;
     if (!every) return { error: "Pick how often." };
     await setProjectRefresh(project, every);
     revalidatePath("/", "layout");
@@ -728,4 +727,27 @@ export async function saveAutoRefreshAction(_: FormState, form: FormData): Promi
         ? "Saved. Projects that follow the default only refresh when you click."
         : "Saved. Projects that follow the default refresh within 15 minutes.",
   };
+}
+
+/** Settings → Organization → API tokens: a personal token for the MCP server, shown once. */
+export async function createMcpTokenAction(_: FormState, form: FormData): Promise<FormState> {
+  const user = await requireUser();
+  const { createToken } = await import("@signalyst/mcp");
+  const name = String(form.get("name") ?? "").trim() || "Claude";
+  const { token } = await createToken(db(), user.workspaceId, user.id, name);
+  revalidatePath("/settings");
+  return { ok: "Copy it now: Signalyst only keeps a hash and can't show it again.", link: token };
+}
+
+export async function revokeMcpTokenAction(form: FormData): Promise<void> {
+  const user = await requireUser();
+  const { revokeToken } = await import("@signalyst/mcp");
+  const admin = user.role !== "member";
+  await revokeToken(
+    db(),
+    user.workspaceId,
+    String(form.get("id") ?? ""),
+    admin ? undefined : user.id,
+  );
+  revalidatePath("/settings");
 }

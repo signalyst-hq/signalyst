@@ -12,6 +12,8 @@ const PUBLIC = [
   /^\/forgot-password$/,
   /^\/reset-password$/,
   /^\/invite\/[^/]+$/,
+  // Token-authenticated (Bearer), checked in the route itself.
+  /^\/api\/mcp$/,
 ];
 
 const DEMO = process.env.SIGNALYST_DEMO === "1" || process.env.DEMO_MODE === "true";

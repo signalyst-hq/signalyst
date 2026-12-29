@@ -193,6 +193,9 @@ importers:
       '@signalyst/jobs':
         specifier: workspace:*
         version: link:../../packages/jobs
+      '@signalyst/mcp':
+        specifier: workspace:*
+        version: link:../../packages/mcp
       '@signalyst/shared':
         specifier: workspace:*
         version: link:../../packages/shared
@@ -289,6 +292,28 @@ importers:
       '@types/node':
         specifier: ^24.0.0
         version: 24.19.5
+
+  packages/mcp:
+    dependencies:
+      '@signalyst/db':
+        specifier: workspace:*
+        version: link:../db
+      '@signalyst/shared':
+        specifier: workspace:*
+        version: link:../shared
+      drizzle-orm:
+        specifier: ^0.45.4
+        version: 0.45.4(@opentelemetry/api@1.10.0)(@types/better-sqlite3@7.6.13)(better-sqlite3@13.2.0)
+    devDependencies:
+      '@types/better-sqlite3':
+        specifier: ^7.6.13
+        version: 7.6.13
+      '@types/node':
+        specifier: ^24.0.0
+        version: 24.19.5
+      better-sqlite3:
+        specifier: ^13.2.0
+        version: 13.2.0
 
   packages/shared:
     dependencies:
