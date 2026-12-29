@@ -556,6 +556,14 @@ export function ReachCard({ x, projectId }: { x: ReachItem; projectId: string })
       </div>
       <p className="text-sm text-text-2">{x.why}</p>
       <When when={x.when} />
+      <a
+        href={`/report?url=${encodeURIComponent(x.url)}`}
+        target="_blank"
+        rel="noreferrer"
+        className="inline-flex items-center gap-1 text-xs font-medium text-brand hover:underline"
+      >
+        Generate a free competitor report for this product <ExternalLink size={10} />
+      </a>
       <details className="rounded-lg border border-border bg-muted px-3 py-2">
         <summary className="cursor-pointer text-xs font-medium text-text-2">
           Draft (make it yours before sending)

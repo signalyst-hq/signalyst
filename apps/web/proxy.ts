@@ -14,6 +14,9 @@ const PUBLIC = [
   /^\/invite\/[^/]+$/,
   // Token-authenticated (Bearer), checked in the route itself.
   /^\/api\/mcp$/,
+  // The free competitor report and its share links.
+  /^\/report$/,
+  /^\/r\/[A-Za-z0-9_-]+$/,
 ];
 
 const DEMO = process.env.SIGNALYST_DEMO === "1" || process.env.DEMO_MODE === "true";
