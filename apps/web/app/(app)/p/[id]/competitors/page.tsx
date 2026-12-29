@@ -1,7 +1,8 @@
 import { listCompetitors } from "@signalyst/db";
+import { SCOPES } from "@signalyst/shared";
 import { Plus } from "lucide-react";
 import Link from "next/link";
-import { labelChangesAction } from "@/app/actions";
+import { checkPagesAction, labelChangesAction, saveWatchScopesAction } from "@/app/actions";
 import { openActionCount, SectionActions } from "@/components/action-list";
 import { AutoRefresh } from "@/components/auto-refresh";
 import { AddCompetitorForm } from "@/components/competitor-form";
@@ -22,6 +23,7 @@ import { pickTab, Tabs } from "@/components/tabs";
 import { Lead } from "@/components/viz";
 import { eventLabels, labelsState } from "@/lib/decisions";
 import { ago } from "@/lib/format";
+import { pageWatchState, watchScopes, watchStats } from "@/lib/page-watch";
 import { sample } from "@/lib/sample";
 import { competitorSample } from "@/lib/sample-competitors";
 import { SECTION_BY_KEY } from "@/lib/sections";
@@ -178,6 +180,7 @@ export default async function CompetitorsPage({
       {tab === "changes" && (
         <>
           <LabelBar p={project} d={sp.d} />
+          <PageWatchCard p={project} />
           <section className="card px-5 py-5">
             <MonitoringFeed p={project} decision={sp.d} />
           </section>
@@ -243,5 +246,70 @@ async function LabelBar({
         </Link>
       </div>
     </section>
+  );
+}
+
+/** Page watch: per-competitor scopes, a manual check, and how much noise was dropped. */
+async function PageWatchCard({
+  p,
+}: {
+  p: { id: string; workspaceId: string; name: string; url: string | null; currency: string };
+}) {
+  const rivals = (await listCompetitors(db(), p.id)).slice(0, 8);
+  const [stats, state, scopes] = await Promise.all([
+    watchStats(p),
+    pageWatchState(p),
+    Promise.all(rivals.map((r) => watchScopes(p, r.id))),
+  ]);
+  const on = state?.status === "running";
+  return (
+    <details className="card px-4 py-3">
+      {on && <AutoRefresh every={5000} />}
+      <summary className="flex cursor-pointer flex-wrap items-center justify-between gap-2 text-sm">
+        <span>
+          <span className="font-medium">Page watch</span>{" "}
+          <span className="text-text-2">
+            {on
+              ? "Checking pages…"
+              : stats
+                ? `Last check ${ago(stats.at)}: ${stats.pages} pages, ${stats.kept} change${stats.kept === 1 ? "" : "s"} kept, ${stats.noise + stats.ignored} ignored as noise${stats.baselines ? `, ${stats.baselines} first snapshots` : ""}.`
+                : "Text-only diffs of competitors' pricing, product, home, changelog and careers pages. Dates, counters, cookie banners and footers never count."}
+          </span>
+        </span>
+        <form action={checkPagesAction}>
+          <input type="hidden" name="projectId" value={p.id} />
+          <button
+            type="submit"
+            className="btn btn-secondary btn-sm"
+            disabled={on}
+            title="Fetches the pages (free), then one AI call decides which real changes matter"
+          >
+            Check pages now
+          </button>
+        </form>
+      </summary>
+      <div className="mt-3 flex flex-col divide-y divide-border border-t border-border">
+        {rivals.map((r, i) => (
+          <form
+            key={r.id}
+            action={saveWatchScopesAction}
+            className="flex flex-wrap items-center gap-x-4 gap-y-1 py-2 text-sm"
+          >
+            <input type="hidden" name="projectId" value={p.id} />
+            <input type="hidden" name="competitorId" value={r.id} />
+            <span className="w-32 shrink-0 truncate font-medium">{r.name}</span>
+            {SCOPES.map((s) => (
+              <label key={s.id} className="inline-flex items-center gap-1.5 text-text-2">
+                <input type="checkbox" name={s.id} defaultChecked={scopes[i]?.[s.id]} />
+                {s.label}
+              </label>
+            ))}
+            <button type="submit" className="ml-auto text-xs text-brand hover:underline">
+              Save
+            </button>
+          </form>
+        ))}
+      </div>
+    </details>
   );
 }

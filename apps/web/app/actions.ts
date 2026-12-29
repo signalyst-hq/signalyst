@@ -798,3 +798,25 @@ export async function saveSlackWebhookAction(_: FormState, form: FormData): Prom
   revalidatePath("/settings");
   return { ok: url ? "Saved. Briefs can be sent to Slack." : "Removed." };
 }
+
+/** Competitors → Monitoring → Page watch: check pages now (text diffs + one AI call). */
+export async function checkPagesAction(form: FormData): Promise<void> {
+  await requireUser();
+  const project = await ownProject(String(form.get("projectId") ?? ""));
+  await (await import("@/lib/page-watch")).startPageWatch(project);
+  revalidatePath("/", "layout");
+}
+
+/** Which pages to watch for one competitor. */
+export async function saveWatchScopesAction(form: FormData): Promise<void> {
+  await requireUser();
+  const project = await ownProject(String(form.get("projectId") ?? ""));
+  const { SCOPES } = await import("@signalyst/shared");
+  const { setWatchScopes } = await import("@/lib/page-watch");
+  const scopes = Object.fromEntries(SCOPES.map((s) => [s.id, form.get(s.id) === "on"])) as Record<
+    (typeof SCOPES)[number]["id"],
+    boolean
+  >;
+  await setWatchScopes(project, String(form.get("competitorId") ?? ""), scopes);
+  revalidatePath("/", "layout");
+}
