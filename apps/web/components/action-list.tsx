@@ -24,7 +24,7 @@ import { type ActionItem, type ActionSource, inSources, projectActions } from "@
 
 export const SOURCES: { id: ActionSource; label: string; icon: LucideIcon }[] = [
   { id: "insights", label: "Insights", icon: Sparkles },
-  { id: "gtm", label: "GTM", icon: Rocket },
+  { id: "gtm", label: "Launch plan", icon: Rocket },
   { id: "product", label: "My product", icon: Package },
   { id: "website", label: "Site scan", icon: ScanSearch },
   { id: "mentions", label: "Mentions", icon: Megaphone },

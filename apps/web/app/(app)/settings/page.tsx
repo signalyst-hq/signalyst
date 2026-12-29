@@ -27,6 +27,7 @@ import { SlackWebhookForm } from "@/components/brief-forms";
 import { CopyText } from "@/components/copy-text";
 import { GoogleClientForm } from "@/components/google-forms";
 import { McpTokenForm } from "@/components/mcp-token-form";
+import { ProjectInputsForm } from "@/components/project-inputs-form";
 import { ReportScheduleForm } from "@/components/report-schedule-form";
 import { InviteForm, ProjectSettingsForm, WorkspaceForm } from "@/components/settings-forms";
 import { PageHeader } from "@/components/ui";
@@ -38,6 +39,7 @@ import { shortDate } from "@/lib/format";
 import { googleClient, googleGrant } from "@/lib/google";
 import { DEFAULT_GOOGLE_CLIENT } from "@/lib/google-default";
 import { settingsSections, settingsTabs } from "@/lib/plugins";
+import { INPUT_FIELDS, projectInputs } from "@/lib/project-inputs";
 import { appearance, currentProject, db, projectsList } from "@/lib/server";
 import { reportSchedule, shareToken } from "@/lib/share";
 
@@ -150,6 +152,16 @@ export default async function SettingsPage({
                   ...REFRESH_OPTIONS,
                 ]}
                 disabled={!admin}
+              />
+            </Section>
+            <Section
+              title="About this project"
+              description="Optional answers Opportunities can't read from data: launch date, users, revenue, goal, audience and channels."
+            >
+              <ProjectInputsForm
+                projectId={project.id}
+                fields={INPUT_FIELDS}
+                values={(await projectInputs(project)) as Record<string, string | undefined>}
               />
             </Section>
             <Section

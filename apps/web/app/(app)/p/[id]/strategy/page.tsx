@@ -26,7 +26,7 @@ export default async function StrategyPage({
   return (
     <div className="flex flex-col gap-5">
       <PageHeader
-        title="GTM"
+        title="Launch plan"
         description={`How ${project.name} launches and grows: the go-to-market plan, and what the product is and who it's for. Every task also shows up in Actions.`}
       />
       <Tabs

@@ -45,7 +45,7 @@ export default async function ActionsPage({
   return (
     <div className="flex flex-col gap-5">
       <PageHeader
-        title="Actions"
+        title="To-do list"
         description="Everything Signalyst suggests, from every page, in one list. The same job suggested on two pages shows once, and ticking it anywhere ticks it everywhere."
       />
 

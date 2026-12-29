@@ -40,8 +40,9 @@ registerPlugin({
     {
       path: "/x/battlecards",
       label: "Battlecards",
+      hint: "One page per competitor for sales calls",
       icon: "Shield",
-      group: "watch",
+      group: "more",
       feature: "battlecards",
     },
   ],

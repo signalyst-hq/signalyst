@@ -963,3 +963,11 @@ export async function addFunnelTemplateAction(form: FormData): Promise<void> {
   revalidatePath(`/p/${project.id}/funnels`);
   redirect(`/p/${project.id}/funnels?f=${f.id}`);
 }
+
+/** Overview: hide the optional project questions (they stay in Settings → This project). */
+export async function dismissInputsAction(form: FormData): Promise<void> {
+  await requireUser();
+  const project = await ownProject(String(form.get("projectId") ?? ""));
+  await setSetting(db(), project.workspaceId, `inputs_dismissed:${project.id}`, true);
+  revalidatePath(`/p/${project.id}`);
+}

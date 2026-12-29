@@ -9,7 +9,7 @@ import { type PageProps, projectPage } from "@/lib/page";
 import { sample } from "@/lib/sample";
 
 const REAL_TABS = [
-  { id: "today", label: "Today" },
+  { id: "today", label: "Key numbers" },
   { id: "insights", label: "Insights" },
   { id: "log", label: "Growth log" },
 ] as const;

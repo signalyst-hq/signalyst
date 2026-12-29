@@ -7,12 +7,14 @@
  * renders (React nodes in the web app), typed here as `unknown`.
  */
 
-export type NavGroup = "main" | "grow" | "keep" | "watch" | "data" | "hidden";
+export type NavGroup = "main" | "grow" | "keep" | "watch" | "plan" | "more" | "data" | "hidden";
 
 /** A sidebar entry. `path` is relative to /p/<project>; `icon` is a lucide icon name. */
 export interface NavEntry {
   path: string;
   label: string;
+  /** One line on what the page gives you (sidebar tooltip). */
+  hint?: string;
   icon: string;
   group: NavGroup;
   /** Any of these sources makes the page live; otherwise it is shown dimmed. */

@@ -26,7 +26,7 @@ async function KpiReport({ project, searchParams }: RenderCtx) {
   return (
     <div className="flex flex-col gap-5">
       <PageHeader
-        title="KPI report"
+        title="Reports"
         description="The numbers that matter this week or month next to the period before. Built from synced data with no AI call."
       />
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -146,9 +146,10 @@ registerPlugin({
   nav: [
     {
       path: "/x/kpi-report",
-      label: "KPI report",
+      label: "Reports",
+      hint: "This week or month vs the one before, ready to share",
       icon: "BarChart3",
-      group: "main",
+      group: "more",
       feature: "kpi-report",
     },
   ],

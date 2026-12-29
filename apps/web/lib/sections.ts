@@ -28,7 +28,7 @@ export const SECTIONS: SectionDef[] = [
       { id: "backlinks", label: "Backlinks", sampleBadge: "+26" },
       { id: "mentions", label: "Mentions", sampleBadge: "4 new" },
     ],
-    label: "Discovery",
+    label: "Traffic & search",
     group: "Grow",
     purpose:
       "How people find you anywhere on the internet: search, AI assistants, launches, mentions and links, and the visits they bring.",
@@ -91,7 +91,7 @@ export const SECTIONS: SectionDef[] = [
       { id: "errors", label: "Errors", sampleBadge: "1 new" },
       { id: "speed", label: "Speed" },
     ],
-    label: "Health",
+    label: "App errors",
     group: "Keep",
     purpose:
       "Whether your site, servers, email and payments work, and what each problem costs you in signups and money.",

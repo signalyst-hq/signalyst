@@ -18,6 +18,7 @@ import {
   LogOut,
   Megaphone,
   Menu,
+  MoreHorizontal,
   Newspaper,
   PanelLeftClose,
   PanelLeftOpen,
@@ -57,6 +58,7 @@ export interface ShellProject {
 }
 
 interface NavItem {
+  hint?: string;
   sampleOnly?: boolean;
   group?: NavData["group"];
   path: string;
@@ -73,7 +75,8 @@ export interface NavData {
   path: string;
   label: string;
   icon: string;
-  group: "main" | "grow" | "keep" | "watch" | "data" | "hidden";
+  group: "main" | "grow" | "keep" | "watch" | "plan" | "more" | "data" | "hidden";
+  hint?: string;
   needs?: string[];
   badge?: "unread";
   dataPage?: boolean;
@@ -191,7 +194,7 @@ function ProjectSwitcher({
       <div className="card absolute top-full left-0 z-40 mt-1 w-64 p-1">
         <div className="px-2 pt-1.5 pb-1 text-xs font-medium text-text-2">Projects</div>
         {projects.map((p) => (
-          <Link key={p.id} href={`/p/${p.id}`} className="nav-link">
+          <Link key={p.id} href={`/p/${p.id}/opportunities`} className="nav-link">
             <ProjectIcon p={p} size={24} />
             <span className="min-w-0 flex-1 truncate text-text">{p.name}</span>
             {p.id === current?.id && <Check size={14} />}
@@ -224,7 +227,9 @@ function NavLink({
   dim,
   unread,
   status,
+  connected,
 }: {
+  connected?: number;
   item: NavItem;
   base: string;
   active: boolean;
@@ -236,13 +241,21 @@ function NavLink({
   const Icon = item.icon;
   return (
     <Link
-      href={`${base}${item.path}`}
+      href={dim && !active && item.needs ? `${base}/sources/add` : `${base}${item.path}`}
       className={`nav-link relative ${collapsed ? "justify-center" : ""} ${dim && !active ? "opacity-55" : ""}`}
       aria-current={active ? "page" : undefined}
-      title={collapsed ? item.label : dim ? `${item.label} · not connected` : undefined}
+      title={`${item.label}${item.hint ? `: ${item.hint}` : ""}${dim ? " (not connected yet)" : ""}`}
     >
       <Icon size={17} strokeWidth={1.75} className="shrink-0" />
       {!collapsed && <span className="flex-1 truncate">{item.label}</span>}
+      {!collapsed && dim && !active && (
+        <span className="shrink-0 rounded border border-border px-1 text-[10px] text-text-2">
+          Connect
+        </span>
+      )}
+      {!collapsed && item.path === "/sources" && connected !== undefined && (
+        <span className="shrink-0 text-xs text-text-2">{connected} connected</span>
+      )}
       {status && (
         <span
           title={{ good: "Going well", warn: "Needs a look", bad: "Needs you now" }[status]}
@@ -310,6 +323,7 @@ function Sidebar({
             dim={Boolean(!current?.demo && item.needs && !item.needs.some((s) => sources.has(s)))}
             unread={current?.unread ?? 0}
             status={current?.status?.[item.path.slice(1)]}
+            connected={current?.demo ? undefined : current?.sources.length}
           />
         ))}
     </div>
@@ -345,10 +359,28 @@ function Sidebar({
           {current ? (
             <>
               {group(null, inGroup(nav, "main"))}
-              {group("Get found", inGroup(nav, "grow"))}
-              {group("Product", inGroup(nav, "keep"))}
-              {group("Competition", inGroup(nav, "watch"))}
-              {group("", inGroup(nav, "data"))}
+              {inGroup(nav, "grow").length > 0 && group("Grow", inGroup(nav, "grow"))}
+              {inGroup(nav, "keep").length > 0 && group("Product", inGroup(nav, "keep"))}
+              {inGroup(nav, "watch").length > 0 && group("Competition", inGroup(nav, "watch"))}
+              {inGroup(nav, "plan").length > 0 && group("Plan", inGroup(nav, "plan"))}
+              {(() => {
+                const more = inGroup(nav, "more");
+                if (!more.length) return null;
+                const inside = more.some(isActive);
+                return (
+                  <details className="mt-2" open={inside || undefined}>
+                    <summary
+                      className={`nav-link cursor-pointer list-none text-text-2 ${collapsed ? "justify-center" : ""}`}
+                      title="More: launch plan, features, app errors, revenue, alerts, to-do list, briefs and reports"
+                    >
+                      <MoreHorizontal size={17} strokeWidth={1.75} className="shrink-0" />
+                      {!collapsed && <span className="flex-1">More</span>}
+                    </summary>
+                    {group(null, more)}
+                  </details>
+                );
+              })()}
+              <div className="mt-auto pt-2">{group("", inGroup(nav, "data"))}</div>
             </>
           ) : (
             <p className="px-2 text-sm text-text-2">
