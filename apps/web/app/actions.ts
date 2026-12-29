@@ -854,3 +854,32 @@ export async function runGeoAction(form: FormData): Promise<void> {
   await (await import("@/lib/geo")).startGeoRun(project);
   revalidatePath(`/p/${project.id}/discovery`);
 }
+
+/** Alerts → Goals: one line per goal, "metric target week|month". */
+export async function saveGoalsAction(_: FormState, form: FormData): Promise<FormState> {
+  await requireUser();
+  const project = await ownProject(String(form.get("projectId") ?? ""));
+  const { isMetricKey } = await import("@signalyst/shared");
+  const { saveGoals } = await import("@/lib/alerts");
+  const list = [0, 1, 2, 3, 4]
+    .map((i) => ({
+      metric: String(form.get(`metric${i}`) ?? ""),
+      target: Number(form.get(`target${i}`) ?? 0),
+      period: form.get(`period${i}`) === "week" ? ("week" as const) : ("month" as const),
+    }))
+    .filter((g) => isMetricKey(g.metric) && g.target > 0) as Parameters<typeof saveGoals>[1];
+  await saveGoals(project, list);
+  revalidatePath(`/p/${project.id}/alerts`);
+  return { ok: `Saved ${list.length} goal${list.length === 1 ? "" : "s"}.` };
+}
+
+export async function sendAlertsSlackAction(_: FormState, form: FormData): Promise<FormState> {
+  await requireUser();
+  const project = await ownProject(String(form.get("projectId") ?? ""));
+  try {
+    const n = await (await import("@/lib/alerts")).sendNewAlertsToSlack(project);
+    return { ok: n ? `Sent ${n} new alert${n === 1 ? "" : "s"} to Slack.` : "Nothing new to send." };
+  } catch (err) {
+    return { error: err instanceof Error ? err.message : "Couldn't reach Slack." };
+  }
+}

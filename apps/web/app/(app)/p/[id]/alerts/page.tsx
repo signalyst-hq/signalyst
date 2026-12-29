@@ -3,6 +3,7 @@ import { isMetricKey, METRICS } from "@signalyst/shared";
 import { ArrowDownRight, ArrowUpRight, Lightbulb, Siren, ThumbsDown, ThumbsUp } from "lucide-react";
 import Link from "next/link";
 import { insightFeedbackAction } from "@/app/actions";
+import { AlertsBoard } from "@/components/alerts-board";
 import { ConfidenceBadge, PageHeader, SOURCE_NAMES } from "@/components/ui";
 import { shortDate } from "@/lib/format";
 import { db, projectOr404 } from "@/lib/server";
@@ -33,8 +34,9 @@ export default async function AlertsPage({
     <div>
       <PageHeader
         title="Alerts"
-        description="Every notable change Signalyst found, with how sure it is and what backs it up."
+        description="Sudden drops and spikes in search visibility, revenue and visitors, with a likely cause, plus your goals and the AI's weekly insights."
       />
+      <AlertsBoard p={project} />
       <div className="mb-4 inline-flex rounded-lg border border-border bg-muted p-0.5">
         {FILTERS.map((f) => (
           <Link

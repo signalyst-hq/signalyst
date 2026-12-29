@@ -74,7 +74,7 @@ registerPlugin({
     },
     { path: "/sources", label: "Sources", icon: "Plug", group: "data" },
     // Older pages, still reachable by link; not in the sidebar.
-    { path: "/alerts", label: "Alerts", icon: "Bell", group: "hidden" },
+    { path: "/alerts", label: "Alerts", icon: "Bell", group: "main" },
     { path: "/brief", label: "Weekly brief", icon: "Newspaper", group: "watch" },
   ],
   settingsTabs: [
