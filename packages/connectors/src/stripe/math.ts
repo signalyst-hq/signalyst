@@ -127,3 +127,54 @@ export function dailySubscriptionMetrics(
   }
   return out;
 }
+
+/**
+ * First-touch channel for a paying customer, from UTM-style metadata your app
+ * saved on the Stripe customer or payment (utm_source, utm_medium, utm_campaign,
+ * referrer, ref, source). Grouped the way GA4 groups visits, so revenue lines up
+ * with traffic. No metadata means "Unattributed": never a guess.
+ */
+export const UNATTRIBUTED = "Unattributed";
+
+const AI = /(chatgpt|openai|perplexity|gemini|bard|copilot|claude\.ai|you\.com|phind)/;
+const SEARCH = /(^|\.)(google|bing|duckduckgo|yahoo|ecosia|baidu|yandex|brave)(\.|$)/;
+const SOCIAL =
+  /(^|\.)(twitter|x|t\.co|linkedin|lnkd|facebook|fb|instagram|reddit|youtube|tiktok|threads|bsky|mastodon|pinterest)(\.|$)/;
+
+export function channelOf(meta: Record<string, string | null | undefined> | null | undefined): {
+  channel: string;
+  campaign: string | null;
+} {
+  const get = (...keys: string[]) =>
+    keys.map((k) => meta?.[k]?.toString().trim().toLowerCase()).find((v) => v) ?? "";
+  const rawSource = get("utm_source", "first_touch_source", "source", "ref");
+  const referrer = get("referrer", "first_touch_referrer", "referer");
+  let source = rawSource;
+  if (!source && referrer) {
+    try {
+      source = new URL(referrer.startsWith("http") ? referrer : `https://${referrer}`).hostname;
+    } catch {
+      source = referrer;
+    }
+  }
+  source = source.replace(/^www\./, "");
+  const medium = get("utm_medium", "first_touch_medium", "medium");
+  const campaign = get("utm_campaign", "first_touch_campaign", "campaign") || null;
+  if (!source && !medium) return { channel: UNATTRIBUTED, campaign };
+  let channel: string;
+  if (/^(direct|\(direct\)|none)$/.test(source)) channel = "Direct";
+  else if (AI.test(source)) channel = "AI assistants";
+  else if (/(cpc|ppc|paid|ads?|display|retarget)/.test(medium))
+    channel = SEARCH.test(source)
+      ? "Paid Search"
+      : SOCIAL.test(source)
+        ? "Paid Social"
+        : "Paid other";
+  else if (/(e-?mail|newsletter)/.test(medium) || /newsletter|mailchimp|substack/.test(source))
+    channel = "Email";
+  else if (/affiliate|partner/.test(medium)) channel = "Affiliates";
+  else if (SEARCH.test(source) || medium === "organic") channel = "Organic Search";
+  else if (SOCIAL.test(source) || /social/.test(medium)) channel = "Organic Social";
+  else channel = "Referral";
+  return { channel, campaign };
+}

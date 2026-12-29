@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { dailySubscriptionMetrics, fromMinor, monthlyAmount, type SubLike } from "./math";
+import {
+  channelOf,
+  dailySubscriptionMetrics,
+  fromMinor,
+  monthlyAmount,
+  type SubLike,
+  UNATTRIBUTED,
+} from "./math";
 
 const ts = (d: string) => Date.parse(`${d}T12:00:00Z`) / 1000;
 
@@ -66,5 +73,29 @@ describe("stripe math", () => {
     expect(days.map((d) => d.churnedSubs)).toEqual([0, 0, 1, 0, 0]);
     expect(days.map((d) => d.trialsStarted)).toEqual([0, 1, 0, 0, 0]);
     expect(days[4]?.activeSubs).toBe(3);
+  });
+});
+
+describe("channelOf", () => {
+  it("groups UTM metadata like GA4 and never guesses", () => {
+    expect(channelOf({ utm_source: "google", utm_medium: "cpc", utm_campaign: "Brand" })).toEqual({
+      channel: "Paid Search",
+      campaign: "brand",
+    });
+    expect(channelOf({ utm_source: "google", utm_medium: "organic" }).channel).toBe(
+      "Organic Search",
+    );
+    expect(channelOf({ referrer: "https://www.reddit.com/r/macapps" }).channel).toBe(
+      "Organic Social",
+    );
+    expect(channelOf({ utm_source: "chatgpt.com" }).channel).toBe("AI assistants");
+    expect(channelOf({ utm_source: "newsletter", utm_medium: "email" }).channel).toBe("Email");
+    expect(channelOf({ utm_source: "linkedin", utm_medium: "paid_social" }).channel).toBe(
+      "Paid Social",
+    );
+    expect(channelOf({ ref: "producthunt.com" }).channel).toBe("Referral");
+    expect(channelOf({ utm_source: "(direct)" }).channel).toBe("Direct");
+    expect(channelOf({}).channel).toBe(UNATTRIBUTED);
+    expect(channelOf(null).channel).toBe(UNATTRIBUTED);
   });
 });

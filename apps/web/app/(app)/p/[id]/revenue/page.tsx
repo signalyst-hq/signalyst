@@ -1,4 +1,5 @@
 import { MetricPage, type MetricPageDef } from "@/components/metric-page";
+import { RevenueByChannel } from "@/components/revenue-channels";
 import { RevenueSample } from "@/components/sections/keep-watch";
 import { SectionPage } from "@/components/sections/page";
 import { type PageProps, projectPage } from "@/lib/page";
@@ -30,5 +31,10 @@ export default async function Page(props: PageProps) {
         Sample={RevenueSample}
       />
     );
-  return <MetricPage ctx={ctx} def={DEF} />;
+  return (
+    <div className="flex flex-col gap-5">
+      <MetricPage ctx={ctx} def={DEF} />
+      <RevenueByChannel projectId={ctx.project.id} p={ctx.p} currency={ctx.project.currency} />
+    </div>
+  );
 }

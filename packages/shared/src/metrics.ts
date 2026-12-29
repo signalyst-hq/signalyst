@@ -29,6 +29,12 @@ export const METRICS = {
   },
   "revenue.trials_started": { label: "Trials started", unit: "count", better: "up", kind: "flow" },
   "revenue.amount": { label: "Revenue", unit: "money", better: "up", kind: "flow" },
+  "revenue.paying_customers": {
+    label: "Paying customers",
+    unit: "count",
+    better: "up",
+    kind: "flow",
+  },
   "revenue.refunds": { label: "Refunds", unit: "money", better: "down", kind: "flow" },
   "revenue.failed_payments": {
     label: "Failed payments",

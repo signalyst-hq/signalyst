@@ -3,6 +3,7 @@ import Stripe from "stripe";
 import { z } from "zod";
 import type { Connector, SyncRow } from "../types";
 import {
+  channelOf,
   dailySubscriptionMetrics,
   fromMinor,
   monthlyAmount,
@@ -148,13 +149,74 @@ export const stripeConnector: Connector<StripeConfig> = {
       }
     }
 
-    // Failed payments.
+    // Failed payments, and paid charges by first-touch channel (from UTM metadata
+    // on the payment or the customer; none means "Unattributed").
     const failed = new Map<string, number>();
-    for await (const ch of stripe.charges.list({ created: { gte, lt }, limit: 100 })) {
+    const byChannel = new Map<string, number>(); // `${date}|${channel}` → amount
+    const byCampaign = new Map<string, number>();
+    const firstPaid = new Map<string, { date: string; channel: string }>();
+    for await (const ch of stripe.charges.list({
+      created: { gte, lt },
+      limit: 100,
+      expand: ["data.customer"],
+    })) {
+      const date = unixToIso(ch.created);
       if (ch.status === "failed") {
-        const date = unixToIso(ch.created);
         failed.set(date, (failed.get(date) ?? 0) + 1);
+        continue;
       }
+      if (ch.status !== "succeeded" || !ch.paid) continue;
+      const customer =
+        ch.customer &&
+        typeof ch.customer === "object" &&
+        !("deleted" in ch.customer && ch.customer.deleted)
+          ? (ch.customer as Stripe.Customer)
+          : null;
+      const { channel, campaign } = channelOf({ ...(customer?.metadata ?? {}), ...ch.metadata });
+      const net = fromMinor(ch.amount - (ch.amount_refunded ?? 0), ch.currency);
+      byChannel.set(`${date}|${channel}`, (byChannel.get(`${date}|${channel}`) ?? 0) + net);
+      if (campaign)
+        byCampaign.set(`${date}|${campaign}`, (byCampaign.get(`${date}|${campaign}`) ?? 0) + net);
+      const who = customer?.id ?? ch.billing_details?.email ?? ch.id;
+      const seen = firstPaid.get(who);
+      if (!seen || date < seen.date) firstPaid.set(who, { date, channel });
+    }
+    const round = (n: number) => Math.round(n * 100) / 100;
+    for (const [k, value] of byChannel) {
+      const [date, channel] = k.split("|") as [string, string];
+      yield {
+        type: "breakdown",
+        metric: "revenue.amount",
+        date,
+        dimensionType: "channel",
+        dimensionValue: channel,
+        value: round(value),
+      };
+    }
+    for (const [k, value] of byCampaign) {
+      const [date, campaign] = k.split("|") as [string, string];
+      yield {
+        type: "breakdown",
+        metric: "revenue.amount",
+        date,
+        dimensionType: "campaign",
+        dimensionValue: campaign,
+        value: round(value),
+      };
+    }
+    const customers = new Map<string, number>();
+    for (const { date, channel } of firstPaid.values())
+      customers.set(`${date}|${channel}`, (customers.get(`${date}|${channel}`) ?? 0) + 1);
+    for (const [k, value] of customers) {
+      const [date, channel] = k.split("|") as [string, string];
+      yield {
+        type: "breakdown",
+        metric: "revenue.paying_customers",
+        date,
+        dimensionType: "channel",
+        dimensionValue: channel,
+        value,
+      };
     }
 
     for (let date = range.from; date <= range.to; date = addDays(date, 1)) {
