@@ -1,0 +1,46 @@
+# Asks first-time contributors to sign CLA.md and records signatures on the
+# cla-signatures branch. Pull requests get a failing "CLA Assistant" check until
+# every author has signed.
+name: CLA Assistant
+
+on:
+  issue_comment:
+    types: [created]
+  pull_request_target:
+    types: [opened, closed, synchronize]
+
+permissions:
+  actions: write
+  contents: write # commits signatures to the cla-signatures branch
+  pull-requests: write
+  statuses: write
+
+jobs:
+  cla:
+    name: CLA Assistant
+    runs-on: ubuntu-latest
+    if: >-
+      github.event_name == 'pull_request_target' ||
+      (github.event.issue.pull_request &&
+        (github.event.comment.body == 'recheck' ||
+         github.event.comment.body == 'I have read the CLA Document and I hereby sign the CLA'))
+    steps:
+      - name: CLA Assistant
+        # v2.6.1
+        uses: contributor-assistant/github-action@ca4a40a7d1004f18d9960b404b97e5f30a505a08
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          path-to-signatures: signatures/version1/cla.json
+          path-to-document: https://github.com/signalyst-hq/signalyst/blob/main/CLA.md
+          branch: cla-signatures
+          allowlist: ashwinsingh2007,dependabot[bot],renovate[bot],github-actions[bot],*[bot]
+          lock-pullrequest-aftermerge: false
+          custom-notsigned-prcomment: >-
+            Thanks for your pull request! Before it can be merged, every author needs to
+            sign the [Contributor License Agreement](https://github.com/signalyst-hq/signalyst/blob/main/CLA.md)
+            once. You keep the copyright in your work; the CLA lets the project use your
+            contribution in Signalyst under any licence, including a future paid version.
+            To sign, reply with the line below.
+          custom-pr-sign-comment: I have read the CLA Document and I hereby sign the CLA
+          custom-allsigned-prcomment: All authors have signed the CLA. Thank you!

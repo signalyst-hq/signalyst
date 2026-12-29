@@ -70,6 +70,10 @@ Ask for read-only access in the setup steps. Keep any parsing or mapping logic i
 - Describe what changed and how you checked it. Screenshots help for UI changes.
 - Never commit `.env`, the `data` folder or real API keys.
 
+## Contributor License Agreement
+
+Contributions need a signed [Contributor License Agreement](CLA.md). You keep the copyright in your work; the CLA lets the project use your contribution under any licence, including a future paid version of Signalyst. Signing takes one comment: on your first pull request a bot links the CLA, you reply with the line it asks for, and that covers all your later pull requests.
+
 ## Licenses
 
-The app is AGPL-3.0 (see `LICENSE`). Code in `packages/connectors` is MIT (see `packages/connectors/LICENSE`), so connectors can be reused in other projects. By opening a pull request you agree that your contribution is released under the license of the part of the repo it touches.
+The app is AGPL-3.0 (see `LICENSE`). Code in `packages/connectors` is MIT (see `packages/connectors/LICENSE`), so connectors can be reused in other projects. Your contribution is released under the license of the part of the repo it touches, and the CLA also lets the project license it on other terms.

@@ -14,3 +14,5 @@
 - [ ] `pnpm test` passes
 - [ ] New or changed connector logic has tests
 - [ ] No API keys, `.env` or `data` folder contents are included
+
+First pull request? A bot will ask you to sign the [Contributor License Agreement](../CLA.md) with one comment.
