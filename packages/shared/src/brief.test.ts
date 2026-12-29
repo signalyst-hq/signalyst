@@ -36,4 +36,21 @@ describe("briefMarkdown", () => {
         .content,
     ).toContain("1 changes this week, none worth acting on");
   });
+
+  it("adds Act gap steps under Close the gap", () => {
+    const b = briefMarkdown("X", [], {}, [
+      {
+        competitor: "Otter",
+        title: "Publish an Otter alternative page",
+        why: "They rank, we don't.",
+        d: "act",
+        impact: "high",
+        effort: "low",
+      },
+      { competitor: "Otter", title: "Watch their API", why: "", d: "watch" },
+    ]);
+    expect(b.content).toContain("### Close the gap (1)");
+    expect(b.content).toContain("**vs Otter**: Publish an Otter alternative page.");
+    expect(b.content).not.toContain("Watch their API");
+  });
 });

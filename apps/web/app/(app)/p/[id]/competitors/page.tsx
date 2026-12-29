@@ -7,6 +7,7 @@ import { openActionCount, SectionActions } from "@/components/action-list";
 import { AutoRefresh } from "@/components/auto-refresh";
 import { AddCompetitorForm } from "@/components/competitor-form";
 import { FoundCompetitors } from "@/components/found-competitors";
+import { GapTab } from "@/components/gap";
 import { MonitoringFeed, RivalBoard } from "@/components/rivals";
 import {
   ChangesTab,
@@ -30,6 +31,7 @@ import { SECTION_BY_KEY } from "@/lib/sections";
 import { db, projectOr404 } from "@/lib/server";
 
 const TABS = [
+  { id: "gap", label: "Gap" },
   { id: "compare", label: "Compare" },
   { id: "competitors", label: "Competitors" },
   { id: "changes", label: "Monitoring" },
@@ -41,12 +43,13 @@ export default async function CompetitorsPage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ tab?: string; show?: string; d?: string }>;
+  searchParams: Promise<{ tab?: string; show?: string; d?: string; c?: string }>;
 }) {
   const { id } = await params;
   const sp = await searchParams;
   const project = await projectOr404(id);
-  const tab = pickTab(TABS, sp.tab);
+  // The sample project has no Gap tab: start it on Compare.
+  const tab = pickTab(project.demo ? TABS.slice(1) : TABS, sp.tab);
   const base = `/p/${project.id}/competitors`;
   const header = (
     <>
@@ -153,6 +156,7 @@ export default async function CompetitorsPage({
         base={base}
         active={tab}
         tabs={[
+          { id: "gap", label: "Gap" },
           { id: "compare", label: "Compare" },
           { id: "competitors", label: "Competitors", badge: String(data.rivals.length) },
           {
@@ -170,6 +174,7 @@ export default async function CompetitorsPage({
           goal="your position against each competitor: answers to their moves and the gaps they expose"
         />
       )}
+      {tab === "gap" && <GapTab p={project} cid={sp.c} />}
       {tab === "compare" && <RivalBoard p={project} />}
       {tab === "competitors" && (
         <>

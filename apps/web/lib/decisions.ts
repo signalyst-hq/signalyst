@@ -96,8 +96,22 @@ Reply with JSON only.`,
 export async function composeBrief(p: P, days = 7) {
   const to = todayIso();
   const from = addDays(to, -(days - 1));
-  const [feed, labels] = await Promise.all([competitorFeed(db(), p.id, from, 300), eventLabels(p)]);
-  return { from, to, ...briefMarkdown(p.name, feed, labels) };
+  const { allGapActions } = await import("@/lib/gap");
+  const [feed, labels, gaps] = await Promise.all([
+    competitorFeed(db(), p.id, from, 300),
+    eventLabels(p),
+    allGapActions(p),
+  ]);
+  return {
+    from,
+    to,
+    ...briefMarkdown(
+      p.name,
+      feed,
+      labels,
+      gaps.map((g) => ({ competitor: g.competitor, ...g.a })),
+    ),
+  };
 }
 
 export async function saveBrief(p: P) {

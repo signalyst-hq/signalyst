@@ -33,10 +33,20 @@ export interface BriefLabel {
   move?: string;
 }
 
+export interface BriefGap {
+  competitor: string;
+  title: string;
+  why: string;
+  d: Decision;
+  impact?: string;
+  effort?: string;
+}
+
 export function briefMarkdown(
   project: string,
   changes: BriefChange[],
   labels: Record<string, BriefLabel | undefined>,
+  gaps: BriefGap[] = [],
 ): { content: string; act: number; watch: number; ignored: number; unlabelled: number } {
   const items = changes
     .map((e) => ({ e, l: labels[e.id] }))
@@ -65,6 +75,15 @@ export function briefMarkdown(
         );
       lines.push("");
     }
+  }
+  const close = gaps.filter((g) => g.d === "act");
+  if (close.length) {
+    lines.push(`### Close the gap (${close.length})`, "");
+    for (const g of close)
+      lines.push(
+        `- **vs ${g.competitor}**: ${g.title}. ${g.why}${g.impact ? ` *Impact ${g.impact}, effort ${g.effort ?? "?"}.*` : ""}`,
+      );
+    lines.push("");
   }
   if (ignored) lines.push(`_${ignored} routine change${ignored === 1 ? "" : "s"} ignored._`);
   if (unlabelled)

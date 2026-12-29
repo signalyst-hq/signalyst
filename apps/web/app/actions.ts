@@ -820,3 +820,19 @@ export async function saveWatchScopesAction(form: FormData): Promise<void> {
   await setWatchScopes(project, String(form.get("competitorId") ?? ""), scopes);
   revalidatePath("/", "layout");
 }
+
+/** Competitors → Gap: five next steps against one competitor (one AI call). */
+export async function generateGapActionsAction(_: FormState, form: FormData): Promise<FormState> {
+  await requireUser();
+  const project = await ownProject(String(form.get("projectId") ?? ""));
+  try {
+    await (await import("@/lib/gap")).generateGapActions(
+      project,
+      String(form.get("competitorId") ?? ""),
+    );
+  } catch (err) {
+    return { error: err instanceof Error ? err.message : "Couldn't suggest next steps." };
+  }
+  revalidatePath(`/p/${project.id}/competitors`);
+  return { ok: "Updated." };
+}
