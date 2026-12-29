@@ -8,14 +8,10 @@ import {
   type ChannelPost,
   channelTodo,
   type Effort,
-  type LinkTarget,
-  linkTodo,
   type MediaIdea,
   mediaTodo,
-  type ReachItem,
   type RedditPlan,
   type RedditPost,
-  reachTodo,
   redditTodo,
   type Subreddit,
 } from "@/lib/ai/community";
@@ -221,7 +217,7 @@ export function EffortChip({ e }: { e?: Effort }) {
   return e ? <Chip tone={EFFORT_TONE[e]}>{EFFORT_LABEL[e]}</Chip> : null;
 }
 
-function When({ when }: { when?: string }) {
+export function When({ when }: { when?: string }) {
   if (!when) return null;
   return (
     <p className="inline-flex items-start gap-1.5 text-sm">
@@ -413,52 +409,6 @@ export function MediaCard({ x, projectId }: { x: MediaIdea; projectId: string })
   );
 }
 
-const LINK_TYPE: Record<LinkTarget["type"], string> = {
-  "awesome-list": "Awesome list",
-  directory: "Directory",
-  "guest-post": "Guest post",
-  podcast: "Podcast",
-  roundup: "Roundup article",
-  newsletter: "Newsletter",
-  other: "Link",
-};
-export const linkTypeLabel = (t: LinkTarget["type"]) => LINK_TYPE[t];
-
-export function LinkTargetRow({ x, projectId }: { x: LinkTarget; projectId: string }) {
-  const k = keyOf("link", x.url);
-  const effort: Effort = x.effort === "low" ? "quick" : x.effort === "high" ? "big" : "medium";
-  return (
-    <li className="flex gap-3 px-4 py-3.5">
-      <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-border bg-surface">
-        <Favicon domain={platformOf("", x.url).domain} size={16} />
-      </span>
-      <div className="min-w-0 flex-1">
-        <div className="flex flex-wrap items-center gap-1.5">
-          <Chip tone="brand">{LINK_TYPE[x.type]}</Chip>
-          <EffortChip e={effort} />
-          {x.proof === "verified" && <Chip tone="good">Page checked</Chip>}
-        </div>
-        <Title projectId={projectId} k={k} todo={linkTodo(x)}>
-          {x.name}
-        </Title>
-        <a
-          href={x.url}
-          target="_blank"
-          rel="noreferrer"
-          className="inline-flex max-w-full items-center gap-1 truncate text-xs text-brand hover:underline"
-        >
-          {x.url.replace(/^https?:\/\//, "").slice(0, 80)} <ExternalLink size={10} />
-        </a>
-        <p className="mt-1 text-sm text-text-2">{x.why}</p>
-        <p className="mt-0.5 text-sm">
-          <span className="font-medium">How:</span> <span className="text-text-2">{x.how}</span>
-        </p>
-      </div>
-      <DoneToggle projectId={projectId} k={k} />
-    </li>
-  );
-}
-
 const PROMO: Record<Subreddit["selfPromo"], { tone: Tone; label: string }> = {
   allowed: { tone: "good", label: "Self-promo OK" },
   limited: { tone: "brand", label: "Self-promo limited" },
@@ -515,64 +465,5 @@ export function RedditGuide({ plan }: { plan: RedditPlan }) {
         </details>
       )}
     </section>
-  );
-}
-
-export const REACH_GROUP: Record<ReachItem["group"], string> = {
-  launch: "Launch sites",
-  list: "Lists & directories",
-  community: "Communities",
-  people: "People",
-};
-
-export function ReachCard({ x, projectId }: { x: ReachItem; projectId: string }) {
-  const k = keyOf("reach", x.url || x.name);
-  const where = platformOf(x.name, x.url);
-  return (
-    <li className="card flex flex-col gap-2.5 p-4">
-      <div className="flex items-start gap-2">
-        <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-          <div className="flex flex-wrap items-center gap-1.5">
-            <PlatformBadge
-              p={{ ...where, label: REACH_GROUP[x.group] }}
-              domain={where.domain}
-              detail={x.kind}
-            />
-            <EffortChip e={x.effort} />
-          </div>
-          <Title projectId={projectId} k={k} todo={reachTodo(x)}>
-            {x.name}
-          </Title>
-          <a
-            href={x.url}
-            target="_blank"
-            rel="noreferrer"
-            className="inline-flex max-w-full items-center gap-1 truncate text-xs text-brand hover:underline"
-          >
-            {x.url.replace(/^https?:\/\//, "").slice(0, 80)} <ExternalLink size={10} />
-          </a>
-        </div>
-        <DoneToggle projectId={projectId} k={k} />
-      </div>
-      <p className="text-sm text-text-2">{x.why}</p>
-      <When when={x.when} />
-      <a
-        href={`/report?url=${encodeURIComponent(x.url)}`}
-        target="_blank"
-        rel="noreferrer"
-        className="inline-flex items-center gap-1 text-xs font-medium text-brand hover:underline"
-      >
-        Generate a free competitor report for this product <ExternalLink size={10} />
-      </a>
-      <details className="rounded-lg border border-border bg-muted px-3 py-2">
-        <summary className="cursor-pointer text-xs font-medium text-text-2">
-          Draft (make it yours before sending)
-        </summary>
-        <p className="mt-2 text-sm leading-relaxed whitespace-pre-line">{x.draft}</p>
-        <div className="mt-2">
-          <CopyText text={x.draft} label="Copy draft" />
-        </div>
-      </details>
-    </li>
   );
 }

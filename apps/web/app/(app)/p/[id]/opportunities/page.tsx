@@ -1,6 +1,7 @@
 import {
   Clapperboard,
   Link2,
+  Lock,
   type LucideIcon,
   MessagesSquare,
   PenLine,
@@ -15,43 +16,30 @@ import { SectionActions } from "@/components/action-list";
 import { ActionOpen } from "@/components/action-open";
 import { AutoRefresh } from "@/components/auto-refresh";
 import { DoneToggle, IconTile, keyOf } from "@/components/bits";
+import { LockedFeature } from "@/components/locked-feature";
 import {
   BLOG,
   ChannelCard,
   EffortChip,
   FilterBar,
   type Filters,
-  LinkTargetRow,
-  linkTypeLabel,
   MediaCard,
   type Platform,
   platformOf,
-  REACH_GROUP,
-  ReachCard,
   RedditGuide,
   RedditPostCard,
   type Status,
 } from "@/components/opp-ui";
-import {
-  DemandPanel,
-  GapRow,
-  gapTodo,
-  HelpFirst,
-  ListingRow,
-  listingTodo,
-  PostCard,
-  ThreadRow,
-} from "@/components/opportunities";
+import { DemandPanel, HelpFirst, PostCard, ThreadRow } from "@/components/opportunities";
 import { pickTab, Tabs } from "@/components/tabs";
 import { PageHeader } from "@/components/ui";
 import { Chip } from "@/components/viz";
 import type { Effort } from "@/lib/ai/community";
 import { communityState } from "@/lib/ai/community";
 import { aiStatus } from "@/lib/ai/engine";
-import { actionStatuses, visibility } from "@/lib/ai/jobs";
+import { actionStatuses } from "@/lib/ai/jobs";
 import { ago } from "@/lib/format";
-import { citedWithoutYou, geoRuns } from "@/lib/geo";
-import { opportunityTabs } from "@/lib/plugins";
+import { lockedFeature, opportunityTabs } from "@/lib/plugins";
 import { projectOr404 } from "@/lib/server";
 import { siteScan } from "@/lib/site-scan";
 
@@ -98,23 +86,22 @@ export default async function OpportunitiesPage({
   const { id } = await params;
   const p = await projectOr404(id);
   const sp = await searchParams;
-  const extra = opportunityTabs(p.workspaceId);
-  const pluginTab = extra.find((t) => t.id === sp.tab);
+  const fromPlugins = opportunityTabs(p.workspaceId);
+  // Reach out and Backlinks are core places that a plugin (Enterprise) fills.
+  const PLUGGED: Record<string, string> = { reach: "reach", links: "backlinks" };
+  const extra = fromPlugins.filter((t) => !(t.id in PLUGGED));
+  const pluginTab = fromPlugins.find((t) => t.id === sp.tab);
   // To-dos live in one place now: old Actions links go to the to-do list.
   if (sp.tab === "actions") redirect(`/p/${id}/actions`);
   const tab = pickTab([...TABS, { id: "actions" as const }], LEGACY[sp.tab ?? ""] ?? sp.tab);
   const f: Filters = { pl: sp.pl, ef: sp.ef, st: sp.st };
-  const [ai, comm, vis, status, scan, runs] = await Promise.all([
+  const [ai, comm, status, scan] = await Promise.all([
     aiStatus(p.workspaceId),
     communityState(p),
-    visibility(p),
     actionStatuses(p),
     siteScan(p.workspaceId, p.id),
-    geoRuns(p),
   ]);
-  const aiCited = citedWithoutYou(runs.at(-1), p.name).slice(0, 15);
   const c = comm?.items?.[0];
-  const v = vis.v;
   const st = (k: string): Status => (status.get(k) as Status | undefined) ?? "open";
   const domain = (() => {
     try {
@@ -207,69 +194,25 @@ export default async function OpportunitiesPage({
     node: <MediaCard key={x.platform + x.title} x={x} projectId={p.id} />,
   }));
 
-  const links: Item[] = [
-    ...(v?.listings ?? [])
-      .filter((l) => !l.listed)
-      .sort(
-        (a, b) =>
-          ({ high: 0, medium: 1, low: 2 })[a.priority] - { high: 0, medium: 1, low: 2 }[b.priority],
-      )
-      .map((l) => ({
-        k: listingTodo(l).k,
-        platform: { key: "directory", label: "Directories" },
-        effort: "quick" as Effort,
-        node: <ListingRow key={l.site} l={l} projectId={p.id} />,
-      })),
-    ...(v?.gaps ?? []).map((g) => ({
-      k: gapTodo(g).k,
-      platform: { key: "gap", label: "Lists without you" },
-      effort: "medium" as Effort,
-      node: <GapRow key={g.url} g={g} projectId={p.id} />,
-    })),
-    ...aiCited.map((x) => ({
-      k: keyOf("link", x.url),
-      platform: { key: "ai-cited", label: "AI cites them, not you" },
-      effort: "medium" as Effort,
-      node: (
-        <LinkTargetRow
-          key={x.url}
-          projectId={p.id}
-          x={{
-            type: "other",
-            name: x.url.replace(/^https?:\/\/(www\.)?/, "").slice(0, 80),
-            url: x.url,
-            why: `AI answers cite this page and name ${x.competitors.join(", ")}, not you (${x.prompts.length} question${x.prompts.length === 1 ? "" : "s"}).`,
-            how: "Ask the author to add you, or publish a page that answers the same question better.",
-            effort: "medium",
-            proof: "search",
-          }}
-        />
-      ),
-    })),
-    ...(c?.links ?? []).map((x) => ({
-      k: keyOf("link", x.url),
-      platform: { key: x.type, label: linkTypeLabel(x.type) },
-      effort: (x.effort === "low" ? "quick" : x.effort === "high" ? "big" : "medium") as Effort,
-      node: <LinkTargetRow key={x.url} x={x} projectId={p.id} />,
-    })),
-  ];
-
-  const reach: Item[] = (c?.reach ?? []).map((x) => ({
-    k: keyOf("reach", x.url || x.name),
-    platform: { key: x.group, label: REACH_GROUP[x.group] },
-    effort: x.effort ?? "quick",
-    node: <ReachCard key={x.url + x.name} x={x} projectId={p.id} />,
-  }));
-
-  const all: Record<Tab, Item[]> = { help, posts, seo, media, links, reach };
+  const all: Record<Tab, Item[]> = { help, posts, seo, media, links: [], reach: [] };
+  const ctx = { project: p, searchParams: sp as Record<string, string | undefined> };
+  const plugged = async (id: string) => {
+    const t = fromPlugins.find((x) => x.id === id);
+    return t?.count ? t.count(ctx) : null;
+  };
   const counts = Object.fromEntries(
-    TABS.map((t) => [t.id, all[t.id].filter((i) => st(i.k) === "open").length]),
-  ) as Record<Tab, number>;
+    await Promise.all(
+      TABS.map(async (t) => [
+        t.id,
+        t.id in PLUGGED ? await plugged(t.id) : all[t.id].filter((i) => st(i.k) === "open").length,
+      ]),
+    ),
+  ) as Record<Tab, number | null>;
+  const locked = (id: string) => (id in PLUGGED ? lockedFeature(PLUGGED[id] as string) : null);
 
-  const fromCommunity = tab !== "links";
-  const state = fromCommunity ? comm : vis.state;
+  const state = comm;
   const runningNow = state?.status === "running";
-  const has = fromCommunity ? !!c : !!v;
+  const has = !!c;
   const base = `/p/${p.id}/opportunities`;
 
   // ---------- filtering ----------
@@ -298,7 +241,7 @@ export default async function OpportunitiesPage({
     key,
     n: items.filter((i) => st(i.k) === key).length,
   }));
-  const asCards = tab === "posts" || tab === "media" || tab === "seo" || tab === "reach";
+  const asCards = tab === "posts" || tab === "media" || tab === "seo";
   const showReddit =
     c?.reddit && (tab === "help" || tab === "posts") && (!f.pl || f.pl === "reddit");
 
@@ -324,8 +267,12 @@ export default async function OpportunitiesPage({
               tone={tab === t.id ? "brand" : "neutral"}
             />
             <div>
-              <div className="num text-xl font-semibold">{counts[t.id]}</div>
-              <div className="text-xs text-text-2">{t.label} · open</div>
+              <div className="num text-xl font-semibold">
+                {counts[t.id] ?? <Lock size={16} className="text-text-2" />}
+              </div>
+              <div className="text-xs text-text-2">
+                {t.label} · {locked(t.id) ? "Enterprise" : "open"}
+              </div>
             </div>
           </Link>
         ))}
@@ -335,16 +282,24 @@ export default async function OpportunitiesPage({
         base={base}
         active={pluginTab?.id ?? tab}
         tabs={[
-          ...TABS.map((t) => ({ id: t.id, label: t.label, badge: String(counts[t.id]) })),
+          ...TABS.map((t) => ({
+            id: t.id,
+            label: t.label,
+            badge:
+              counts[t.id] == null
+                ? locked(t.id)
+                  ? "Enterprise"
+                  : undefined
+                : String(counts[t.id]),
+          })),
           ...extra.map((t) => ({ id: t.id, label: t.label })),
         ]}
       />
 
       {pluginTab ? (
-        (pluginTab.render({
-          project: p,
-          searchParams: sp as Record<string, string | undefined>,
-        }) as React.ReactNode)
+        (pluginTab.render(ctx) as React.ReactNode)
+      ) : locked(tab) ? (
+        <LockedFeature feature={locked(tab) as NonNullable<ReturnType<typeof locked>>} />
       ) : tab === "actions" ? (
         <SectionActions
           projectId={p.id}
@@ -380,7 +335,7 @@ export default async function OpportunitiesPage({
             </p>
             <form action={refreshGrowthPlanAction}>
               <input type="hidden" name="projectId" value={p.id} />
-              <input type="hidden" name="what" value={fromCommunity ? "community" : "visibility"} />
+              <input type="hidden" name="what" value="community" />
               <button
                 type="submit"
                 className="btn btn-secondary btn-sm"
@@ -427,7 +382,7 @@ export default async function OpportunitiesPage({
                   ? "Nothing yet. Click Find opportunities."
                   : items.length
                     ? "Nothing matches these filters."
-                    : tab === "media" || tab === "reach" || (tab === "posts" && !c?.channels)
+                    : tab === "media" || (tab === "posts" && !c?.channels)
                       ? "Click Search again to get these ideas: this tab is new."
                       : "Nothing open here right now."}
               </Empty>

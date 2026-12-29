@@ -2,7 +2,10 @@ import { beforeEach, describe, expect, it } from "vitest";
 import {
   apiRoute,
   can,
+  declareFeature,
   isEnabled,
+  isProvided,
+  lockedFeature,
   navEntries,
   plugins,
   projectPage,
@@ -109,5 +112,19 @@ describe("permissions", () => {
     });
     expect(can(member, "billing")).toBe(true);
     expect(can(member, "manage")).toBe(false);
+  });
+});
+
+describe("declared features", () => {
+  it("is locked until a plugin provides it", () => {
+    declareFeature({ id: "reach", name: "Reach out", description: "People to contact" });
+    expect(lockedFeature("reach")?.name).toBe("Reach out");
+    expect(isProvided("reach")).toBe(false);
+    registerPlugin({ id: "ee", provides: ["reach"] });
+    expect(lockedFeature("reach")).toBeNull();
+    expect(isProvided("reach")).toBe(true);
+  });
+  it("unknown features are never locked", () => {
+    expect(lockedFeature("nope")).toBeNull();
   });
 });

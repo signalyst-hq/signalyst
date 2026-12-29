@@ -12,6 +12,7 @@ import {
   upsertBreakdowns,
   upsertMetrics,
 } from "@signalyst/db";
+import { registerPlugin, resetPlugins } from "@signalyst/plugins";
 import { addDays, todayIso } from "@signalyst/shared";
 import Database from "better-sqlite3";
 import { drizzle } from "drizzle-orm/better-sqlite3";
@@ -184,11 +185,28 @@ describe("tools", () => {
     expect(r.structuredContent.queriesWithImpressions[0].position).toBe(14);
   });
 
-  it("list_opportunities filters by tab and platform", async () => {
+  it("list_opportunities filters by tab and platform, and takes plugin items", async () => {
     const all = await call("list_opportunities", { project: "MeetInk" });
-    expect(all.structuredContent.total).toBe(3);
+    expect(all.structuredContent.total).toBe(2);
+    registerPlugin({
+      id: "ee-test",
+      provides: ["reach"],
+      mcpOpportunities: async ({ community }) =>
+        community
+          ? [
+              {
+                key: "reach:abc",
+                tab: "reach",
+                platform: "launch: Launch site",
+                title: "BetaList",
+                details: { draft: "Hi" },
+              },
+            ]
+          : [],
+    });
     const reach = await call("list_opportunities", { project: "MeetInk", tab: "reach" });
     expect(reach.structuredContent.items[0].details.draft).toBe("Hi");
+    resetPlugins();
     const reddit = await call("list_opportunities", { project: "MeetInk", platform: "reddit" });
     expect(reddit.structuredContent.items[0].key).toBe(
       keyOf("help", "https://reddit.com/r/macapps/1"),
@@ -206,7 +224,7 @@ describe("tools", () => {
     expect(r.isError).toBeUndefined();
     expect(await getSetting<string[]>(ctx.db, ctx.workspaceId, `done:${pid}`)).toContain(key);
     const left = await call("list_opportunities", { project: "MeetInk" });
-    expect(left.structuredContent.total).toBe(2);
+    expect(left.structuredContent.total).toBe(1);
     const done = await call("list_opportunities", { project: "MeetInk", status: "done" });
     expect(done.structuredContent.items[0].note).toBe("posted");
     await call("update_opportunity_status", { project: "MeetInk", key, status: "skipped" });

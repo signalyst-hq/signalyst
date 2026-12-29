@@ -1,5 +1,6 @@
 import "server-only";
 import { competitorFeed, getProject, listCompetitors } from "@signalyst/db";
+import { todoProviders } from "@signalyst/plugins";
 import { addDays, todayIso } from "@signalyst/shared";
 import { cache } from "react";
 import { keyOf } from "@/components/bits";
@@ -7,10 +8,8 @@ import { gapTodo, listingTodo } from "@/components/opportunities";
 import {
   channelTodo,
   communityState,
-  linkTodo,
   mediaTodo,
   postTodo,
-  reachTodo,
   redditTodo,
   threadTodo,
 } from "@/lib/ai/community";
@@ -265,24 +264,10 @@ export async function collectActions(p: P): Promise<ActionItem[]> {
       href: `${opp}?tab=media`,
       priority: "low",
     });
-  for (const x of c?.reach ?? [])
-    out.push({
-      k: keyOf("reach", x.url || x.name),
-      ...reachTodo(x),
-      source: "opportunities",
-      from: `Reach out · ${x.kind || x.group}`,
-      href: `${opp}?tab=reach`,
-      priority: x.group === "launch" || x.effort === "quick" ? "medium" : "low",
-    });
-  for (const x of c?.links ?? [])
-    out.push({
-      k: keyOf("link", x.url),
-      ...linkTodo(x),
-      source: "opportunities",
-      from: "Backlinks",
-      href: `${opp}?tab=links`,
-      priority: x.effort === "low" ? "medium" : "low",
-    });
+  // To-dos from plugins (e.g. Enterprise Reach out and Backlinks).
+  for (const provide of todoProviders())
+    for (const t of await provide(p).catch(() => []))
+      out.push({ ...t, source: t.source as ActionSource });
 
   const seen = new Set<string>();
   const items = out.filter((a) => !seen.has(a.k) && seen.add(a.k));

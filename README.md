@@ -195,7 +195,7 @@ Signalyst has to be running for either one. The tools:
 | `get_project_overview` | Key numbers for a date range next to the period before, plus each tool's sync status |
 | `get_traffic` | Channels, landing pages, countries, devices, referrers and top pages |
 | `get_search_console` | Clicks, impressions, position, top queries and pages |
-| `list_opportunities` | Every opportunity with its drafts and details, filtered by tab (including Reach out), status, platform and effort |
+| `list_opportunities` | Every opportunity with its drafts and details, filtered by tab, status, platform and effort (Enterprise adds Reach out and Backlinks) |
 | `update_opportunity_status` | Marks one done, skipped or back to todo, with a note. The only tool that writes |
 | `list_competitors` | Competitors and their latest changes |
 | `get_pending_inputs` | The Overview questions: what's answered and what's missing |
@@ -206,6 +206,10 @@ Signalyst has to be running for either one. The tools:
 | `add_competitor` | Starts tracking a competitor by URL |
 
 Keys never travel over MCP: `add_source` doesn't accept them and says so if you send one. The tools that change something are `update_opportunity_status`, `remove_source` and `add_competitor`. Nothing over MCP starts a sync or an AI check.
+
+## Enterprise
+
+Signalyst is open core. Everything above is open source under AGPL-3.0. A few features are in Signalyst Enterprise: Reach out and Backlinks under Opportunities, and Battlecards under Competitors. In the open-source app their tabs show what they do and a Learn more link. Enterprise adds them through the same plugin system anyone can use (see [docs/PLUGINS.md](docs/PLUGINS.md)), on top of this repo, with no fork.
 
 ## How it's built
 

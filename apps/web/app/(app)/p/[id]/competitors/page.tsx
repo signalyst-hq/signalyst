@@ -7,6 +7,7 @@ import { AutoRefresh } from "@/components/auto-refresh";
 import { AddCompetitorForm } from "@/components/competitor-form";
 import { FoundCompetitors } from "@/components/found-competitors";
 import { GapTab } from "@/components/gap";
+import { LockedFeature } from "@/components/locked-feature";
 import { MonitoringFeed, RivalBoard } from "@/components/rivals";
 import {
   ChangesTab,
@@ -24,7 +25,7 @@ import { Lead } from "@/components/viz";
 import { eventLabels, labelsState } from "@/lib/decisions";
 import { ago } from "@/lib/format";
 import { pageWatchState, watchScopes, watchStats } from "@/lib/page-watch";
-import { projectPage } from "@/lib/plugins";
+import { competitorTabs, lockedFeature } from "@/lib/plugins";
 import { sample } from "@/lib/sample";
 import { competitorSample } from "@/lib/sample-competitors";
 import { SECTION_BY_KEY } from "@/lib/sections";
@@ -140,8 +141,9 @@ export default async function CompetitorsPage({
   }
 
   const data = await loadCompetitors(project.id);
-  // Battlecards come from their plugin; the tab only shows when it's installed and on.
-  const battle = projectPage("battlecards", project.workspaceId);
+  // Battlecards come from a plugin (Enterprise); without it the tab shows a locked screen.
+  const battle = competitorTabs(project.workspaceId).find((t) => t.id === "battlecards");
+  const battleLocked = lockedFeature("battlecards");
   const found = <FoundCompetitors project={project} />;
   if (data.rivals.length === 0)
     return (
@@ -160,7 +162,11 @@ export default async function CompetitorsPage({
         tabs={[
           { id: "gap", label: "Gap" },
           { id: "compare", label: "Compare" },
-          ...(battle ? [{ id: "battlecards", label: "Battlecards" }] : []),
+          {
+            id: "battlecards",
+            label: "Battlecards",
+            badge: battle ? undefined : battleLocked ? "Enterprise" : undefined,
+          },
           { id: "competitors", label: "Competitors list", badge: String(data.rivals.length) },
           {
             id: "changes",
@@ -171,11 +177,14 @@ export default async function CompetitorsPage({
       />
       {tab === "gap" && <GapTab p={project} cid={sp.c} />}
       {tab === "battlecards" &&
-        battle &&
-        (battle.render({
-          project,
-          searchParams: sp as Record<string, string | undefined>,
-        }) as React.ReactNode)}
+        (battle ? (
+          (battle.render({
+            project,
+            searchParams: sp as Record<string, string | undefined>,
+          }) as React.ReactNode)
+        ) : battleLocked ? (
+          <LockedFeature feature={battleLocked} />
+        ) : null)}
       {tab === "compare" && <RivalBoard p={project} />}
       {tab === "competitors" && (
         <>

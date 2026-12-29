@@ -1,4 +1,32 @@
-import { registerPlugin } from "@signalyst/plugins";
+import { declareFeature, registerPlugin } from "@signalyst/plugins";
+
+/** Where "Learn more" on an Enterprise feature goes. */
+const ENTERPRISE_URL =
+  process.env.SIGNALYST_ENTERPRISE_URL || "https://github.com/signalyst-hq/signalyst#enterprise";
+
+// Places in the app that Signalyst Enterprise fills. Without the Enterprise
+// plugins they show a short "in Enterprise" screen instead of a broken page.
+declareFeature({
+  id: "reach",
+  name: "Reach out",
+  description:
+    "Launch sites, lists, communities and people to contact for your stage, each with a ready-to-send draft.",
+  learnMoreUrl: ENTERPRISE_URL,
+});
+declareFeature({
+  id: "backlinks",
+  name: "Backlinks",
+  description:
+    "Directories, lists that name competitors but not you, awesome lists, newsletters, podcasts and pages AI cites, with how to get on each.",
+  learnMoreUrl: ENTERPRISE_URL,
+});
+declareFeature({
+  id: "battlecards",
+  name: "Battlecards",
+  description:
+    "One page per competitor for sales calls: where you win, questions to ask and answers to the usual objections. Editable and shareable.",
+  learnMoreUrl: ENTERPRISE_URL,
+});
 
 /**
  * The app's own sidebar and settings tabs, registered like any other plugin.

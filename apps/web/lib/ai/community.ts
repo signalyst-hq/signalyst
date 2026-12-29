@@ -1,5 +1,6 @@
 import "server-only";
 import { getProject, listCompetitors } from "@signalyst/db";
+import { opportunitySteps } from "@signalyst/plugins";
 import { aiStatus, askAi, parseJson } from "@/lib/ai/engine";
 import {
   type JobState,
@@ -136,39 +137,6 @@ export interface MediaIdea {
   alsoOn?: { platform: string; tweak: string }[];
 }
 
-/** A place to earn a link: awesome list, directory, guest post, podcast, roundup. */
-export interface LinkTarget {
-  type:
-    | "awesome-list"
-    | "directory"
-    | "guest-post"
-    | "podcast"
-    | "roundup"
-    | "newsletter"
-    | "other";
-  name: string;
-  url: string;
-  why: string;
-  /** How to apply: PR, form, email pitch. */
-  how: string;
-  effort: "low" | "medium" | "high";
-  proof: MentionProof;
-}
-
-/** Someone or somewhere to reach out to, with a ready-to-send draft. */
-export interface ReachItem {
-  group: "launch" | "list" | "community" | "people";
-  name: string;
-  /** "Newsletter writer", "Podcast host", "Launch site", "Subreddit"… */
-  kind: string;
-  url: string;
-  why: string;
-  /** The post or message to send, ready to adapt. */
-  draft: string;
-  when?: string;
-  effort?: Effort;
-}
-
 export interface Community {
   checkedAt: string;
   summary: string;
@@ -182,10 +150,8 @@ export interface Community {
   media?: MediaIdea[];
   /** What people search on YouTube around the topic. */
   youtube?: SearchDemand[];
-  /** Places to earn links beyond directory listings. */
-  links?: LinkTarget[];
-  /** Launch sites, lists, communities and people to contact, with drafts. */
-  reach?: ReachItem[];
+  /** Results of plugin steps (e.g. Enterprise Reach out, Backlinks), by step id. */
+  extras?: Record<string, unknown>;
   /** The time zone the "when" times are in. */
   timezone?: string;
   /** The stage the plan was made for. */
@@ -358,59 +324,6 @@ const CHANNELS_SYSTEM = `You plan where a founder should post to get seen and br
 2. media: 5-8 video and social ideas that bring people to the product: YouTube long videos and Shorts first (use the YOUTUBE SEARCHES below: target searches people really type, word for word), then Instagram Reels or posts, and any other channel that brings organic visits for this niche (TikTok, Pinterest, LinkedIn video). Each: {platform ("YouTube", "YouTube Shorts", "Instagram Reel", "Instagram post", …), format (e.g. "8-minute screen-recorded tutorial", "30-second before/after"), title (max 100), hook (the first 3 seconds or first line, max 120), outline (3-5 beats, max 80 each), caption (for social posts, max 220, or omit), hashtags (3-6 for Instagram/TikTok, or omit), keywords (YouTube searches it targets, from the list, or omit), why (why it fits the current status, max 140), when (best day and time in the TIME ZONE given), effort (quick|medium|big), alsoOn (other platforms it fits, 0-3: [{platform, tweak (max 120)}])}.
 Plain words. Reply with JSON only: {channels, media}.`;
 
-const LINKS_SYSTEM = `You find places where a founder can earn links and mentions that bring visits and help search ranking, for THIS product at its CURRENT STATUS. Use live web search and only report pages you saw.
-
-links: 8-12 targets that are NOT plain directory listings (those are handled elsewhere): GitHub awesome-lists that fit (add via pull request), roundup and "best tools" articles that list competitors and accept suggestions, newsletters that feature new tools in this niche, podcasts and guest-post spots that take founders at this stage (skip big ones for a just-launched product), broken-link or outdated-list pages worth pitching. Rank by value for effort at this stage. Each: {type (awesome-list|roundup|newsletter|podcast|guest-post|other), name (max 80), url (the exact page), why (why it fits, max 140), how (how to apply: "PR adding a line under ## Note-taking", "email the editor via the contact page", "submit form at …", max 160), effort (low|medium|high)}.
-Reply with JSON only: {links}.`;
-
-const REACH_SYSTEM = `You plan outreach for a founder: where to launch, which lists to get into, which communities to join, and which people to contact, for THIS product at its CURRENT STATUS. Use live web search and only name places and people you saw, with the page that proves it. No private emails or phone numbers: link to the public page where they take submissions or contact.
-
-reach: 12-18 items in four groups, picked and ordered for the stage (a just-launched product: small launch sites, awesome lists, communities that welcome new members, niche newsletter writers and small YouTubers or podcasts; skip big press until there is traction):
-- launch: Product Hunt, Show HN, Indie Hackers, BetaList, AlternativeTo, SaaSHub, Peerlist and niche launch sites that fit.
-- list: GitHub awesome-lists to open a pull request on, AI or MCP tool directories, app or package registries that fit.
-- community: specific subreddits, Discord or Slack groups, dev.to / Hashnode / Medium publications, LinkedIn groups or X communities.
-- people: newsletter writers, bloggers, YouTubers, podcast hosts, journalists and possible partners who cover this niche.
-Each: {group (launch|list|community|people), name (the site, list, community or person, max 80), kind (e.g. "Launch site", "Awesome list", "Subreddit", "Newsletter writer", "Podcast host", max 40), url (the exact public page: submit page, repo, community, or their site or profile), why (why it fits this product now, max 140), draft (the ready-to-send post, PR line or message, 40-120 words, first person, honest, specific to them: mention something real they wrote or cover; say plainly you made the product; no marketing words), when (best time in the TIME ZONE given, or omit), effort (quick|medium|big)}.
-Reply with JSON only: {reach}.`;
-
-async function reachPlan(p: P, facts: string, timezone: string, own: string): Promise<ReachItem[]> {
-  try {
-    const text = await askAi(p.workspaceId, {
-      system: REACH_SYSTEM,
-      web: true,
-      timeoutMs: 600_000,
-      prompt: `${facts}
-TIME ZONE: ${timezone}
-
-Search the web now and reply with JSON only.`,
-    });
-    const out = parseJson<{ reach?: ReachItem[] }>(text);
-    const GROUPS = ["launch", "list", "community", "people"] as const;
-    return (out.reach ?? [])
-      .filter(
-        (x) =>
-          x?.name &&
-          x.draft &&
-          x.url?.startsWith("http") &&
-          host(x.url) !== own &&
-          GROUPS.includes(x.group),
-      )
-      .slice(0, 20)
-      .map((x) => ({
-        ...x,
-        name: clip(x.name, 90),
-        kind: clip(x.kind ?? "", 40),
-        why: clip(x.why ?? "", 160),
-        draft: x.draft.trim().slice(0, 1200),
-        when: x.when ? clip(x.when, 120) : undefined,
-        effort: effortOf(x.effort),
-      }));
-  } catch (err) {
-    console.error("[signalyst] reach plan", err);
-    return [];
-  }
-}
-
 const effortOf = (e: unknown): Effort | undefined =>
   e === "quick" || e === "medium" || e === "big" ? e : undefined;
 
@@ -466,42 +379,6 @@ Search the web now and reply with JSON only.`,
   } catch (err) {
     console.error("[signalyst] channels plan", err);
     return { channels: [], media: [] };
-  }
-}
-
-async function linksPlan(p: P, facts: string, own: string): Promise<LinkTarget[]> {
-  try {
-    const text = await askAi(p.workspaceId, {
-      system: LINKS_SYSTEM,
-      web: true,
-      timeoutMs: 600_000,
-      prompt: `${facts}
-
-Search the web now and reply with JSON only.`,
-    });
-    const out = parseJson<{ links?: Omit<LinkTarget, "proof">[] }>(text);
-    const TYPES = ["awesome-list", "directory", "guest-post", "podcast", "roundup", "newsletter"];
-    const raw = (out.links ?? []).filter((x) => x?.url?.startsWith("http") && host(x.url) !== own);
-    const checked = await pool(raw.slice(0, 14), 4, async (x): Promise<LinkTarget | null> => {
-      const base: LinkTarget = {
-        ...x,
-        type: (TYPES.includes(x.type) ? x.type : "other") as LinkTarget["type"],
-        name: clip(x.name ?? host(x.url), 90),
-        why: clip(x.why ?? "", 160),
-        how: clip(x.how ?? "", 180),
-        effort: (["low", "medium", "high"] as const).includes(x.effort) ? x.effort : "medium",
-        proof: "search",
-      };
-      if (NO_FETCH.test(host(x.url))) return base;
-      // The page only has to exist: it is a place to pitch, not a mention to prove.
-      const c = await checkLink(x.url, []);
-      if (c === "dead") return null;
-      return c === "blocked" ? base : { ...base, proof: "verified" };
-    });
-    return checked.filter((x): x is LinkTarget => x !== null).slice(0, 12);
-  } catch (err) {
-    console.error("[signalyst] links plan", err);
-    return [];
   }
 }
 
@@ -571,8 +448,17 @@ Competitors: ${rivals.map((r) => `${r.name} (${r.domain})`).join(", ") || "none 
 ${statusBlock(status)}`;
     const reddit = redditPlan(p, facts, timezone);
     const channels = channelsPlan(p, facts, timezone, youtube);
-    const links = linksPlan(p, facts, host(p.url ?? ""));
-    const reach = reachPlan(p, facts, timezone, host(p.url ?? ""));
+    // Steps from plugins (e.g. Enterprise Reach out and Backlinks), run alongside.
+    const extras = Promise.all(
+      opportunitySteps().map(async (st) => {
+        try {
+          return [st.id, await st.run({ project: p, facts, timezone })] as const;
+        } catch (err) {
+          console.error(`[signalyst] opportunity step ${st.id}`, err);
+          return [st.id, null] as const;
+        }
+      }),
+    ).then((pairs) => Object.fromEntries(pairs.filter(([, v]) => v != null)));
 
     const text = await askAi(p.workspaceId, {
       system: SYSTEM,
@@ -693,8 +579,7 @@ Search the web now and reply with JSON only.`,
         summary: out.summary ?? "",
         reddit: await reddit,
         ...(await channels),
-        links: await links,
-        reach: await reach,
+        extras: await extras,
         youtube,
         timezone,
         stage: status.stage,
@@ -736,14 +621,6 @@ export const channelTodo = (x: ChannelPost) => ({
 export const mediaTodo = (x: MediaIdea) => ({
   title: `Make a ${x.platform} ${x.format ? `(${x.format})` : ""}: ${x.title}`.replace("  ", " "),
   hint: `Hook: ${x.hook} Beats: ${x.outline.join("; ")}.${x.keywords?.length ? ` Targets: ${x.keywords.join(", ")}.` : ""}${x.caption ? ` Caption: ${x.caption}` : ""}${x.hashtags?.length ? ` ${x.hashtags.join(" ")}` : ""} When: ${x.when}.`,
-});
-export const reachTodo = (x: ReachItem) => ({
-  title: `Reach out: ${x.name}`,
-  hint: `${x.kind}. ${x.why} Where: ${x.url}.${x.when ? ` When: ${x.when}.` : ""} Draft: ${x.draft}`,
-});
-export const linkTodo = (x: LinkTarget) => ({
-  title: `Get a link from ${x.name}`,
-  hint: `${x.why} How: ${x.how} Page: ${x.url}`,
 });
 export const postTodo = (x: PostIdea) => ({
   title: `${x.update ? "Improve" : "Write"}: ${x.title}`,

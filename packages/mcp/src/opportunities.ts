@@ -1,11 +1,13 @@
 import { type Db, getSetting, setSetting } from "@signalyst/db";
+import { mcpOpportunityProviders } from "@signalyst/plugins";
 
 /**
  * Opportunities as one flat list, read from what the Signalyst app saved. The keys
  * match the app's, so "done" here is "done" on the page and in Actions.
  */
 
-export type Tab = "help" | "posts" | "seo" | "media" | "links" | "reach";
+/** Core tabs, plus any a plugin adds (Enterprise: "links", "reach"). */
+export type Tab = "help" | "posts" | "seo" | "media" | "links" | "reach" | (string & {});
 export type Status = "todo" | "done" | "skipped";
 
 export interface Opportunity {
@@ -50,15 +52,13 @@ async function statuses(db: Db, ws: string, pid: string) {
 }
 
 export async function listOpportunities(db: Db, ws: string, pid: string): Promise<Opportunity[]> {
-  const [comm, vis, scan, notes, st] = await Promise.all([
+  const [comm, scan, notes, st] = await Promise.all([
     getSetting<{ items?: Any[] }>(db, ws, `community:${pid}`),
-    getSetting<{ items?: Any[] }>(db, ws, `visibility:${pid}`),
     getSetting<Any>(db, ws, `site_scan:${pid}`),
     getSetting<Record<string, { note: string }>>(db, ws, `action_notes:${pid}`),
     statuses(db, ws, pid),
   ]);
   const c = first(comm) ?? {};
-  const v = first(vis) ?? {};
   const out: Opportunity[] = [];
   const add = (
     tab: Tab,
@@ -126,39 +126,14 @@ export async function listOpportunities(db: Db, ws: string, pid: string): Promis
       undefined,
       x.effort,
     );
-  for (const l of v.listings ?? [])
-    if (!l.listed)
-      add(
-        "links",
-        keyOf("win", l.site),
-        "Directory",
-        `Get listed on ${l.site}`,
-        l,
-        l.submitUrl ?? l.url,
-        "quick",
-      );
-  for (const g of v.gaps ?? [])
-    add(
-      "links",
-      keyOf("win", g.url),
-      "List without you",
-      `Ask to be added: ${g.source}`,
-      g,
-      g.url,
-      "medium",
+  // Items from plugins (e.g. Enterprise Reach out and Backlinks).
+  for (const provide of mcpOpportunityProviders()) {
+    const extra = await provide({ db, workspaceId: ws, projectId: pid, community: c }).catch(
+      () => [],
     );
-  for (const x of c.links ?? [])
-    add("links", keyOf("link", x.url), x.type, x.name, x, x.url, x.effort);
-  for (const x of c.reach ?? [])
-    add(
-      "reach",
-      keyOf("reach", x.url || x.name),
-      `${x.group}: ${x.kind}`,
-      x.name,
-      x,
-      x.url,
-      x.effort,
-    );
+    for (const x of extra)
+      add(x.tab as Tab, x.key, x.platform, x.title, x.details, x.url, x.effort);
+  }
   return out;
 }
 

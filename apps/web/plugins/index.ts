@@ -1,3 +1,4 @@
 // Plugins that ship with Signalyst. Each registers itself on import.
-import "./battlecards";
+// Enterprise features (Battlecards, Reach out, Backlinks) come from the
+// signalyst-enterprise plugins; without them their tabs show a locked screen.
 import "./kpi-report";

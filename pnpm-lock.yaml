@@ -301,6 +301,9 @@ importers:
       '@signalyst/db':
         specifier: workspace:*
         version: link:../db
+      '@signalyst/plugins':
+        specifier: workspace:*
+        version: link:../plugins
       '@signalyst/shared':
         specifier: workspace:*
         version: link:../shared

@@ -75,7 +75,69 @@ export interface OpportunityTab {
   label: string;
   icon: string;
   render: (ctx: RenderCtx) => unknown;
+  /** Open items, for the tab badge and the summary cards. */
+  count?: (ctx: RenderCtx) => Promise<number>;
   feature?: string;
+}
+
+/** A tab on the Competitors page (e.g. Battlecards). */
+export interface CompetitorTab {
+  id: string;
+  label: string;
+  render: (ctx: RenderCtx) => unknown;
+  feature?: string;
+}
+
+/**
+ * A feature the app shows a place for (a tab or page) that a plugin may provide.
+ * Declared by the core so the UI can show a clean "in Enterprise" screen when
+ * no plugin provides it, instead of a broken page.
+ */
+export interface FeatureDecl {
+  id: string;
+  name: string;
+  /** One line on what it gives you. */
+  description: string;
+  /** Where to read more or get it. */
+  learnMoreUrl?: string;
+}
+
+/** Context the Opportunities job hands to plugin steps. */
+export interface OpportunityStepCtx {
+  project: ProjectRef & { currency: string };
+  /** Product facts and current status, ready for a prompt. */
+  facts: string;
+  /** "IST (Asia/Calcutta)": the zone for best-time suggestions. */
+  timezone: string;
+}
+
+/** An extra step in the Opportunities job; its result is saved under its id. */
+export interface OpportunityStep {
+  id: string;
+  run: (ctx: OpportunityStepCtx) => Promise<unknown>;
+}
+
+/** A to-do contributed to the to-do list and Overview (same shape as the core ones). */
+export interface TodoItem {
+  k: string;
+  title: string;
+  hint: string;
+  source: string;
+  from: string;
+  href: string;
+  priority: "high" | "medium" | "low";
+  domain?: string;
+}
+
+/** Items for the MCP list_opportunities tool (same shape as the core ones). */
+export interface McpOpportunity {
+  key: string;
+  tab: string;
+  platform: string;
+  title: string;
+  url?: string;
+  effort?: string;
+  details: Record<string, unknown>;
 }
 
 /** A page at /p/<project>/x/<slug>. */
@@ -123,6 +185,19 @@ export type Action = "read" | "write" | "manage" | "billing";
 export interface Plugin {
   id: string;
   name?: string;
+  /** Feature ids from the core's declarations this plugin provides (unlocks). */
+  provides?: string[];
+  competitorTabs?: CompetitorTab[];
+  opportunitySteps?: OpportunityStep[];
+  /** Extra to-dos for a project. */
+  todos?: (project: ProjectRef & { currency: string }) => Promise<TodoItem[]>;
+  /** Extra items for MCP list_opportunities, from the saved Opportunities result. */
+  mcpOpportunities?: (ctx: {
+    db: unknown;
+    workspaceId: string;
+    projectId: string;
+    community: Record<string, unknown> | null;
+  }) => Promise<McpOpportunity[]>;
   nav?: NavEntry[];
   settingsTabs?: SettingsTab[];
   settingsSections?: SettingsSection[];
@@ -159,6 +234,31 @@ export function plugins(): Plugin[] {
 /** For tests. */
 export function resetPlugins(): void {
   registry.clear();
+  decls.clear();
+}
+
+const gd = globalThis as unknown as { __signalystFeatures?: Map<string, FeatureDecl> };
+if (!gd.__signalystFeatures) gd.__signalystFeatures = new Map();
+const decls = gd.__signalystFeatures;
+
+/** The core declares a feature it has a place for; plugins may provide it. */
+export function declareFeature(f: FeatureDecl): void {
+  decls.set(f.id, f);
+}
+
+export function featureDecl(id: string): FeatureDecl | undefined {
+  return decls.get(id);
+}
+
+/** Does any registered plugin provide this feature? */
+export function isProvided(id: string): boolean {
+  return plugins().some((p) => p.provides?.includes(id));
+}
+
+/** A declared feature no plugin provides: show the locked screen for it. */
+export function lockedFeature(id: string): FeatureDecl | null {
+  if (isProvided(id)) return null;
+  return decls.get(id) ?? null;
 }
 
 /**
@@ -223,6 +323,15 @@ export const apiRoute = (method: string, path: string) =>
     .flatMap((p) => p.apiRoutes ?? [])
     .find((r) => r.method === method && (r.path === path || path.startsWith(`${r.path}/`)));
 export const mcpTools = () => plugins().flatMap((p) => p.mcpTools ?? []);
+export const competitorTabs = (ws: string) =>
+  enabled(
+    plugins().flatMap((p) => p.competitorTabs ?? []),
+    ws,
+  );
+export const opportunitySteps = () => plugins().flatMap((p) => p.opportunitySteps ?? []);
+export const todoProviders = () => plugins().flatMap((p) => (p.todos ? [p.todos] : []));
+export const mcpOpportunityProviders = () =>
+  plugins().flatMap((p) => (p.mcpOpportunities ? [p.mcpOpportunities] : []));
 export const jobs = () => plugins().flatMap((p) => p.jobs ?? []);
 export const authProviders = () => plugins().flatMap((p) => p.authProviders ?? []);
 
