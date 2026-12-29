@@ -1,9 +1,11 @@
 import "server-only";
+import { getSetting } from "@signalyst/db";
 import type { MetricKey } from "@signalyst/shared";
 import { visibility } from "@/lib/ai/jobs";
 import { mentionsState } from "@/lib/ai/mentions";
 import { metricWithPrevious, period } from "@/lib/data";
 import { inputLines, projectInputs } from "@/lib/project-inputs";
+import { db } from "@/lib/server";
 
 /**
  * Where a project is today, inferred from its own data, so Opportunities can pick
@@ -43,7 +45,7 @@ export async function projectStatus(p: {
   workspaceId: string;
   createdAt?: string;
 }): Promise<ProjectStatus> {
-  const [visits, users, active, impressions, clicks, vis, men, inputs] = await Promise.all([
+  const [visits, users, active, impressions, clicks, vis, men, inputs, tplId] = await Promise.all([
     sum(p.id, "traffic.visits"),
     sum(p.id, "traffic.users"),
     sum(p.id, "product.active_users" as MetricKey),
@@ -52,6 +54,7 @@ export async function projectStatus(p: {
     visibility(p).catch(() => ({ v: undefined })),
     mentionsState(p).catch(() => null),
     projectInputs(p),
+    getSetting<string | null>(db(), p.workspaceId, `stage_template:${p.id}`),
   ]);
   const listed = (vis.v?.listings ?? []).filter((l) => l.listed).length;
   const listings = vis.v?.listings?.length ?? 0;
@@ -63,8 +66,11 @@ export async function projectStatus(p: {
   const seen = !!(visits || users || active || impressions);
   const launched = inputs.launched ? Date.parse(inputs.launched) : Number.NaN;
   const daysLive = Number.isNaN(launched) ? null : (Date.now() - launched) / 86400_000;
+  // With no data yet, trust the stage picked at setup.
+  const fromTemplate: Stage =
+    tplId === "revenue" ? "growing" : tplId === "launched" ? "just launched" : "pre-launch";
   let stage: Stage = !seen
-    ? "pre-launch"
+    ? fromTemplate
     : audience < 1000 && (impressions?.now ?? 0) < 20000 && mentions < 15
       ? audience < 30 && (impressions?.now ?? 0) < 500 && mentions === 0
         ? "pre-launch"

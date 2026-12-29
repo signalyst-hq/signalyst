@@ -1,4 +1,4 @@
-import { listCompetitors } from "@signalyst/db";
+import { getSetting, listCompetitors } from "@signalyst/db";
 import type { MetricKey } from "@signalyst/shared";
 import { ArrowRight, Check, Circle, Lightbulb } from "lucide-react";
 import Link from "next/link";
@@ -16,6 +16,7 @@ import type { PlatformId } from "@/lib/platform";
 import { INPUT_FIELDS, projectInputs } from "@/lib/project-inputs";
 import { db } from "@/lib/server";
 import { scanHistory, siteScan } from "@/lib/site-scan";
+import { templateOf } from "@/lib/stage-templates";
 
 type P = { id: string; workspaceId: string; name: string; url: string | null; currency: string };
 
@@ -87,18 +88,37 @@ export async function TodayView({
     listCompetitors(db(), p.id),
     connectedSources(p.id),
   ]);
+  // The stage template decides which numbers lead.
+  const tpl = templateOf(
+    await getSetting<string | null>(db(), p.workspaceId, `stage_template:${p.id}`),
+  );
+  const rank = (m: MetricKey) => {
+    const i = tpl.tiles.indexOf(m);
+    return i === -1 ? 99 : i;
+  };
   const tiles = TILES.map((t) => ({ t, k: ks.find((k) => k.metric === t.metric) }))
     .filter((x) => x.k && (x.k.current || x.k.previous))
+    .sort((a, b) => rank(a.t.metric) - rank(b.t.metric))
     .slice(0, 4);
   const s = scan?.scan;
   const prevScore = hist.length > 1 ? hist[hist.length - 2]?.score : undefined;
   const v = vis.v;
 
+  const geoSaved = await getSetting<string[] | null>(db(), p.workspaceId, `geo_prompts:${p.id}`);
+  const doneOf = (d?: string) =>
+    d === "competitors"
+      ? tracked.length > 0
+      : d === "geo"
+        ? Boolean(geoSaved?.length)
+        : d === "amplitude"
+          ? sources.has("amplitude") || sources.has("posthog")
+          : d
+            ? sources.has(d)
+            : false;
   const steps = [
-    { done: sources.size > 0, label: "Connect a tool", href: `${base}/sources/add` },
     { done: Boolean(p.url), label: "Add your website", href: "/settings" },
     { done: ai.ready, label: "Connect AI", href: "/settings?tab=ai" },
-    { done: tracked.length > 0, label: "Add competitors", href: `${base}/competitors` },
+    ...tpl.steps.map((s) => ({ done: doneOf(s.done), label: s.label, href: `${base}${s.path}` })),
   ];
   const left = steps.filter((x) => !x.done);
 

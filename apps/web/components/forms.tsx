@@ -11,6 +11,7 @@ import {
   skipSetupAction,
   updateConnectionAction,
 } from "@/app/actions";
+import { TEMPLATES } from "@/lib/stage-templates";
 
 function ErrorNote({ state }: { state: FormState }) {
   if (!state?.error) return null;
@@ -25,6 +26,8 @@ function ErrorNote({ state }: { state: FormState }) {
 }
 
 const CURRENCIES = ["USD", "EUR", "GBP", "INR", "CAD", "AUD", "SGD", "JPY"];
+
+const STAGES = TEMPLATES.map(({ id, label, blurb }) => ({ id, label, blurb }));
 
 export function ProjectForm() {
   const [state, action, pending] = useActionState(createProjectAction, undefined);
@@ -60,6 +63,27 @@ export function ProjectForm() {
           </select>
         </label>
       </div>
+      <fieldset className="flex flex-col gap-2">
+        <legend className="mb-1 text-sm font-medium">Where is it now?</legend>
+        {STAGES.map((t) => (
+          <label
+            key={t.id}
+            className="flex cursor-pointer items-start gap-3 rounded-lg border border-border px-3 py-2.5 has-[:checked]:border-brand has-[:checked]:bg-brand/5"
+          >
+            <input
+              type="radio"
+              name="stage"
+              value={t.id}
+              defaultChecked={t.id === "launched"}
+              className="mt-1"
+            />
+            <span>
+              <span className="block text-sm font-medium">{t.label}</span>
+              <span className="block text-xs text-text-2">{t.blurb}</span>
+            </span>
+          </label>
+        ))}
+      </fieldset>
       <ErrorNote state={state} />
       {/* Continue comes first in the DOM so Enter submits it; row-reverse puts it on the right. */}
       <div className="mt-2 flex flex-row-reverse flex-wrap items-center justify-between gap-3 border-t border-border pt-5">

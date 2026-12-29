@@ -93,8 +93,16 @@ export async function createProjectAction(_: FormState, form: FormData): Promise
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Check the form" };
   const project = await createProject(db(), { workspaceId: user.workspaceId, ...parsed.data });
   await (await import("@/lib/plugins")).runHook("onProjectCreate", project);
+  // The stage template: Overview numbers, setup steps and the founder answers to start from.
+  const { templateOf } = await import("@/lib/stage-templates");
+  const tpl = templateOf(String(form.get("stage") ?? ""));
+  await setSetting(db(), user.workspaceId, `stage_template:${project.id}`, tpl.id);
+  if (Object.keys(tpl.inputs).length)
+    await (await import("@/lib/project-inputs")).saveProjectInputs(project, tpl.inputs);
   // Read the site right away, so Discovery has something real before any tool is connected.
   await startSiteScan(project);
+  // And suggest competitors from it (one AI call), so the Gap view has someone to compare.
+  void (await import("@/lib/ai/jobs")).startCompetitorDiscovery(project).catch(() => undefined);
   revalidatePath("/", "layout");
   redirect(`/p/${project.id}/sources/add?welcome=1`);
 }
@@ -793,7 +801,9 @@ export async function saveSlackWebhookAction(_: FormState, form: FormData): Prom
   const project = await ownProject(String(form.get("projectId") ?? ""));
   const url = String(form.get("url") ?? "").trim();
   if (url && !/^https:\/\/hooks\.slack\.com\/services\/[A-Za-z0-9/_-]+$/.test(url))
-    return { error: "That isn't a Slack incoming webhook URL (https://hooks.slack.com/services/…)." };
+    return {
+      error: "That isn't a Slack incoming webhook URL (https://hooks.slack.com/services/…).",
+    };
   await (await import("@/lib/decisions")).setSlackWebhook(project, url);
   revalidatePath("/settings");
   return { ok: url ? "Saved. Briefs can be sent to Slack." : "Removed." };
@@ -878,7 +888,9 @@ export async function sendAlertsSlackAction(_: FormState, form: FormData): Promi
   const project = await ownProject(String(form.get("projectId") ?? ""));
   try {
     const n = await (await import("@/lib/alerts")).sendNewAlertsToSlack(project);
-    return { ok: n ? `Sent ${n} new alert${n === 1 ? "" : "s"} to Slack.` : "Nothing new to send." };
+    return {
+      ok: n ? `Sent ${n} new alert${n === 1 ? "" : "s"} to Slack.` : "Nothing new to send.",
+    };
   } catch (err) {
     return { error: err instanceof Error ? err.message : "Couldn't reach Slack." };
   }
