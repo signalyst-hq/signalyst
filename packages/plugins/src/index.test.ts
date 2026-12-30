@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import {
   aiEngines,
+  changeLogEntries,
   apiRoute,
   can,
   declareFeature,
@@ -153,3 +154,20 @@ describe("enterprise hooks", () => {
     expect(await publicPages()[0]?.render("no", {})).toBeNull();
   });
 });
+
+describe("change log", () => {
+  it("merges plugin entries newest first and skips a failing plugin", async () => {
+    const project = { id: "p", workspaceId: "w", name: "Me", url: null };
+    registerPlugin({
+      id: "a",
+      changeLog: { entries: async () => [{ at: "2026-12-01T00:00:00Z", company: "X", text: "old" }] },
+    });
+    registerPlugin({
+      id: "b",
+      changeLog: { entries: async () => [{ at: "2026-12-30T00:00:00Z", company: "Y", text: "new" }] },
+    });
+    registerPlugin({ id: "c", changeLog: { entries: async () => Promise.reject(new Error("down")) } });
+    expect((await changeLogEntries(project)).map((e) => e.text)).toEqual(["new", "old"]);
+  });
+});
+

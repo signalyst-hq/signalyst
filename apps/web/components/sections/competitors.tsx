@@ -297,6 +297,8 @@ export interface GridCard {
   stats: { value: string; label: string }[];
   trend?: number[];
   lastMove?: string;
+  /** Plugin badge (no links inside: the card is a link). */
+  badge?: React.ReactNode;
 }
 
 export function CompetitorGrid({ cards, add }: { cards: GridCard[]; add: React.ReactNode }) {
@@ -316,6 +318,7 @@ export function CompetitorGrid({ cards, add }: { cards: GridCard[]; add: React.R
                 <b className="text-base">{c.name}</b>
                 <div className="truncate text-[13px] text-text-2">{c.domain}</div>
               </div>
+              {c.badge}
               {c.threat && (
                 <>
                   <span className="text-xs text-text-2">Threat</span>

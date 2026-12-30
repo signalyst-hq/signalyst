@@ -118,6 +118,15 @@ export interface AiEngine {
   ask: (question: string, workspaceId: string) => Promise<{ text: string; sources: string[] }>;
 }
 
+/** A dated line in Competitors → Change log, e.g. a rating change after a sync. */
+export interface ChangeEntry {
+  at: string;
+  /** Who it's about: a competitor's name, or the project's own name. */
+  company: string;
+  text: string;
+  url?: string;
+}
+
 /** A public page at /s/<token> (no sign-in), e.g. read-only dashboards. */
 export interface PublicPage {
   id: string;
@@ -228,6 +237,13 @@ export interface Plugin {
   provides?: string[];
   competitorTabs?: CompetitorTab[];
   aiEngines?: AiEngine[];
+  /** Competitors → Change log: content above the timeline, and extra dated entries. */
+  changeLog?: {
+    top?: (ctx: RenderCtx) => unknown;
+    entries?: (project: ProjectRef) => Promise<ChangeEntry[]>;
+  };
+  /** A small, link-free badge on each competitor card (e.g. a rating trend). */
+  competitorBadge?: (ctx: { project: ProjectRef; competitorId: string }) => unknown;
   publicPages?: PublicPage[];
   opportunitySteps?: OpportunityStep[];
   /** Extra to-dos for a project. */
@@ -373,6 +389,18 @@ export const competitorTabs = (ws: string) =>
   );
 export const opportunitySteps = () => plugins().flatMap((p) => p.opportunitySteps ?? []);
 export const aiEngines = () => plugins().flatMap((p) => p.aiEngines ?? []);
+export const changeLogTops = () =>
+  plugins().flatMap((p) => (p.changeLog?.top ? [p.changeLog.top] : []));
+export const changeLogEntries = async (project: ProjectRef): Promise<ChangeEntry[]> =>
+  (
+    await Promise.all(
+      plugins().map((p) => p.changeLog?.entries?.(project).catch(() => []) ?? Promise.resolve([])),
+    )
+  )
+    .flat()
+    .sort((a, b) => b.at.localeCompare(a.at));
+export const competitorBadges = () =>
+  plugins().flatMap((p) => (p.competitorBadge ? [p.competitorBadge] : []));
 export const publicPages = () => plugins().flatMap((p) => p.publicPages ?? []);
 /** Declared features shown as locked sections on a Settings tab. */
 export const lockedSettings = (tab: string) =>

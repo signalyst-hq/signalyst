@@ -136,7 +136,16 @@ export function CompareTabReal({ data, projectName }: { data: Loaded; projectNam
   );
 }
 
-export function GridTabReal({ data, projectId }: { data: Loaded; projectId: string }) {
+export function GridTabReal({
+  data,
+  projectId,
+  badge,
+}: {
+  data: Loaded;
+  projectId: string;
+  /** Per-competitor badge from plugins (Enterprise: rating trend). */
+  badge?: (competitorId: string) => React.ReactNode;
+}) {
   return (
     <>
       <CompetitorGrid
@@ -163,6 +172,7 @@ export function GridTabReal({ data, projectId }: { data: Loaded; projectId: stri
               },
             ],
             lastMove: latest ? `${latest.title} · ${shortDate(latest.occurredAt)}` : undefined,
+            badge: badge?.(r.id),
           };
         })}
         add={

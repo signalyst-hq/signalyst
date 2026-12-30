@@ -8,6 +8,7 @@ import { AddCompetitorForm } from "@/components/competitor-form";
 import { FoundCompetitors } from "@/components/found-competitors";
 import { GapTab } from "@/components/gap";
 import { LockedFeature } from "@/components/locked-feature";
+import { LockedInline } from "@/components/locked-inline";
 import { MonitoringFeed, RivalBoard } from "@/components/rivals";
 import {
   ChangesTab,
@@ -25,7 +26,13 @@ import { Lead } from "@/components/viz";
 import { eventLabels, labelsState } from "@/lib/decisions";
 import { ago } from "@/lib/format";
 import { pageWatchState, watchScopes, watchStats } from "@/lib/page-watch";
-import { competitorTabs, lockedFeature } from "@/lib/plugins";
+import {
+  changeLogEntries,
+  changeLogTops,
+  competitorBadges,
+  competitorTabs,
+  lockedFeature,
+} from "@/lib/plugins";
 import { sample } from "@/lib/sample";
 import { competitorSample } from "@/lib/sample-competitors";
 import { SECTION_BY_KEY } from "@/lib/sections";
@@ -36,8 +43,7 @@ const TABS = [
   { id: "compare", label: "Compare" },
   { id: "battlecards", label: "Battlecards" },
   { id: "competitors", label: "Competitors" },
-  { id: "changes", label: "Changes" },
-  { id: "buzz", label: "Reviews & buzz" },
+  { id: "changes", label: "Change log" },
 ] as const;
 
 export default async function CompetitorsPage({
@@ -52,10 +58,9 @@ export default async function CompetitorsPage({
   const project = await projectOr404(id);
   // The sample project has no Gap or Battlecards tab: start it on Compare.
   const tab = pickTab(
-    project.demo
-      ? TABS.filter((t) => t.id !== "gap" && t.id !== "battlecards" && t.id !== "buzz")
-      : TABS,
-    sp.tab,
+    project.demo ? TABS.filter((t) => t.id !== "gap" && t.id !== "battlecards") : TABS,
+    // The old Reviews & buzz tab now lives at the top of Change log.
+    sp.tab === "buzz" ? "changes" : sp.tab,
   );
   const base = `/p/${project.id}/competitors`;
   const header = (
@@ -85,7 +90,7 @@ export default async function CompetitorsPage({
           tabs={[
             { id: "compare", label: "Compare" },
             { id: "competitors", label: "Competitors", badge: String(rows.length) },
-            { id: "changes", label: "Changes", badge: `${s.competitors.stories.length} new` },
+            { id: "changes", label: "Change log", badge: `${s.competitors.stories.length} new` },
           ]}
         />
         {tab === "compare" && <CompareTab s={s} c={c} projectId={project.id} />}
@@ -147,9 +152,10 @@ export default async function CompetitorsPage({
   // Battlecards come from a plugin (Enterprise); without it the tab shows a locked screen.
   const battle = competitorTabs(project.workspaceId).find((t) => t.id === "battlecards");
   const battleLocked = lockedFeature("battlecards");
-  // Reviews & buzz (Enterprise): reviews and mentions over time, per company.
-  const buzz = competitorTabs(project.workspaceId).find((t) => t.id === "buzz");
+  // Reviews & buzz (Enterprise): graphs at the top of Change log, review changes in its timeline.
+  const logTops = changeLogTops();
   const buzzLocked = lockedFeature("reviews-buzz");
+  const badges = competitorBadges();
   const found = <FoundCompetitors project={project} />;
   if (data.rivals.length === 0)
     return (
@@ -176,13 +182,8 @@ export default async function CompetitorsPage({
           { id: "competitors", label: "Competitors list", badge: String(data.rivals.length) },
           {
             id: "changes",
-            label: "Changes",
+            label: "Change log",
             badge: data.feed.length ? String(data.feed.length) : undefined,
-          },
-          {
-            id: "buzz",
-            label: "Reviews & buzz",
-            badge: buzz ? undefined : buzzLocked ? "Enterprise" : undefined,
           },
         ]}
       />
@@ -196,24 +197,45 @@ export default async function CompetitorsPage({
         ) : battleLocked ? (
           <LockedFeature feature={battleLocked} />
         ) : null)}
-      {tab === "buzz" &&
-        (buzz ? (
-          (buzz.render({
-            project,
-            searchParams: sp as Record<string, string | undefined>,
-          }) as React.ReactNode)
-        ) : buzzLocked ? (
-          <LockedFeature feature={buzzLocked} />
-        ) : null)}
       {tab === "compare" && <RivalBoard p={project} />}
       {tab === "competitors" && (
         <>
           {found}
-          <GridTabReal data={data} projectId={project.id} />
+          <GridTabReal
+            data={data}
+            projectId={project.id}
+            badge={
+              badges.length
+                ? (cid) =>
+                    badges.map((b, i) => (
+                      <span key={i}>{b({ project, competitorId: cid }) as React.ReactNode}</span>
+                    ))
+                : undefined
+            }
+          />
         </>
       )}
       {tab === "changes" && (
         <>
+          {logTops.map((top, i) => (
+            <div key={i} className="mb-5">
+              {
+                top({
+                  project,
+                  searchParams: sp as Record<string, string | undefined>,
+                }) as React.ReactNode
+              }
+            </div>
+          ))}
+          {logTops.length === 0 && buzzLocked && (
+            <div className="mb-5">
+              <LockedInline
+                feature={buzzLocked}
+                text="Review and rating graphs (you vs competitors) and review changes in this timeline are in Signalyst Enterprise."
+              />
+            </div>
+          )}
+          <PluginChanges p={project} />
           <LabelBar p={project} d={sp.d} />
           <PageWatchCard p={project} />
           <section className="card px-5 py-5">
@@ -346,5 +368,50 @@ async function PageWatchCard({
         ))}
       </div>
     </details>
+  );
+}
+
+/** Dated changes from plugins (Enterprise: rating and review changes per sync). */
+async function PluginChanges({
+  p,
+}: {
+  p: { id: string; workspaceId: string; name: string; url: string | null };
+}) {
+  const entries = (await changeLogEntries(p)).slice(0, 40);
+  if (!entries.length) return null;
+  return (
+    <section className="card mb-5 px-5 py-4">
+      <h3 className="mb-2 text-sm font-semibold">Reviews and ratings: what changed</h3>
+      <ol className="flex flex-col gap-1.5 text-sm">
+        {entries.map((e, i) => (
+          <li key={`${e.at}-${i}`} className="flex gap-3">
+            <span className="w-32 shrink-0 text-xs text-text-2">
+              {new Date(e.at).toLocaleString("en-IN", {
+                day: "numeric",
+                month: "short",
+                hour: "numeric",
+                minute: "2-digit",
+              })}
+            </span>
+            <span>
+              <span className="font-medium">{e.company}</span> {e.text}
+              {e.url && (
+                <>
+                  {" "}
+                  <a
+                    href={e.url}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="text-xs text-brand hover:underline"
+                  >
+                    see
+                  </a>
+                </>
+              )}
+            </span>
+          </li>
+        ))}
+      </ol>
+    </section>
   );
 }
