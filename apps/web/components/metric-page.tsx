@@ -14,7 +14,15 @@ import {
   ShareBars,
   SOURCE_NAMES,
 } from "@/components/ui";
-import { breakdown, bucket, connectedSources, eventMarkers, kpis } from "@/lib/data";
+import {
+  breakdown,
+  bucket,
+  connectedSources,
+  eventMarkers,
+  kpis,
+  metricSourceOptions,
+  metricWithPrevious,
+} from "@/lib/data";
 import { deepLink, type Report, reportForDim } from "@/lib/deep-links";
 import type { projectPage } from "@/lib/page";
 import { type PlatformId, platformId, platformLabel, WEB_ONLY } from "@/lib/platform";
@@ -92,7 +100,16 @@ export async function MetricPage({
     kpis(project.id, def.metrics, p, platform),
     eventMarkers(project.id, p),
   ]);
-  const cards = raw.map((k) => ({ ...k, label: def.labels?.[k.metric] ?? k.label }));
+  const options = await metricSourceOptions(project.id);
+  // One tile per metric: the usual tool, or the one picked with ?src= for the selected metric.
+  const pick = sp.src && sp.m ? sp.src : undefined;
+  const overridden =
+    pick && options.get(sp.m as MetricKey)?.includes(pick)
+      ? await metricWithPrevious(project.id, sp.m as MetricKey, p, platform, pick)
+      : null;
+  const cards = raw
+    .map((k) => (overridden && k.metric === overridden.metric ? overridden : k))
+    .map((k) => ({ ...k, label: def.labels?.[k.metric] ?? k.label }));
   // Metrics with no numbers still get a tile that opens and explains why.
   const missing = def.metrics.filter((m) => !cards.some((k) => k.metric === m));
   const selectedMissing =
@@ -129,6 +146,7 @@ export async function MetricPage({
                 compareLabel={compareLabel}
                 href={link(k.metric)}
                 selected={k.metric === selected?.metric}
+                source
               />
             ))}
             {missing.map((m) => (
@@ -164,6 +182,30 @@ export async function MetricPage({
               }${compare ? " · dashed line = previous period" : ""}`}
               action={
                 <span className="flex items-center gap-1">
+                  {(options.get(selected.metric)?.length ?? 0) > 1 && (
+                    <span className="mr-1 flex items-center gap-0.5 rounded-md bg-muted p-0.5 text-xs">
+                      {options.get(selected.metric)?.map((s) => {
+                        const q = new URLSearchParams(query);
+                        if (sp.tab) q.set("tab", sp.tab);
+                        q.set("m", selected.metric);
+                        q.set("src", s);
+                        return (
+                          <Link
+                            key={s}
+                            href={`${base}?${q}`}
+                            scroll={false}
+                            className={`rounded px-2 py-0.5 ${
+                              s === selected.source
+                                ? "bg-surface font-medium shadow-sm"
+                                : "text-text-2"
+                            }`}
+                          >
+                            {SOURCE_NAMES[s] ?? s}
+                          </Link>
+                        );
+                      })}
+                    </span>
+                  )}
                   {openIn(selected.source, "home")}
                   <Link href={`/p/${project.id}/ask`} className="btn btn-secondary btn-sm">
                     <Sparkles size={13} className="text-brand" /> Explain this

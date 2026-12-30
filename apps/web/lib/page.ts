@@ -14,6 +14,8 @@ export type PageProps = {
     view?: string;
     display?: string;
     platform?: string;
+    /** Read the selected metric from this tool instead of the usual one. */
+    src?: string;
   }>;
 };
 

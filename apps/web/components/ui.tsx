@@ -118,6 +118,7 @@ export function KpiTile({
   selected,
   compareLabel,
   spark = false,
+  source = false,
 }: {
   kpi: Kpi;
   currency: string;
@@ -125,6 +126,8 @@ export function KpiTile({
   selected?: boolean;
   compareLabel: string;
   spark?: boolean;
+  /** Name the tool the number comes from. */
+  source?: boolean;
 }) {
   const body = (
     <>
@@ -132,6 +135,11 @@ export function KpiTile({
         {kpi.label}
         {kpi.scopeNote && (
           <span className="rounded bg-muted px-1.5 text-[10px] font-medium">{kpi.scopeNote}</span>
+        )}
+        {source && kpi.source && (
+          <span className="ml-auto shrink-0 rounded bg-muted px-1.5 text-[10px] font-medium text-text-2">
+            {SOURCE_NAMES[kpi.source] ?? kpi.source}
+          </span>
         )}
       </div>
       <div className="mt-1 flex items-baseline gap-2">

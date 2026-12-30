@@ -56,6 +56,26 @@ export const metricSources = cache(async (projectId: string): Promise<Map<Metric
   return out;
 });
 
+/** metric → every source that has it, usual one first (for the source picker). */
+export const metricSourceOptions = cache(
+  async (projectId: string): Promise<Map<MetricKey, string[]>> => {
+    const rows = await availableMetrics(db(), projectId);
+    const out = new Map<MetricKey, string[]>();
+    for (const r of rows) {
+      if (!isMetricKey(r.metric)) continue;
+      const list = out.get(r.metric) ?? [];
+      if (!list.includes(r.source)) list.push(r.source);
+      out.set(r.metric, list);
+    }
+    for (const [m, list] of out) {
+      const pref: readonly string[] = SOURCE_PREFERENCE[m] ?? [];
+      const rank = (x: string) => (pref.includes(x) ? pref.indexOf(x) : 99);
+      list.sort((a, b) => rank(a) - rank(b));
+    }
+    return out;
+  },
+);
+
 export const connectedSources = cache(async (projectId: string) => {
   const conns = await listConnections(db(), projectId);
   return new Set(conns.map((c) => c.source));
