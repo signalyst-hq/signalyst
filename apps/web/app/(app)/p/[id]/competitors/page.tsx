@@ -37,6 +37,7 @@ const TABS = [
   { id: "battlecards", label: "Battlecards" },
   { id: "competitors", label: "Competitors" },
   { id: "changes", label: "Changes" },
+  { id: "buzz", label: "Reviews & buzz" },
 ] as const;
 
 export default async function CompetitorsPage({
@@ -51,7 +52,9 @@ export default async function CompetitorsPage({
   const project = await projectOr404(id);
   // The sample project has no Gap or Battlecards tab: start it on Compare.
   const tab = pickTab(
-    project.demo ? TABS.filter((t) => t.id !== "gap" && t.id !== "battlecards") : TABS,
+    project.demo
+      ? TABS.filter((t) => t.id !== "gap" && t.id !== "battlecards" && t.id !== "buzz")
+      : TABS,
     sp.tab,
   );
   const base = `/p/${project.id}/competitors`;
@@ -144,6 +147,9 @@ export default async function CompetitorsPage({
   // Battlecards come from a plugin (Enterprise); without it the tab shows a locked screen.
   const battle = competitorTabs(project.workspaceId).find((t) => t.id === "battlecards");
   const battleLocked = lockedFeature("battlecards");
+  // Reviews & buzz (Enterprise): reviews and mentions over time, per company.
+  const buzz = competitorTabs(project.workspaceId).find((t) => t.id === "buzz");
+  const buzzLocked = lockedFeature("reviews-buzz");
   const found = <FoundCompetitors project={project} />;
   if (data.rivals.length === 0)
     return (
@@ -173,6 +179,11 @@ export default async function CompetitorsPage({
             label: "Changes",
             badge: data.feed.length ? String(data.feed.length) : undefined,
           },
+          {
+            id: "buzz",
+            label: "Reviews & buzz",
+            badge: buzz ? undefined : buzzLocked ? "Enterprise" : undefined,
+          },
         ]}
       />
       {tab === "gap" && <GapTab p={project} cid={sp.c} />}
@@ -184,6 +195,15 @@ export default async function CompetitorsPage({
           }) as React.ReactNode)
         ) : battleLocked ? (
           <LockedFeature feature={battleLocked} />
+        ) : null)}
+      {tab === "buzz" &&
+        (buzz ? (
+          (buzz.render({
+            project,
+            searchParams: sp as Record<string, string | undefined>,
+          }) as React.ReactNode)
+        ) : buzzLocked ? (
+          <LockedFeature feature={buzzLocked} />
         ) : null)}
       {tab === "compare" && <RivalBoard p={project} />}
       {tab === "competitors" && (

@@ -19,6 +19,7 @@ export {
   hashPassword,
   requireAdmin,
   requireUser,
+  requireWriter,
   startSession,
   switchTeam,
   type Viewer,

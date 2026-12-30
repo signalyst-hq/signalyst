@@ -34,6 +34,13 @@ declareFeature({
  * /p/<id>/x/<slug> (see docs/PLUGINS.md).
  */
 declareFeature({
+  id: "reviews-buzz",
+  name: "Reviews & buzz",
+  description:
+    "Reviews and mentions of you and each competitor over time: volume, sentiment and star rating, a you-vs-them chart, and the top praises and complaints with links. Battlecards use them too.",
+  learnMoreUrl: ENTERPRISE_URL,
+});
+declareFeature({
   id: "ai-engines",
   name: "More AI assistants",
   description:
