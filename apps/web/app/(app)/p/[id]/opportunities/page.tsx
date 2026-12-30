@@ -1,5 +1,6 @@
 import {
   Clapperboard,
+  ExternalLink,
   Link2,
   Lock,
   type LucideIcon,
@@ -38,8 +39,10 @@ import type { Effort } from "@/lib/ai/community";
 import { communityState } from "@/lib/ai/community";
 import { aiStatus } from "@/lib/ai/engine";
 import { actionStatuses } from "@/lib/ai/jobs";
+import { deepLink } from "@/lib/deep-links";
 import { ago } from "@/lib/format";
 import { lockedFeature, opportunityTabs } from "@/lib/plugins";
+import { seoState } from "@/lib/seo";
 import { projectOr404 } from "@/lib/server";
 import { siteScan } from "@/lib/site-scan";
 
@@ -60,7 +63,7 @@ const BLURB: Record<Tab, string> = {
   help: "Open threads where someone asks for what you make, with a suggested reply and the best time to post it. Answer first, then say you made it.",
   posts:
     "Posts to write, each with where it goes: Reddit, your blog, dev.to, Show HN, Indie Hackers, X, LinkedIn and more, with that platform's rules and the best time.",
-  seo: "Searches you already show up for, what people type, pages worth improving, and on-page fixes from the site scan. New blog posts for these searches are under Posts to write.",
+  seo: "From Search Console: searches with low click-through, pages almost on page 1 and pages losing clicks, each with what to do. Plus what people type, pages worth improving and on-page fixes from the site scan. New blog posts for these searches are under Posts to write.",
   media:
     "YouTube videos and Shorts from what people search on YouTube, plus Reels and other channels that bring visits, each with a hook, beats and the best time.",
   reach:
@@ -95,11 +98,12 @@ export default async function OpportunitiesPage({
   if (sp.tab === "actions") redirect(`/p/${id}/actions`);
   const tab = pickTab([...TABS, { id: "actions" as const }], LEGACY[sp.tab ?? ""] ?? sp.tab);
   const f: Filters = { pl: sp.pl, ef: sp.ef, st: sp.st };
-  const [ai, comm, status, scan] = await Promise.all([
+  const [ai, comm, status, scan, seoGsc] = await Promise.all([
     aiStatus(p.workspaceId),
     communityState(p),
     actionStatuses(p),
     siteScan(p.workspaceId, p.id),
+    seoState(p),
   ]);
   const c = comm?.items?.[0];
   const st = (k: string): Status => (status.get(k) as Status | undefined) ?? "open";
@@ -142,7 +146,64 @@ export default async function OpportunitiesPage({
       })),
   ];
 
+  const SEO_GROUP = {
+    ctr: "Low click-through",
+    striking: "Almost on page 1",
+    declining: "Losing clicks",
+  } as const;
   const seo: Item[] = [
+    ...(seoGsc?.items ?? []).map((x) => {
+      const k = keyOf("seo", `${x.kind} ${x.key}`);
+      const link = deepLink(
+        "gsc",
+        seoGsc?.site,
+        x.dimension === "page" ? "search-pages" : "queries",
+      );
+      return {
+        k,
+        platform: { key: x.kind, label: SEO_GROUP[x.kind], domain: domain ?? undefined },
+        effort: (x.kind === "ctr" ? "quick" : "medium") as Effort,
+        node: (
+          <li key={k} className="card flex items-start gap-2 p-4">
+            <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+              <div className="flex flex-wrap items-center gap-1.5">
+                <Chip tone={x.kind === "declining" ? "bad" : x.kind === "ctr" ? "warn" : "good"}>
+                  {SEO_GROUP[x.kind]}
+                </Chip>
+                <EffortChip e={x.kind === "ctr" ? "quick" : "medium"} />
+                <span className="text-xs text-text-2">
+                  Search Console · {x.dimension === "page" ? "page" : "search"} · last 28 days
+                </span>
+              </div>
+              <ActionOpen
+                projectId={p.id}
+                k={k}
+                title={x.title}
+                hint={`${x.why}. ${x.action}`}
+                className="block text-[15px] leading-snug font-semibold"
+              >
+                {x.title}
+              </ActionOpen>
+              <p className="text-sm text-text-2">{x.why}</p>
+              <p className="text-sm">
+                <span className="font-medium">Do this:</span> {x.action}
+              </p>
+              {link && (
+                <a
+                  href={link.url}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1 text-xs text-brand hover:underline"
+                >
+                  {link.label} <ExternalLink size={11} />
+                </a>
+              )}
+            </div>
+            <DoneToggle projectId={p.id} k={k} />
+          </li>
+        ),
+      };
+    }),
     ...(c?.posts ?? [])
       .filter((x) => x.update)
       .map((x) => ({
@@ -365,6 +426,33 @@ export default async function OpportunitiesPage({
             </section>
           )}
           {showReddit && c?.reddit && <RedditGuide plan={c.reddit} />}
+          {tab === "seo" && !f.pl && (
+            <section className="card flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-3 text-sm">
+              {seoGsc ? (
+                <span className="text-text-2">
+                  From Search Console ({seoGsc.site}), last 28 days vs the 28 before · checked{" "}
+                  {ago(seoGsc.at)}
+                  {seoGsc.error && (
+                    <span className="text-bad"> · last check failed: {seoGsc.error}</span>
+                  )}
+                </span>
+              ) : (
+                <span className="text-text-2">
+                  Connect Search Console to find searches with low click-through, pages almost on
+                  page 1 and pages losing clicks.{" "}
+                  <Link href={`/p/${p.id}/connect/gsc`} className="text-brand hover:underline">
+                    Connect Search Console
+                  </Link>
+                </span>
+              )}
+              <Link
+                href={`/p/${p.id}/discovery?tab=ai`}
+                className="ml-auto text-brand hover:underline"
+              >
+                AI answers (GEO) →
+              </Link>
+            </section>
+          )}
           {tab === "seo" && c && !f.pl && <DemandPanel demand={c.demand ?? []} />}
 
           {shown.length ? (

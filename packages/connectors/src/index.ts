@@ -3,7 +3,7 @@ import { cloudflareConnector } from "./cloudflare";
 import { ga4Connector } from "./ga4";
 import { gscConnector } from "./gsc";
 
-export { gscQueries } from "./gsc";
+export { gscQueries, gscRows } from "./gsc";
 
 import { hnConnector } from "./hn";
 import { posthogConnector } from "./posthog";

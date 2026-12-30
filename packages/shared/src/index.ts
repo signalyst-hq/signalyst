@@ -8,3 +8,4 @@ export * from "./gap";
 export * from "./geo";
 export * from "./anomaly";
 export * from "./funnel";
+export * from "./seo";

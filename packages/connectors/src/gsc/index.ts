@@ -63,6 +63,31 @@ export async function gscQueries(
   }));
 }
 
+/** Clicks, impressions, CTR and average position per query or page, for one range. */
+export async function gscRows(
+  raw: unknown,
+  dimension: "query" | "page",
+  from: string,
+  to: string,
+  limit = 500,
+): Promise<{ key: string; clicks: number; impressions: number; ctr: number; position: number }[]> {
+  const config = configSchema.parse(raw);
+  const res = await query(config, {
+    startDate: from,
+    endDate: to,
+    dimensions: [dimension],
+    rowLimit: limit,
+    dataState: "all",
+  });
+  return (res.rows ?? []).map((r) => ({
+    key: r.keys[0] ?? "",
+    clicks: r.clicks,
+    impressions: r.impressions,
+    ctr: r.ctr,
+    position: Math.round(r.position * 10) / 10,
+  }));
+}
+
 export const gscConnector: Connector<GscConfig> = {
   id: "gsc",
   name: "Search Console",
