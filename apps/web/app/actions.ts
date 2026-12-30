@@ -32,7 +32,7 @@ import {
   todayIso,
 } from "@signalyst/shared";
 import { revalidatePath } from "next/cache";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { askAi, findClaudeCode, findGeminiCli, localMode, pickGeminiModel } from "@/lib/ai/engine";
@@ -313,9 +313,33 @@ export async function inviteAction(_: FormState, form: FormData): Promise<FormSt
     invitedBy: user.id,
     expiresAt: hoursFromNow(24 * 7),
   });
-  const base = process.env.SIGNALYST_PUBLIC_URL ?? "http://localhost:4500";
+  // The address people use to reach this Signalyst (works with no email at all).
+  const h = await headers();
+  const base =
+    process.env.SIGNALYST_PUBLIC_URL ??
+    `${h.get("x-forwarded-proto") ?? "http"}://${h.get("x-forwarded-host") ?? h.get("host") ?? "localhost:4500"}`;
+  const link = `${base}/invite/${token}`;
   revalidatePath("/settings");
-  return { ok: `Invite created for ${parsed.data.email}.`, link: `${base}/invite/${token}` };
+  const { emailSender, inviteEmail, sendEmail } = await import("@/lib/email");
+  const sender = await emailSender(user.workspaceId);
+  if (!sender)
+    return { ok: `Invite created. Copy the link and send it to ${parsed.data.email}.`, link };
+  const sent = await sendEmail(
+    user.workspaceId,
+    inviteEmail({
+      to: parsed.data.email,
+      org: user.workspaceName,
+      inviter: user.name || user.email,
+      link,
+    }),
+    sender,
+  );
+  return sent.ok
+    ? { ok: `Invite emailed to ${parsed.data.email}. You can also copy the link.`, link }
+    : {
+        ok: `Invite created, but the email didn't go (${sent.error}). Copy the link instead.`,
+        link,
+      };
 }
 
 export async function revokeInviteAction(form: FormData): Promise<void> {

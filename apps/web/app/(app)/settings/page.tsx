@@ -22,6 +22,7 @@ import { AiConnect } from "@/components/ai-connect";
 import { AppearanceForm } from "@/components/appearance-form";
 import { AutoRefreshForm } from "@/components/auto-refresh-form";
 import { SlackWebhookForm } from "@/components/brief-forms";
+import { EmailForm } from "@/components/email-form";
 import { GoogleClientForm } from "@/components/google-forms";
 import { LockedInline } from "@/components/locked-inline";
 import { McpTokenForm, TokenRow } from "@/components/mcp-token-form";
@@ -32,6 +33,7 @@ import { aiChoices } from "@/lib/ai/engine";
 import { requireUser } from "@/lib/auth";
 import { autoRefresh, lastAutoRefresh, projectRefresh, REFRESH_OPTIONS } from "@/lib/auto-refresh";
 import { slackWebhook } from "@/lib/decisions";
+import { emailStatus } from "@/lib/email";
 import { shortDate } from "@/lib/format";
 import { googleClient, googleGrant } from "@/lib/google";
 import { DEFAULT_GOOGLE_CLIENT } from "@/lib/google-default";
@@ -192,6 +194,12 @@ export default async function SettingsPage({
             description={`For every project that doesn't set its own. Pulls fresh numbers from every tool and re-runs the weekly AI checks (competitors, mentions, features, opportunities). AI checks spend AI credits, so this is off by default. Sync everything and Sync now always work.${lastRefresh ? ` Last automatic refresh: ${new Date(lastRefresh).toLocaleString()}.` : ""}`}
           >
             <AutoRefreshForm value={refreshEvery} options={REFRESH_OPTIONS} disabled={!admin} />
+          </Section>
+          <Section
+            title="Email"
+            description="Lets Signalyst email invites. Off until you set a sender; invites always give a link you can copy and send yourself."
+          >
+            <EmailForm status={await emailStatus(user.workspaceId)} admin={admin} />
           </Section>
           <Section
             title="API tokens"
