@@ -12,7 +12,10 @@ export type NavGroup =
 
 /** A sidebar entry. `path` is relative to /p/<project>; `icon` is a lucide icon name. */
 export interface NavEntry {
+  /** Relative to the open project ("/ads"), unless href is set. */
   path: string;
+  /** An absolute link instead (e.g. "/settings?tab=team"). */
+  href?: string;
   label: string;
   /** One line on what the page gives you (sidebar tooltip). */
   hint?: string;

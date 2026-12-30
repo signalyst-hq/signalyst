@@ -71,6 +71,14 @@ declareFeature({
   settingsTab: "general",
 });
 declareFeature({
+  id: "teams",
+  name: "My team: several teams",
+  description:
+    "Create more teams, switch between them and give each its own projects and members. Owners can hand over ownership.",
+  learnMoreUrl: ENTERPRISE_URL,
+  settingsTab: "members",
+});
+declareFeature({
   id: "roles",
   name: "Member roles",
   description:

@@ -142,6 +142,20 @@ export async function acceptInviteAction(_: AuthState, form: FormData): Promise<
   redirect("/app");
 }
 
+/** Signed in as the invited person: join the team and switch to it. */
+export async function joinInviteAction(form: FormData): Promise<void> {
+  const { currentUser, switchTeam } = await import("@/lib/auth");
+  const me = await currentUser();
+  const invite = await getInvite(db(), tokenId(String(form.get("token") ?? "")));
+  if (!me || !invite || invite.acceptedAt || invite.expiresAt < new Date().toISOString())
+    redirect("/login");
+  if (invite.email !== me.email) redirect("/login");
+  await addMember(db(), invite.workspaceId, me.id, invite.role);
+  await acceptInvite(db(), invite.id);
+  await switchTeam(invite.workspaceId);
+  redirect("/app");
+}
+
 /**
  * Local shortcut: no sign-up form. Only while the server answers on this
  * machine alone (the default); refused once remote access is turned on.

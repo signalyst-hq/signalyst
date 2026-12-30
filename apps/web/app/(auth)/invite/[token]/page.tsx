@@ -1,7 +1,8 @@
 import { getInvite } from "@signalyst/db";
 import Link from "next/link";
+import { joinInviteAction } from "@/app/(auth)/actions";
 import { InviteForm } from "@/components/auth-forms";
-import { tokenId } from "@/lib/auth";
+import { currentUser, tokenId } from "@/lib/auth";
 import { db } from "@/lib/server";
 
 export const metadata = { title: "Join workspace · Signalyst" };
@@ -22,6 +23,10 @@ export default async function InvitePage({ params }: { params: Promise<{ token: 
         </Link>
       </div>
     );
+  const me = await currentUser();
+  const providers = (await import("@/lib/plugins"))
+    .authProviders()
+    .filter((p) => p.ready?.() ?? true);
   return (
     <>
       <h1 className="mb-1 text-center text-2xl font-semibold tracking-tight">
@@ -31,7 +36,34 @@ export default async function InvitePage({ params }: { params: Promise<{ token: 
         You've been invited as {invite.role === "admin" ? "an admin" : "a member"}.
       </p>
       <div className="card p-6">
-        <InviteForm token={token} email={invite.email} />
+        {me && me.email === invite.email ? (
+          // Already signed in as the invited person: one click.
+          <form action={joinInviteAction}>
+            <input type="hidden" name="token" value={token} />
+            <button type="submit" className="btn btn-primary w-full justify-center">
+              Join {invite.workspaceName}
+            </button>
+          </form>
+        ) : (
+          <>
+            {me && (
+              <p className="mb-4 text-sm text-text-2">
+                You're signed in as {me.email}, but this invite is for {invite.email}. Log out
+                first, or sign in below as {invite.email}.
+              </p>
+            )}
+            {providers.map((p) => (
+              <a
+                key={p.id}
+                href={p.startUrl}
+                className="btn btn-secondary mb-3 w-full justify-center"
+              >
+                {p.name} as {invite.email}
+              </a>
+            ))}
+            <InviteForm token={token} email={invite.email} />
+          </>
+        )}
       </div>
     </>
   );

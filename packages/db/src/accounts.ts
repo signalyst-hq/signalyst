@@ -49,6 +49,38 @@ export async function membership(db: Db, userId: string) {
   return rows[0] ?? null;
 }
 
+/** Every team (workspace) a person belongs to, oldest first. */
+export async function memberships(db: Db, userId: string) {
+  return db
+    .select({ workspaceId: members.workspaceId, role: members.role, name: workspaces.name })
+    .from(members)
+    .innerJoin(workspaces, eq(workspaces.id, members.workspaceId))
+    .where(eq(members.userId, userId))
+    .orderBy(asc(members.createdAt));
+}
+
+/** A new, empty team with this person as its owner. */
+export async function createTeam(db: Db, name: string, ownerId: string): Promise<string> {
+  const [row] = await db.insert(workspaces).values({ name }).returning({ id: workspaces.id });
+  if (!row) throw new Error("Could not create team");
+  await addMember(db, row.id, ownerId, "owner");
+  return row.id;
+}
+
+/** Open invites sent to this email, in any team. */
+export async function invitesFor(db: Db, email: string) {
+  return db
+    .select()
+    .from(invites)
+    .where(
+      and(
+        eq(invites.email, email.toLowerCase()),
+        isNull(invites.acceptedAt),
+        gt(invites.expiresAt, new Date().toISOString()),
+      ),
+    );
+}
+
 export async function listMembers(db: Db, workspaceId: string) {
   return db
     .select({

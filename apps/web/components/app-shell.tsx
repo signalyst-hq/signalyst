@@ -59,6 +59,7 @@ export interface ShellProject {
 }
 
 interface NavItem {
+  href?: string;
   hint?: string;
   activeOn?: string[];
   sampleOnly?: boolean;
@@ -75,6 +76,7 @@ interface NavItem {
 /** Sidebar entries from the plugin registry (serializable: icons by name). */
 export interface NavData {
   path: string;
+  href?: string;
   label: string;
   icon: string;
   group: "main" | "grow" | "keep" | "watch" | "plan" | "more" | "data" | "bottom" | "hidden";
@@ -246,7 +248,9 @@ function NavLink({
   const Icon = item.icon;
   return (
     <Link
-      href={dim && !active && item.needs ? `${base}/sources/add` : `${base}${item.path}`}
+      href={
+        item.href ?? (dim && !active && item.needs ? `${base}/sources/add` : `${base}${item.path}`)
+      }
       className={`nav-link relative ${collapsed ? "justify-center" : ""}`}
       aria-current={active ? "page" : undefined}
       title={`${item.label}${item.hint ? `: ${item.hint}` : ""}${dim ? " (not connected yet)" : ""}`}
@@ -313,10 +317,12 @@ function Sidebar({
   const base = current ? `/p/${current.id}` : "";
   const sources = new Set(current?.sources ?? []);
   const isActive = (item: NavItem) =>
-    item.path === ""
-      ? pathname === base
-      : pathname.startsWith(base + item.path) ||
-        Boolean(item.activeOn?.some((x) => pathname.startsWith(base + x)));
+    item.href
+      ? false
+      : item.path === ""
+        ? pathname === base
+        : pathname.startsWith(base + item.path) ||
+          Boolean(item.activeOn?.some((x) => pathname.startsWith(base + x)));
   const group = (title: string | null, items: NavItem[]) => (
     <div className="flex flex-col gap-0.5">
       {title === "" && <div className="mx-2 my-2 border-t border-border" />}

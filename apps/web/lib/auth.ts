@@ -1,12 +1,14 @@
 import "server-only";
 import { createHash, randomBytes, scrypt, timingSafeEqual } from "node:crypto";
-import { createSession, deleteSession, membership, sessionUser } from "@signalyst/db";
+import { createSession, deleteSession, membership, memberships, sessionUser } from "@signalyst/db";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { cache } from "react";
 import { db } from "./server";
 
 export const SESSION_COOKIE = "signalyst_session";
+/** Which of a person's teams they're looking at (they can belong to several). */
+export const TEAM_COOKIE = "signalyst_team";
 const SESSION_DAYS = 30;
 const N = 16384;
 const R = 8;
@@ -97,7 +99,10 @@ export const currentUser = cache(async (): Promise<Viewer | null> => {
   if (!token) return null;
   const user = await sessionUser(db(), tokenId(token));
   if (!user) return null;
-  const m = await membership(db(), user.id);
+  // The team chosen with the team switcher, if they still belong to it; else their first.
+  const all = await memberships(db(), user.id);
+  const chosen = (await cookies()).get(TEAM_COOKIE)?.value;
+  const m = all.find((x) => x.workspaceId === chosen) ?? all[0];
   if (!m) return null;
   return {
     id: user.id,
@@ -108,6 +113,21 @@ export const currentUser = cache(async (): Promise<Viewer | null> => {
     role: m.role,
   };
 });
+
+/** Switch to another of your teams. Projects, settings and members follow it. */
+export async function switchTeam(workspaceId: string): Promise<boolean> {
+  const user = await requireUser();
+  if (!(await memberships(db(), user.id)).some((m) => m.workspaceId === workspaceId)) return false;
+  const jar = await cookies();
+  jar.set(TEAM_COOKIE, workspaceId, {
+    httpOnly: true,
+    sameSite: "lax",
+    path: "/",
+    maxAge: 60 * 60 * 24 * 365,
+  });
+  jar.delete("signalyst_project");
+  return true;
+}
 
 export async function requireUser(): Promise<Viewer> {
   const user = await currentUser();
