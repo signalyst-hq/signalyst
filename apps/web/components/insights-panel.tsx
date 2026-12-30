@@ -18,6 +18,7 @@ import { ActionOpen } from "@/components/action-open";
 import { AutoRefresh } from "@/components/auto-refresh";
 import { DoneToggle, IconTile, keyOf, More } from "@/components/bits";
 import { TrendChart } from "@/components/charts";
+import { NoData } from "@/components/no-data";
 import { Delta, type Tone } from "@/components/viz";
 import { aiStatus } from "@/lib/ai/engine";
 import { doneSet, type Insight, jobState } from "@/lib/ai/jobs";
@@ -247,13 +248,7 @@ export async function InsightsPanel({
           {charts.length ? (
             charts.map((k) => <MetricChart key={k.metric} k={k} currency={project.currency} />)
           ) : (
-            <div className="card px-5 py-10 text-center text-sm text-text-2">
-              No numbers yet.{" "}
-              <Link href={`/p/${project.id}/sources/add`} className="text-brand hover:underline">
-                Connect a tool
-              </Link>{" "}
-              and charts show up here.
-            </div>
+            <NoData project={project} sources={["ga4", "gsc", "amplitude", "posthog", "stripe"]} />
           )}
         </div>
         <div className="flex flex-col gap-3">

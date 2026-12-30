@@ -3,6 +3,7 @@ import { Sparkles } from "lucide-react";
 import Link from "next/link";
 import { TrendChart } from "@/components/charts";
 import { EventList } from "@/components/growth";
+import { NoData, sourcesForMetric } from "@/components/no-data";
 import {
   Card,
   ConnectEmpty,
@@ -76,7 +77,11 @@ export async function MetricPage({
     eventMarkers(project.id, p),
   ]);
   const cards = raw.map((k) => ({ ...k, label: def.labels?.[k.metric] ?? k.label }));
-  const selected = cards.find((k) => k.metric === sp.m) ?? cards[0];
+  // Metrics with no numbers still get a tile that opens and explains why.
+  const missing = def.metrics.filter((m) => !cards.some((k) => k.metric === m));
+  const selectedMissing =
+    missing.find((m) => m === sp.m) ?? (cards.length === 0 ? missing[0] : undefined);
+  const selected = selectedMissing ? undefined : (cards.find((k) => k.metric === sp.m) ?? cards[0]);
   const tables = await Promise.all(
     (def.breakdowns ?? [])
       .filter((b) => sources.has(b.source))
@@ -97,19 +102,9 @@ export async function MetricPage({
     <div className="flex flex-col gap-5">
       <PageHeader title={def.title} description={def.description} />
       {top}
-      {cards.length === 0 ? (
-        <div className="card px-6 py-12 text-center text-sm text-text-2">
-          No numbers for {range.label.toLowerCase()} yet.{" "}
-          {[...sources]
-            .filter((x) => def.needs.includes(x))
-            .map((x) => SOURCE_NAMES[x] ?? x)
-            .join(", ")}{" "}
-          is connected and synced; numbers show up once it records activity (a new GA4 tag can take
-          a day or two).
-        </div>
-      ) : (
+      {cards.length === 0 && !missing.length ? null : (
         <>
-          <KpiGrid cols={cards.length === 3 ? 3 : 4}>
+          <KpiGrid cols={def.metrics.length === 3 ? 3 : 4}>
             {cards.map((k) => (
               <KpiTile
                 key={k.metric}
@@ -120,7 +115,31 @@ export async function MetricPage({
                 selected={k.metric === selected?.metric}
               />
             ))}
+            {missing.map((m) => (
+              <Link
+                key={m}
+                href={link(m)}
+                scroll={false}
+                className={`relative block bg-surface px-5 py-4 hover:bg-muted/50 ${
+                  m === selectedMissing
+                    ? "after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:bg-brand"
+                    : ""
+                }`}
+              >
+                <span className="text-sm text-text-2">{def.labels?.[m] ?? METRICS[m].label}</span>
+                <span className="num mt-1 block text-2xl font-semibold text-text-2">—</span>
+                <span className="text-xs text-text-2">No data yet · see why</span>
+              </Link>
+            ))}
           </KpiGrid>
+          {selectedMissing && (
+            <NoData
+              project={project}
+              sources={sourcesForMetric(selectedMissing, def.needs)}
+              from={p.from}
+              title={`No ${(def.labels?.[selectedMissing] ?? METRICS[selectedMissing].label).toLowerCase()} for ${range.label.toLowerCase()}`}
+            />
+          )}
           {selected && (
             <Card
               title={selected.label}

@@ -46,6 +46,7 @@ import {
   keyOf,
   Meter,
 } from "@/components/bits";
+import { NoData } from "@/components/no-data";
 import { Chip, Panel, tint } from "@/components/viz";
 import { aiStatus } from "@/lib/ai/engine";
 import { doneSet, type GtmPlan, type JobState, jobState, type ProductProfile } from "@/lib/ai/jobs";
@@ -467,9 +468,9 @@ export async function GrowthLog({
       {display === "chart" && (
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {have.length === 0 && (
-            <p className="card px-5 py-8 text-center text-sm text-text-2 sm:col-span-2 xl:col-span-3">
-              No numbers yet. Connect GA4, Search Console or Amplitude in Sources.
-            </p>
+            <div className="sm:col-span-2 xl:col-span-3">
+              <NoData project={p} sources={["ga4", "gsc", "amplitude"]} from={per.from} />
+            </div>
           )}
           {have.map(({ metric, label, k }) => {
             if (!k) return null;
@@ -532,7 +533,10 @@ export async function GrowthLog({
             {have.length === 0 && (
               <tr>
                 <td colSpan={cols.length + 2} className="px-4 py-8 text-center text-text-2">
-                  No numbers yet. Connect GA4, Search Console or Amplitude in Sources.
+                  No numbers yet.{" "}
+                  <Link href={`/p/${p.id}/sources`} className="text-brand hover:underline">
+                    See why in Sources
+                  </Link>
                 </td>
               </tr>
             )}

@@ -1,4 +1,4 @@
-import { and, desc, eq, gte, lte, sql } from "drizzle-orm";
+import { and, desc, eq, gte, lte, max, sql, sum } from "drizzle-orm";
 import type { Db } from "./index";
 import {
   briefs,
@@ -6,8 +6,10 @@ import {
   events,
   insights,
   metricsBreakdown,
+  metricsDaily,
   projects,
   settings,
+  syncRuns,
 } from "./schema";
 
 /** Top values of one breakdown, summed over a date range. */
@@ -140,4 +142,22 @@ export async function insertBrief(
   const [r] = await db.insert(briefs).values(row).returning();
   if (!r) throw new Error("Could not save brief");
   return r;
+}
+
+/** For "why is this empty?": rows a connection ever synced, and its newest stored day. */
+export async function sourceDataStatus(
+  db: Db,
+  projectId: string,
+  connectionId: string,
+  source: string,
+): Promise<{ rows: number; newest: string | null }> {
+  const [runs] = await db
+    .select({ rows: sum(syncRuns.rows) })
+    .from(syncRuns)
+    .where(eq(syncRuns.connectionId, connectionId));
+  const [last] = await db
+    .select({ d: max(metricsDaily.date) })
+    .from(metricsDaily)
+    .where(and(eq(metricsDaily.projectId, projectId), eq(metricsDaily.source, source)));
+  return { rows: Number(runs?.rows ?? 0), newest: last?.d ?? null };
 }

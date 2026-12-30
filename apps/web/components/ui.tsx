@@ -273,6 +273,12 @@ export function ConnectEmpty({
           </Link>
         ))}
       </div>
+      <p className="mt-4 text-xs text-text-2">
+        None of these is connected to this project yet, so there's nothing to sync.{" "}
+        <Link href={`/p/${projectId}/sources`} className="font-medium text-brand hover:underline">
+          Open Sources
+        </Link>
+      </p>
     </div>
   );
 }

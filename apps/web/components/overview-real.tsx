@@ -187,8 +187,8 @@ export async function TodayView({
         ) : (
           <EmptyTile
             label="Visitors"
-            text="Connect Google Analytics to see visitors."
-            href={`${base}/connect/ga4`}
+            text="No visitor numbers yet. Open to see why and fix it."
+            href={`${base}/discovery?tab=visitors`}
           />
         )}
         {signups ? (
@@ -201,8 +201,8 @@ export async function TodayView({
         ) : (
           <EmptyTile
             label="Signups"
-            text="Connect Amplitude or PostHog to count signups."
-            href={`${base}/sources/add`}
+            text="No signups counted yet. Open to see why and fix it."
+            href={`${base}/conversion`}
           />
         )}
         {seen ? (
@@ -219,8 +219,8 @@ export async function TodayView({
         ) : (
           <EmptyTile
             label="Google & AI visibility"
-            text="Connect Search Console to see how often Google shows you."
-            href={`${base}/connect/gsc`}
+            text="No Google numbers yet. Open to see why and fix it."
+            href={`${base}/discovery?tab=search`}
           />
         )}
       </KpiGrid>

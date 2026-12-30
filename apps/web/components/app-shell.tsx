@@ -248,19 +248,18 @@ function NavLink({
   const Icon = item.icon;
   return (
     <Link
-      href={
-        item.href ?? (dim && !active && item.needs ? `${base}/sources/add` : `${base}${item.path}`)
-      }
+      // Always the page itself, even with nothing connected: the page explains why it's empty.
+      href={item.href ?? `${base}${item.path}`}
       className={`nav-link relative ${collapsed ? "justify-center" : ""}`}
       aria-current={active ? "page" : undefined}
-      title={`${item.label}${item.hint ? `: ${item.hint}` : ""}${dim ? " (not connected yet)" : ""}`}
+      title={`${item.label}${item.hint ? `: ${item.hint}` : ""}${dim ? " (no data yet: open to see why)" : ""}`}
     >
       <Icon size={17} strokeWidth={1.75} className="shrink-0" />
       {!collapsed && <span className="flex-1 truncate">{item.label}</span>}
       {/* Long names keep the reason in the tooltip instead of a tag. */}
       {!collapsed && dim && !active && item.label.length <= 14 && (
         <span className="shrink-0 rounded border border-border px-1 text-[10px] text-text-2">
-          Connect
+          No data
         </span>
       )}
       {collapsed && item.path === "/sources" && (mustLeft ?? 0) > 0 && (
