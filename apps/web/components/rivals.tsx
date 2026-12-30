@@ -346,7 +346,15 @@ export async function MonitoringFeed({
     eventLabels(p),
   ]);
   const domain = new Map(rivals.map((r) => [r.id, r.domain]));
+  // The same change logged twice (repeated pulls) shows once, newest first.
+  const seen = new Set<string>();
   const rows = feed
+    .filter((e) => {
+      const k = `${e.competitorId}|${e.title.toLowerCase()}`;
+      if (seen.has(k)) return false;
+      seen.add(k);
+      return true;
+    })
     .filter((e) => !competitorId || e.competitorId === competitorId)
     .filter((e) => !decision || labels[e.id]?.d === decision)
     .slice(0, limit);

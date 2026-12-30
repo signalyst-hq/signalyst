@@ -29,6 +29,8 @@ export interface BreakdownDef {
   limit?: number;
   /** Span the full width. */
   full?: boolean;
+  /** Cards with the same topic are the same data from different tools: only the first with rows shows. */
+  topic?: string;
 }
 
 export interface MetricPageDef {
@@ -217,6 +219,7 @@ export async function MetricPage({
         <section className="grid gap-5 lg:grid-cols-2">
           {tables
             .filter((t) => t.rows.length > 0)
+            .filter((t, i, all) => !t.topic || all.findIndex((x) => x.topic === t.topic) === i)
             .map((t) => (
               <Card
                 key={t.title}
