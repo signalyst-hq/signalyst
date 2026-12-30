@@ -1,3 +1,4 @@
+import { DeviceSplit } from "@/components/device-split";
 import { GeoPanel } from "@/components/geo-panel";
 import { Funnel } from "@/components/growth";
 import { MentionsPanel } from "@/components/mentions-panel";
@@ -205,6 +206,7 @@ export async function SectionRoute({
                     rangeLabel={ctx.range.label}
                     compareLabel={ctx.compareLabel}
                   />
+                  {tab === "visitors" && <DeviceSplit project={project} p={ctx.p} />}
                 </>
               }
               def={{

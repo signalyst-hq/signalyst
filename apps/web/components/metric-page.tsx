@@ -1,5 +1,6 @@
+import { listConnections } from "@signalyst/db";
 import { METRICS, type MetricKey } from "@signalyst/shared";
-import { Sparkles } from "lucide-react";
+import { ExternalLink, Sparkles } from "lucide-react";
 import Link from "next/link";
 import { TrendChart } from "@/components/charts";
 import { EventList } from "@/components/growth";
@@ -14,8 +15,10 @@ import {
   SOURCE_NAMES,
 } from "@/components/ui";
 import { breakdown, bucket, connectedSources, eventMarkers, kpis } from "@/lib/data";
+import { deepLink, type Report, reportForDim } from "@/lib/deep-links";
 import type { projectPage } from "@/lib/page";
 import { type PlatformId, platformId, platformLabel, WEB_ONLY } from "@/lib/platform";
+import { db } from "@/lib/server";
 
 export interface BreakdownDef {
   title: string;
@@ -58,6 +61,17 @@ export async function MetricPage({
   const { project, p, compare, compareLabel, range, query, sp, platform } = ctx;
   const base = `/p/${project.id}${def.path}`;
   const sources = await connectedSources(project.id);
+  const accounts = new Map(
+    (await listConnections(db(), project.id)).map((c) => [c.source, c.accountRef]),
+  );
+  const openIn = (source: string, report: Report, cls = "btn btn-ghost btn-sm") => {
+    const l = deepLink(source, accounts.get(source), report);
+    return l ? (
+      <a href={l.url} target="_blank" rel="noreferrer" className={cls}>
+        {l.label} <ExternalLink size={12} />
+      </a>
+    ) : null;
+  };
   if (!def.needs.some((s) => sources.has(s)))
     return (
       <>
@@ -147,9 +161,12 @@ export async function MetricPage({
                 platform ? ` · ${selected.scopeNote ?? platformLabel(platform)}` : ""
               }${compare ? " · dashed line = previous period" : ""}`}
               action={
-                <Link href={`/p/${project.id}/ask`} className="btn btn-secondary btn-sm">
-                  <Sparkles size={13} className="text-brand" /> Explain this
-                </Link>
+                <span className="flex items-center gap-1">
+                  {openIn(selected.source, "home")}
+                  <Link href={`/p/${project.id}/ask`} className="btn btn-secondary btn-sm">
+                    <Sparkles size={13} className="text-brand" /> Explain this
+                  </Link>
+                </span>
               }
               bodyClass="px-2 pt-4 pb-2"
             >
@@ -206,6 +223,7 @@ export async function MetricPage({
                 className={t.full ? "lg:col-span-2" : undefined}
                 title={t.title}
                 subtitle={`${SOURCE_NAMES[t.source] ?? t.source} · ${METRICS[t.metric].label.toLowerCase()} · ${range.label.toLowerCase()}${t.note ? ` · ${t.note}` : ""}`}
+                action={openIn(t.source, reportForDim(t.dim))}
                 bodyClass="px-2 py-2"
               >
                 <ShareBars
