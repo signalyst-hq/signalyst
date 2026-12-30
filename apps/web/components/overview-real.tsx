@@ -6,6 +6,7 @@ import { ActionOpen } from "@/components/action-open";
 import { DoneToggle, Favicon } from "@/components/bits";
 import { ProjectInputsForm } from "@/components/project-inputs-form";
 import { KpiGrid, KpiTile } from "@/components/ui";
+import { GaEmptyWarning } from "@/components/visitors-panel";
 import { collectActions } from "@/lib/actions";
 import { aiStatus } from "@/lib/ai/engine";
 import { kpis, type Period } from "@/lib/data";
@@ -14,6 +15,7 @@ import { geoRuns } from "@/lib/geo";
 import type { PlatformId } from "@/lib/platform";
 import { INPUT_FIELDS, projectInputs } from "@/lib/project-inputs";
 import { db } from "@/lib/server";
+import { gaEmpty, visitorSources } from "@/lib/visitors";
 
 type P = { id: string; workspaceId: string; name: string; url: string | null; currency: string };
 
@@ -70,13 +72,15 @@ export async function TodayView({
   platform?: PlatformId;
 }) {
   const base = `/p/${p.id}`;
-  const [ai, ks, tracked, runs, feed, labels] = await Promise.all([
+  const [ai, ks, tracked, runs, feed, labels, vSources, gaZero] = await Promise.all([
     aiStatus(p.workspaceId),
     kpis(p.id, ["traffic.users", "product.signups", "search.impressions"], per, platform),
     listCompetitors(db(), p.id),
     geoRuns(p),
     competitorFeed(db(), p.id, addDays(todayIso(), -7), 100),
     eventLabels(p),
+    visitorSources(p.id, per, platform),
+    gaEmpty(p),
   ]);
 
   // 1. Must-have setup: the three things every other page needs.
@@ -105,7 +109,18 @@ export async function TodayView({
   const mustDone = must.filter((m) => m.done).length;
 
   // 2. Headline numbers.
-  const visitors = ks.find((k) => k.metric === "traffic.users");
+  // Visitors from the best tool that has numbers (GA4 first; else Cloudflare,
+  // Amplitude or Google Search clicks), labelled with where they come from.
+  const best = vSources[0];
+  const visitors = best
+    ? {
+        ...best.kpi,
+        scopeNote:
+          best.source === "ga4"
+            ? best.kpi.scopeNote
+            : `${best.label}${vSources.length > 1 ? ` · ${vSources.length} sources` : ""}`,
+      }
+    : ks.find((k) => k.metric === "traffic.users");
   const signups = ks.find((k) => k.metric === "product.signups");
   const seen = ks.find((k) => k.metric === "search.impressions");
   const last = runs.at(-1);
@@ -158,6 +173,8 @@ export async function TodayView({
           </ul>
         </section>
       )}
+
+      {gaZero && <GaEmptyWarning projectId={p.id} info={gaZero} />}
 
       <KpiGrid cols={3}>
         {visitors ? (

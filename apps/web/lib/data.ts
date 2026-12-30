@@ -127,8 +127,10 @@ export async function metricWithPrevious(
   metric: MetricKey,
   p: Period,
   platform?: PlatformId,
+  /** Read this tool's numbers instead of the metric's usual source. */
+  sourceOverride?: string,
 ) {
-  const source = (await metricSources(projectId)).get(metric);
+  const source = sourceOverride ?? (await metricSources(projectId)).get(metric);
   if (!source) return null;
   let rows = await metricSeries(db(), projectId, metric, p.prevFrom, p.to, source);
   let scopeNote: string | undefined;

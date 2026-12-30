@@ -7,6 +7,8 @@ import { SiteScanPanel } from "@/components/site-scan";
 import { pickTab, Tabs } from "@/components/tabs";
 import { PageHeader } from "@/components/ui";
 import { VisibilityPanel } from "@/components/visibility-panel";
+import { GaEmptyWarning, VisitorsBySource } from "@/components/visitors-panel";
+import { gaEmpty, visitorSources } from "@/lib/visitors";
 
 const DISCOVERY_TABS = [
   { id: "visitors", label: "Visitors" },
@@ -183,11 +185,28 @@ export async function SectionRoute({
               )}
             </div>
           );
-        if (tab === "visitors" || tab === "search")
+        if (tab === "visitors" || tab === "search") {
+          const [vRows, gaZero] =
+            tab === "visitors"
+              ? await Promise.all([
+                  visitorSources(project.id, ctx.p, ctx.platform),
+                  gaEmpty(project),
+                ])
+              : [[], null];
           return (
             <MetricPage
               ctx={ctx}
-              top={tabs}
+              top={
+                <>
+                  {tabs}
+                  {gaZero && <GaEmptyWarning projectId={project.id} info={gaZero} />}
+                  <VisitorsBySource
+                    rows={vRows}
+                    rangeLabel={ctx.range.label}
+                    compareLabel={ctx.compareLabel}
+                  />
+                </>
+              }
               def={{
                 ...DISCOVERY_DEFS[tab],
                 path: "/discovery",
@@ -202,6 +221,7 @@ export async function SectionRoute({
               }}
             />
           );
+        }
       }
       const steps = section === "conversion" ? await funnel(project.id, ctx.p) : [];
       return (
